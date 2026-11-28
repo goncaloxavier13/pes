@@ -254,7 +254,7 @@ for (const [gid, g0] of Object.entries(groups)) {
 if (!DRY) { const TR = newSt.trib = newSt.trib || {};
   const loc = t => t + lxOff(t);
   const times = W => { const m = weekMonday(W); const monL = Date.UTC(m.getUTCFullYear(), m.getUTCMonth(), m.getUTCDate());
-    return { monL, openAt: monL - 3 * 3600e3, subEnd: monL + 864e5 + 17 * 3600e3, verdEnd0: monL + 3 * 864e5 + 20 * 3600e3, rxEnd: monL + 4 * 864e5 + 20 * 3600e3, appEnd: monL + 6 * 864e5 + 21 * 3600e3 }; };
+    return { monL, openAt: monL - 3 * 3600e3, subEnd: monL + 864e5 + 17 * 3600e3, pickEnd: monL + 864e5 + 21 * 3600e3, verdEnd0: monL + 3 * 864e5 + 20 * 3600e3, rxEnd: monL + 4 * 864e5 + 20 * 3600e3, appEnd: monL + 6 * 864e5 + 21 * 3600e3 }; };
   const MER = "Meritíssimo Sr. Sid"; const no3 = (n, y) => `${String(n).padStart(3, "0")}/${y}`;
   const fmtL = tL => { const d = new Date(tL); return `${["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][d.getUTCDay()]} às ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
   for (const [gid, g] of Object.entries(groups)) { const mem = g.members || []; if (mem.length < 3) continue;
@@ -270,7 +270,7 @@ if (!DRY) { const TR = newSt.trib = newSt.trib || {};
     for (const [id, c] of Object.entries(inbox)) { if (!c) { delete inbox[id]; continue; }
       if ("from" in c) { delete c.from; await db.doc("reads/" + sid).update(new FieldPath("trib", "inbox", id, "from"), FieldValue.delete()); }
       if (c.gid === gid && !authorOf(id) && !pub.tried.includes(id) && pub.cur?.caseId !== id) { delete inbox[id]; await db.doc("reads/" + sid).update(new FieldPath("trib", "inbox", id), FieldValue.delete()); } }
-    const step = async W => { const { monL, openAt, subEnd, verdEnd0, rxEnd, appEnd } = times(W); const hrL = (lxNow - monL) / 3600e3;
+    const step = async W => { const { monL, openAt, subEnd, pickEnd, verdEnd0, rxEnd, appEnd } = times(W); const hrL = (lxNow - monL) / 3600e3;
       const pv = prevWeek(W); const canBase = k => k === sid || weekComplete(gid, k, pv); const cur = pub.cur;
       const can = k => canBase(k) || (!!cur.accused && cur.accused === k); // o arguido entra sempre no seu processo, mesmo sem ter votado
       const allSend = async (pl, lockedPl, skip = []) => { for (const k of mem) if (!skip.includes(k)) await send(k, can(k) || !lockedPl ? pl : lockedPl); };
@@ -291,14 +291,14 @@ if (!DRY) { const TR = newSt.trib = newSt.trib || {};
       if (newCases) await send(sid, { title: `⚖️ ${newCases === 1 ? "Chegou um caso novo" : `Chegaram ${newCases} casos novos`}, Meritíssimo`, body: "A justiça aguarda pela sua sabedoria.", tag: "trib-sid-" + W, url });
       const avail = Object.entries(inbox).filter(([id, c]) => c.gid === gid && c.w <= W && !pub.tried.includes(id));
       const weekCases = Object.entries(inbox).filter(([, c]) => c.gid === gid && c.w === W);
-      if (!tw.sidCall && lxNow >= subEnd && lxNow < verdEnd0 && cur.status === "sub") { tw.sidCall = 1; const nOld = avail.filter(([, c]) => c.w < W).length;
-        await send(sid, avail.length ? { title: `⚖️ ${avail.length} ${avail.length === 1 ? "caso aguarda" : "casos aguardam"} julgamento`, body: `${weekCases.length} desta semana${nOld ? ` e ${nOld} de semanas anteriores` : ""}. Escolha um e leve-o a julgamento, Meritíssimo.`, tag: "trib-sid-" + W, url }
+      if (!tw.sidCall && lxNow >= subEnd && lxNow < pickEnd && cur.status === "sub") { tw.sidCall = 1; const nOld = avail.filter(([, c]) => c.w < W).length;
+        await send(sid, avail.length ? { title: `⚖️ ${avail.length} ${avail.length === 1 ? "caso aguarda" : "casos aguardam"} julgamento`, body: `${weekCases.length} desta semana${nOld ? ` e ${nOld} de semanas anteriores` : ""}. Escolha um até às 21:00 de hoje, Meritíssimo.`, tag: "trib-sid-" + W, url }
           : { title: "⚖️ Semana sem casos", body: "Não há nenhum caso por julgar, Meritíssimo. Paz no reino.", tag: "trib-sid-" + W, url }); }
-      if (!tw.sidLast && avail.length && cur.status === "sub" && hrL >= 2 * 24 + 18 && lxNow < verdEnd0) { tw.sidLast = 1;
-        await send(sid, { title: "⚖️ Ainda não escolheu o caso", body: "O arguido precisa de 24 horas para a defesa antes da sentença, Meritíssimo.", tag: "trib-sid-" + W, url }); }
+      if (!tw.sidLast && avail.length && cur.status === "sub" && hrL >= 24 + 20 && lxNow < pickEnd) { tw.sidLast = 1;
+        await send(sid, { title: "⚖️ Falta 1 hora para escolher o caso", body: "A escolha fecha às 21:00, Meritíssimo. Sem caso escolhido, não há julgamento esta semana.", tag: "trib-sid-" + W, url }); }
       // 1b) o Meritíssimo leva um caso a julgamento: fica visível para todos; o arguido tem 24 h para a defesa
       const pk = sidRd.pick?.[gid]?.[W];
-      if (cur.status === "sub" && pk && inbox[pk.caseId] && inbox[pk.caseId].gid === gid && !pub.tried.includes(pk.caseId) && loc(pk.at || 0) <= verdEnd0 + 60e3) {
+      if (cur.status === "sub" && pk && inbox[pk.caseId] && inbox[pk.caseId].gid === gid && !pub.tried.includes(pk.caseId) && loc(pk.at || 0) <= pickEnd + 60e3) {
         const c = inbox[pk.caseId]; const now = Date.now();
         Object.assign(cur, { status: "trial", caseId: pk.caseId, caseW: c.w, title: c.title, desc: c.desc, accused: c.accused, trialAt: now, defEnd: now + 24 * 3600e3 }); pub.tried.push(pk.caseId); changed = true;
         await send(c.accused, { title: "⚖️ Foste levado a julgamento", body: `O ${MER} vai julgar “${c.title}”. Tens 24 horas para apresentar a tua defesa.`, tag: "trib-def-" + W, url });
@@ -325,6 +325,8 @@ if (!DRY) { const TR = newSt.trib = newSt.trib || {};
         await allSend({ title: `⚖️ Processo n.º ${cur.no}: ${v.result === "cond" ? "CONDENADO" : "ABSOLVIDO"}`, body: `O ${MER} proferiu sentença no caso “${cur.title}”. Lê a sentença e a defesa, e vota até sexta às 20:00.`, tag: "trib-" + W, url },
           { title: `⚖️ Há sentença no Processo n.º ${cur.no}`, body: "Toda a gente já sabe quem foi condenado… menos tu 🔒", tag: "trib-" + W, url });
       }
+      if (cur.status === "sub" && !(pk && loc(pk.at || 0) <= pickEnd + 60e3) && lxNow >= pickEnd + 5 * 60e3) { cur.status = "none"; changed = true; // sem caso escolhido até terça às 21:00
+        await allSend({ title: "⚖️ Semana sem julgamento", body: avail.length ? `O ${MER} não escolheu nenhum caso até às 21:00 de terça. Os casos ficam guardados para a próxima semana.` : "Não há nenhum caso por julgar. Que grupo tão exemplar 😇", tag: "trib-" + W, url }); }
       if (!cur.no && (cur.status === "sub" || cur.status === "trial") && lxNow >= verdEnd) {
         if (cur.caseId) pub.tried = pub.tried.filter(id => id !== cur.caseId); // não foi julgado: volta para a lista de casos por julgar
         cur.status = "none"; changed = true;
