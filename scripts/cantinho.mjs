@@ -244,113 +244,140 @@ for (const [gid, g0] of Object.entries(groups)) {
   }
   newSt.pf = pf;
 }
-// ── ⚖️ Tribunal do Sr. Sid (semanal, semana de calendário seg–dom, horas de Lisboa):
-//    casos até terça 17:00 (anónimos para todos, incluindo o Meritíssimo) → veredicto até quinta 20:00 → reações até sexta 20:00
-//    → recurso (≥3 🔁 e mais 🔁 do que 👏) com novo veredicto até domingo 21:00. Registo de penas e finos.
+// ── ⚖️ Tribunal do Sr. Sid (semana de votação: abre domingo às 21:00, horas de Lisboa):
+//    casos de domingo 21:00 até terça 17:00 (anónimos para todos, incluindo o Meritíssimo). Os casos não escolhidos ficam para sempre:
+//    em cada semana o Meritíssimo escolhe UM caso, desta semana ou de semanas anteriores ainda por julgar.
+//    → o arguido tem 24 h para a defesa (só o Meritíssimo a lê; é publicada com o veredicto) → veredicto até quinta 20:00
+//    → votos 👏/🔁 até sexta 20:00, secretos (só o Meritíssimo vê números e nomes); sem recurso, tudo público às 20:00 de sexta;
+//    com recurso, só se anuncia o recurso e os votos saem com a decisão do recurso (até domingo 21:00). Registo de penas e finos.
 //    Tudo o que os membros escrevem fica no seu reads/{key} (privado); só este script publica em groups/{id}.trib.
 if (!DRY) { const TR = newSt.trib = newSt.trib || {};
-  const monL = Date.UTC(+weekMonday(wk).toISOString().slice(0, 4), weekMonday(wk).getUTCMonth(), weekMonday(wk).getUTCDate());
-  const subEnd = monL + 864e5 + 17 * 3600e3, verdEnd = monL + 3 * 864e5 + 20 * 3600e3, rxEnd = monL + 4 * 864e5 + 20 * 3600e3, appEnd = monL + 6 * 864e5 + 21 * 3600e3;
-  const loc = t => t + lxOff(t); const hrL = Math.floor((lxNow - monL) / 3600e3); // horas desde segunda 00:00
+  const loc = t => t + lxOff(t);
+  const times = W => { const m = weekMonday(W); const monL = Date.UTC(m.getUTCFullYear(), m.getUTCMonth(), m.getUTCDate());
+    return { monL, openAt: monL - 3 * 3600e3, subEnd: monL + 864e5 + 17 * 3600e3, verdEnd0: monL + 3 * 864e5 + 20 * 3600e3, rxEnd: monL + 4 * 864e5 + 20 * 3600e3, appEnd: monL + 6 * 864e5 + 21 * 3600e3 }; };
   const MER = "Meritíssimo Sr. Sid"; const no3 = (n, y) => `${String(n).padStart(3, "0")}/${y}`;
+  const fmtL = tL => { const d = new Date(tL); return `${["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][d.getUTCDay()]} às ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
   for (const [gid, g] of Object.entries(groups)) { const mem = g.members || []; if (mem.length < 3) continue;
     const sid = (await db.doc("config/app").get()).data()?.sidKey || mem.find(k => /^sid\b/i.test(people[k]?.name || "")); if (!sid) continue;
-    const pv = prevWeek(wkV); const canBase = k => k === sid || weekComplete(gid, k, pv); const url = `./?g=${gid}&t=rubricas&trib=1`;
-    const T = g.trib || {}; const pub = { year: T.year || +wk.slice(0, 4), seq: T.seq || 0, cur: T.cur || null, hist: T.hist || [], pens: T.pens || [], sid };
-    if (pub.year !== +wk.slice(0, 4)) { pub.year = +wk.slice(0, 4); pub.seq = 0; }
-    const can = k => canBase(k) || (!!pub.cur?.accused && pub.cur.w === wk && pub.cur.accused === k); // o acusado entra sempre no seu processo, mesmo sem ter votado
-    const ts = TR[gid] = TR[gid] || {}; const tw = ts[wk] = ts[wk] || {}; let changed = !g.trib;
-    const allSend = async (pl, lockedPl) => { for (const k of mem) await send(k, can(k) || !lockedPl ? pl : lockedPl); };
+    const url = `./?g=${gid}&t=rubricas&trib=1`;
+    const T = g.trib || {}; const pub = { year: T.year || +wkV.slice(0, 4), seq: T.seq || 0, cur: T.cur || null, hist: T.hist || [], pens: T.pens || [], tried: T.tried || [], sid };
+    let changed = !g.trib || !T.tried;
+    if (pub.cur?.caseId && !pub.tried.includes(pub.cur.caseId) && pub.cur.status !== "none") { pub.tried.push(pub.cur.caseId); changed = true; } // casos já levados a julgamento
+    const ts = TR[gid] = TR[gid] || {};
     const sidRd = reads[sid]?.trib || {};
-    // 0) a semana nova: a rubrica abre (segunda, a partir das 10h; na estreia, logo)
-    if (!pub.cur || pub.cur.w !== wk) { if (pub.cur && pub.cur.w !== wk && !pub.cur.closed) { pub.cur.closed = true; } pub.cur = { w: wk, status: "sub" }; changed = true; }
-    if (!tw.opened && hrL >= 10 && lxNow < subEnd) { tw.opened = 1;
-      for (const k of mem) await send(k, k === sid ? { title: "⚖️ O seu tribunal abriu, Meritíssimo", body: "Até terça às 17:00 o povo acusa. Depois escolhe o caso a levar a julgamento.", tag: "trib-" + wk, url }
-        : can(k) ? { title: "⚖️ O Tribunal do Sr. Sid está aberto", body: `Até terça às 17:00, submete casos para o ${MER} julgar. É anónimo: ninguém sabe quem acusou, nem o Meritíssimo 🤫`, tag: "trib-" + wk, url }
-        : { title: "⚖️ O Tribunal do Sr. Sid está aberto", body: "A malta já está a acusar… menos tu, que não votaste 🔒", tag: "trib-" + wk, url }); }
-    if (!tw.lastCall && hrL >= 24 + 15 && lxNow < subEnd) { tw.lastCall = 1;
-      for (const k of mem.filter(k => canBase(k) && k !== sid)) await send(k, { title: "⚖️ Últimas horas para acusar", body: `Os casos para o ${MER} fecham hoje às 17:00.`, tag: "trib-" + wk, url }); }
-    // 1) casos submetidos → caixa do Meritíssimo (com o autor; só ele vê)
-    const inbox = { ...(sidRd.inbox || {}) }; let newCases = 0;
-    // nem o Meritíssimo vê quem acusou (desde a semana 48)
-    const ANON_FROM = "2026-W48"; const authorOf = id => mem.find(k => reads[k]?.trib?.sub?.[id]);
-    for (const [id, c] of Object.entries(inbox)) { if (!c) continue;
-      if (c.w >= ANON_FROM && "from" in c) { delete c.from; await db.doc("reads/" + sid).update(new FieldPath("trib", "inbox", id, "from"), FieldValue.delete()); }
-      else if (c.w < ANON_FROM && !c.from && authorOf(id)) { c.from = authorOf(id); await db.doc("reads/" + sid).update(new FieldPath("trib", "inbox", id, "from"), c.from); } }
-    for (const k of mem) { const subs = reads[k]?.trib?.sub || {}; for (const [id, c] of Object.entries(subs)) {
-      if (!c || k === sid || c.gid !== gid || c.w !== wk || inbox[id] || !canBase(k) || loc(c.at || 0) > subEnd) continue; // o Meritíssimo não acusa no seu próprio tribunal
-      if (!mem.includes(c.accused) || !c.title) continue;
-      inbox[id] = { gid, w: wk, title: String(c.title).slice(0, 120), desc: String(c.desc || "").slice(0, 8000), accused: c.accused, ...(wk < ANON_FROM ? { from: k } : {}), at: c.at }; newCases++; // a partir da semana 49 sem o autor
-      await db.doc("reads/" + sid).set({ trib: { inbox: { [id]: inbox[id] } } }, { merge: true }); } }
-    if (newCases) await send(sid, { title: `⚖️ ${newCases === 1 ? "Chegou um caso novo" : `Chegaram ${newCases} casos novos`}, Meritíssimo`, body: "A justiça aguarda pela sua sabedoria.", tag: "trib-sid-" + wk, url });
-    const weekCases = Object.entries(inbox).filter(([, c]) => c.gid === gid && c.w === wk);
-    if (!tw.sidCall && lxNow >= subEnd && lxNow < verdEnd) { tw.sidCall = 1;
-      await send(sid, weekCases.length ? { title: `⚖️ ${weekCases.length} ${weekCases.length === 1 ? "caso aguarda" : "casos aguardam"} sentença`, body: "Escolha um e leve-o a julgamento. A sentença é até quinta às 20:00, Meritíssimo.", tag: "trib-sid-" + wk, url }
-        : { title: "⚖️ Semana sem casos", body: "Ninguém acusou ninguém esta semana, Meritíssimo. Paz no reino.", tag: "trib-sid-" + wk, url }); }
-    if (!tw.sidLast && weekCases.length && !pub.cur.no && hrL >= 3 * 24 + 12 && lxNow < verdEnd) { tw.sidLast = 1;
-      await send(sid, { title: "⚖️ A sentença é até às 20:00", body: "O povo aguarda, Meritíssimo.", tag: "trib-sid-" + wk, url }); }
-    const cur = pub.cur;
-    // 1b) o Meritíssimo leva um caso a julgamento: fica visível para todos (título, descrição e acusado) até ao veredicto
-    const pk = sidRd.pick?.[gid]?.[wk];
-    if (cur.status === "sub" && pk && inbox[pk.caseId] && inbox[pk.caseId].w === wk && loc(pk.at || 0) <= verdEnd + 60e3) {
-      const c = inbox[pk.caseId]; Object.assign(cur, { status: "trial", caseId: pk.caseId, title: c.title, desc: c.desc, accused: c.accused, trialAt: Date.now() }); changed = true;
-      await allSend({ title: "⚖️ Há um caso em julgamento", body: `O ${MER} vai julgar “${c.title}”. Acusado: ${first(c.accused)}. Sentença até quinta às 20:00.`, tag: "trib-" + wk, url },
-        { title: "⚖️ Há um caso em julgamento", body: "Toda a gente já sabe quem está no banco dos réus… menos tu 🔒", tag: "trib-" + wk, url });
-    }
-    // 2) veredicto
-    const v = sidRd.verdict?.[gid]?.[wk];
-    if (!cur.no && v && (!cur.caseId || v.caseId === cur.caseId) && inbox[v.caseId] && inbox[v.caseId].w === wk && loc(v.at || 0) <= verdEnd + 60e3 && (v.result === "cond" || v.result === "abs")) {
-      const c = inbox[v.caseId]; pub.seq++;
-      Object.assign(cur, { status: "verdict", no: no3(pub.seq, pub.year), title: c.title, desc: c.desc, accused: c.accused, result: v.result, text: String(v.text || "").slice(0, 8000), penalty: v.result === "cond" ? String(v.penalty || "").slice(0, 300) : "", at: Date.now(), rx: { jf: 0, rec: 0 } });
-      changed = true;
-      await allSend({ title: `⚖️ Processo n.º ${cur.no}: ${v.result === "cond" ? "CONDENADO" : "ABSOLVIDO"}`, body: `O ${MER} proferiu sentença no caso “${c.title}”. Vê o veredicto e reage até sexta às 20:00.`, tag: "trib-" + wk, url },
-        { title: `⚖️ Há sentença no Processo n.º ${cur.no}`, body: "Toda a gente já sabe quem foi condenado… menos tu 🔒", tag: "trib-" + wk, url });
-    }
-    if (!cur.no && (cur.status === "sub" || cur.status === "trial") && lxNow >= verdEnd) { cur.status = "none"; changed = true;
-      await allSend({ title: "⚖️ Semana sem julgamento", body: weekCases.length ? `O ${MER} faltou à audiência. Os réus agradecem.` : "Ninguém foi acusado esta semana. Que grupo tão exemplar 😇", tag: "trib-" + wk, url }); }
-    // 3) reações (só números em público; quem pediu recurso fica guardado em privado para os finos)
-    if (cur.no && cur.status === "verdict") { let jf = 0; const rec = [], jfWho = [];
-      for (const k of mem) { if (k === sid || !can(k)) continue; const r = reads[k]?.trib?.rx?.[gid + "_" + wk]; if (!r || loc(r.at || 0) > rxEnd) continue; if (r.v === "jf") { jf++; jfWho.push(k); } else if (r.v === "rec") rec.push(k); }
-      // em público só o total de quem já reagiu (para não haver manipulação); 👏 e 🔁 ficam em privado até sexta às 20:00
-      const n = jf + rec.length; if (cur.rx?.n !== n || "jf" in (cur.rx || {})) { cur.rx = { n }; changed = true; } tw.rec = rec; tw.jf = jf;
-      if (lxNow >= rxEnd) { cur.rxFinal = { jf, rec: rec.length, jfWho, recWho: rec }; // quem votou em quê só aparece quando as reações fecham
-        if (rec.length >= 3 && rec.length > jf) { cur.status = "appeal"; changed = true;
-          await allSend({ title: `⚖️ Processo n.º ${cur.no} vai a recurso!`, body: `${rec.length} recursos contra ${jf} “justiça feita”. O ${MER} decide até domingo às 21:00. Quem pediu recurso arrisca um fino 🍺`, tag: "trib-" + wk, url });
-          await send(sid, { title: "⚖️ Recurso aceite, Meritíssimo", body: "Mantém a sentença (e cobra finos) ou revê-a? Decida até domingo às 21:00.", tag: "trib-sid-" + wk, url }); }
-        else { cur.status = "final"; cur.final = cur.result; changed = true;
-          await allSend({ title: `⚖️ Processo n.º ${cur.no}: transitou em julgado`, body: cur.result === "cond" ? "Sem recurso. A pena fica no registo até ser cumprida." : "Sem recurso. O réu sai em liberdade.", tag: "trib-" + wk, url }); }
+    // caixa do Meritíssimo: nunca mostra quem acusou; se o autor retirar um caso ainda por julgar, sai da caixa
+    const inbox = { ...(sidRd.inbox || {}) }; const authorOf = id => mem.find(k => reads[k]?.trib?.sub?.[id]);
+    for (const [id, c] of Object.entries(inbox)) { if (!c) { delete inbox[id]; continue; }
+      if ("from" in c) { delete c.from; await db.doc("reads/" + sid).update(new FieldPath("trib", "inbox", id, "from"), FieldValue.delete()); }
+      if (c.gid === gid && !authorOf(id) && !pub.tried.includes(id) && pub.cur?.caseId !== id) { delete inbox[id]; await db.doc("reads/" + sid).update(new FieldPath("trib", "inbox", id), FieldValue.delete()); } }
+    const step = async W => { const { monL, openAt, subEnd, verdEnd0, rxEnd, appEnd } = times(W); const hrL = (lxNow - monL) / 3600e3;
+      const pv = prevWeek(W); const canBase = k => k === sid || weekComplete(gid, k, pv); const cur = pub.cur;
+      const can = k => canBase(k) || (!!cur.accused && cur.accused === k); // o arguido entra sempre no seu processo, mesmo sem ter votado
+      const allSend = async (pl, lockedPl, skip = []) => { for (const k of mem) if (!skip.includes(k)) await send(k, can(k) || !lockedPl ? pl : lockedPl); };
+      const tw = ts[W] = ts[W] || {}; const key = gid + "_" + W;
+      // 0) abre domingo às 21:00
+      if (!tw.opened && lxNow >= openAt && lxNow < subEnd) { tw.opened = 1;
+        for (const k of mem) await send(k, k === sid ? { title: "⚖️ O seu tribunal abriu, Meritíssimo", body: "Até terça às 17:00 o povo acusa. Depois escolhe o caso a julgar: desta semana ou de semanas anteriores.", tag: "trib-" + W, url }
+          : can(k) ? { title: "⚖️ O Tribunal do Sr. Sid está aberto", body: `Até terça às 17:00, submete casos para o ${MER} julgar. É anónimo: ninguém sabe quem acusou, nem o Meritíssimo 🤫`, tag: "trib-" + W, url }
+          : { title: "⚖️ O Tribunal do Sr. Sid está aberto", body: "A malta já está a acusar… menos tu, que não votaste 🔒", tag: "trib-" + W, url }); }
+      if (!tw.lastCall && hrL >= 24 + 15 && lxNow < subEnd) { tw.lastCall = 1;
+        for (const k of mem.filter(k => canBase(k) && k !== sid)) await send(k, { title: "⚖️ Últimas horas para acusar", body: `Os casos para o ${MER} fecham hoje às 17:00.`, tag: "trib-" + W, url }); }
+      // 1) casos novos desta semana → caixa do Meritíssimo (sem o autor)
+      let newCases = 0;
+      for (const k of mem) { if (k === sid) continue; const subs = reads[k]?.trib?.sub || {}; for (const [id, c] of Object.entries(subs)) {
+        if (!c || c.gid !== gid || c.w !== W || inbox[id] || !canBase(k) || loc(c.at || 0) > subEnd + 60e3 || !mem.includes(c.accused) || !c.title) continue;
+        inbox[id] = { gid, w: W, title: String(c.title).slice(0, 120), desc: String(c.desc || "").slice(0, 8000), accused: c.accused, at: c.at }; newCases++;
+        await db.doc("reads/" + sid).set({ trib: { inbox: { [id]: inbox[id] } } }, { merge: true }); } }
+      if (newCases) await send(sid, { title: `⚖️ ${newCases === 1 ? "Chegou um caso novo" : `Chegaram ${newCases} casos novos`}, Meritíssimo`, body: "A justiça aguarda pela sua sabedoria.", tag: "trib-sid-" + W, url });
+      const avail = Object.entries(inbox).filter(([id, c]) => c.gid === gid && c.w <= W && !pub.tried.includes(id));
+      const weekCases = Object.entries(inbox).filter(([, c]) => c.gid === gid && c.w === W);
+      if (!tw.sidCall && lxNow >= subEnd && lxNow < verdEnd0 && cur.status === "sub") { tw.sidCall = 1; const nOld = avail.filter(([, c]) => c.w < W).length;
+        await send(sid, avail.length ? { title: `⚖️ ${avail.length} ${avail.length === 1 ? "caso aguarda" : "casos aguardam"} julgamento`, body: `${weekCases.length} desta semana${nOld ? ` e ${nOld} de semanas anteriores` : ""}. Escolha um e leve-o a julgamento, Meritíssimo.`, tag: "trib-sid-" + W, url }
+          : { title: "⚖️ Semana sem casos", body: "Não há nenhum caso por julgar, Meritíssimo. Paz no reino.", tag: "trib-sid-" + W, url }); }
+      if (!tw.sidLast && avail.length && cur.status === "sub" && hrL >= 2 * 24 + 18 && lxNow < verdEnd0) { tw.sidLast = 1;
+        await send(sid, { title: "⚖️ Ainda não escolheu o caso", body: "O arguido precisa de 24 horas para a defesa antes da sentença, Meritíssimo.", tag: "trib-sid-" + W, url }); }
+      // 1b) o Meritíssimo leva um caso a julgamento: fica visível para todos; o arguido tem 24 h para a defesa
+      const pk = sidRd.pick?.[gid]?.[W];
+      if (cur.status === "sub" && pk && inbox[pk.caseId] && inbox[pk.caseId].gid === gid && !pub.tried.includes(pk.caseId) && loc(pk.at || 0) <= verdEnd0 + 60e3) {
+        const c = inbox[pk.caseId]; const now = Date.now();
+        Object.assign(cur, { status: "trial", caseId: pk.caseId, caseW: c.w, title: c.title, desc: c.desc, accused: c.accused, trialAt: now, defEnd: now + 24 * 3600e3 }); pub.tried.push(pk.caseId); changed = true;
+        await send(c.accused, { title: "⚖️ Foste levado a julgamento", body: `O ${MER} vai julgar “${c.title}”. Tens 24 horas para apresentar a tua defesa.`, tag: "trib-def-" + W, url });
+        await allSend({ title: "⚖️ Há um caso em julgamento", body: `O ${MER} vai julgar “${c.title}”. Arguido: ${first(c.accused)}, que tem 24 horas para se defender.`, tag: "trib-" + W, url },
+          { title: "⚖️ Há um caso em julgamento", body: "Toda a gente já sabe quem está no banco dos réus… menos tu 🔒", tag: "trib-" + W, url }, [c.accused]);
       }
-    }
-    // 4) recurso: novo veredicto do Meritíssimo até domingo 21:00
-    if (cur.status === "appeal") { const a = sidRd.appeal?.[gid]?.[wk];
-      if (a && loc(a.at || 0) <= appEnd + 60e3 && (a.decision === "keep" || a.decision === "revise")) {
-        cur.appeal = { decision: a.decision, text: String(a.text || "").slice(0, 8000), at: Date.now() };
-        cur.final = a.decision === "keep" ? cur.result : (cur.result === "cond" ? "abs" : "cond");
-        if (a.decision === "revise" && cur.final === "cond") cur.penalty = String(a.penalty || cur.penalty || "").slice(0, 300);
-        if (a.decision === "keep") for (const k of tw.rec || []) pub.pens.push({ id: `f${cur.no.replace("/", "-")}-${k}`, k, no: cur.no, kind: "fino", text: `Um fino ao ${MER} no próximo evento`, done: false, at: Date.now() });
-        cur.status = "final"; changed = true;
-        await allSend({ title: `⚖️ Recurso do Processo n.º ${cur.no}: ${a.decision === "keep" ? "sentença mantida" : "sentença revista"}`, body: a.decision === "keep" ? `Quem pediu recurso fica a dever um fino ao ${MER} 🍺` : `O resultado inverte-se: ${cur.final === "cond" ? "CONDENADO" : "ABSOLVIDO"}.`, tag: "trib-" + wk, url });
-      } else if (lxNow >= appEnd) { cur.appeal = { decision: "none", at: Date.now() }; cur.final = cur.result; cur.status = "final"; changed = true;
-        await allSend({ title: `⚖️ Processo n.º ${cur.no}: o recurso caducou`, body: `O ${MER} não se pronunciou. A sentença mantém-se, sem finos.`, tag: "trib-" + wk, url }); }
-    }
-    // 5) sentença final → registo de penas e cadastro
-    if (cur.status === "final" && !cur.logged) { cur.logged = true; changed = true;
-      if (cur.final === "cond") pub.pens.push({ id: `p${cur.no.replace("/", "-")}`, k: cur.accused, no: cur.no, kind: "pena", text: cur.penalty || "Pena simbólica", done: false, at: Date.now() });
-      // 📜 resumo da semana do tribunal (sem nunca dizer quem acusou)
-      const byAcc = {}; weekCases.forEach(([, c]) => { byAcc[c.accused] = (byAcc[c.accused] || 0) + 1; });
-      const top = Object.entries(byAcc).sort((a, b) => b[1] - a[1]); const elig = mem.filter(k => k !== sid && can(k));
-      const fines = (tw.rec || []).length && cur.appeal?.decision === "keep" ? (tw.rec || []).length : 0;
-      cur.sum = { cases: weekCases.length, accusedN: top.length, top: top.length && top[0][1] > 1 && (top.length < 2 || top[0][1] > top[1][1]) ? top[0] : null,
-        caseAcc: byAcc[cur.accused] || 1, elig: elig.length, reacted: (tw.jf || 0) + (tw.rec || []).length, jf: tw.jf || 0, rec: (tw.rec || []).length,
-        trialH: cur.trialAt ? Math.max(0, Math.round((loc(cur.trialAt) - subEnd) / 36e5)) : null, verdLeftH: cur.at ? Math.max(0, Math.round((verdEnd - loc(cur.at)) / 36e5)) : null,
-        words: (cur.text || "").split(/\s+/).filter(Boolean).length, appealWords: (cur.appeal?.text || "").split(/\s+/).filter(Boolean).length, fines, at: Date.now() };
-      pub.hist = [...pub.hist.filter(h => h.no !== cur.no), { no: cur.no, w: wk, title: cur.title, accused: cur.accused, result: cur.final, penalty: cur.final === "cond" ? cur.penalty || null : null, jf: tw.jf || 0, rec: (tw.rec || []).length }];
-      await allSend({ title: `📜 O resumo do Processo n.º ${cur.no} já saiu`, body: "Acusações, veredicto, reações e recurso: a semana do tribunal toda, com números 🍿", tag: "trib-sum-" + wk, url: url + "&tsum=1" },
-        { title: `📜 Saiu o resumo do Processo n.º ${cur.no}`, body: "Toda a gente já está a rir-se… menos tu, que não votaste 🔒", tag: "trib-sum-" + wk, url }); }
+      const verdEnd = cur.defEnd ? Math.max(verdEnd0, loc(cur.defEnd) + 2 * 3600e3) : verdEnd0; // a sentença nunca fecha antes de a defesa ter tido as suas 24 h (+2 h)
+      // 1c) defesa: só o Meritíssimo a lê até ao veredicto
+      if (cur.status === "trial" && cur.accused) { const d = reads[cur.accused]?.trib?.def?.[key];
+        if (d && d.text && (d.at || 0) <= cur.defEnd + 60e3 && !tw.defCopied) { tw.defCopied = 1;
+          await db.doc("reads/" + sid).set({ trib: { defense: { [key]: { text: String(d.text).slice(0, 8000), at: d.at } } } }, { merge: true });
+          await send(sid, { title: "⚖️ O arguido apresentou defesa", body: "Leia-a antes de proferir a sentença, Meritíssimo.", tag: "trib-sid-" + W, url }); }
+        if (!tw.defRem && !tw.defCopied && Date.now() >= cur.defEnd - 3 * 3600e3 && Date.now() < cur.defEnd) { tw.defRem = 1;
+          await send(cur.accused, { title: "⚖️ Faltam 3 horas para a tua defesa", body: `Depois disso, o ${MER} julga sem te ouvir.`, tag: "trib-def-" + W, url }); }
+        if (!tw.defOver && !tw.defCopied && Date.now() >= cur.defEnd + 60e3) { tw.defOver = 1;
+          await send(sid, { title: "⚖️ O arguido não apresentou defesa", body: `Já pode proferir a sentença, Meritíssimo. Tem até ${fmtL(verdEnd)}.`, tag: "trib-sid-" + W, url }); } }
+      // 2) veredicto (depois da defesa ou do fim do prazo); a defesa é publicada com ele
+      const v = sidRd.verdict?.[gid]?.[W]; const defReady = tw.defCopied || (cur.defEnd ? Date.now() >= cur.defEnd : true);
+      if (!cur.no && cur.status === "trial" && defReady && v && v.caseId === cur.caseId && loc(v.at || 0) <= verdEnd + 60e3 && (v.result === "cond" || v.result === "abs")) {
+        pub.seq++; if (pub.year !== +W.slice(0, 4)) { pub.year = +W.slice(0, 4); pub.seq = 1; }
+        const d = reads[cur.accused]?.trib?.def?.[key]; const defense = d && d.text && (d.at || 0) <= (cur.defEnd || 0) + 60e3 ? String(d.text).slice(0, 8000) : null;
+        Object.assign(cur, { status: "verdict", no: no3(pub.seq, pub.year), result: v.result, text: String(v.text || "").slice(0, 8000), penalty: v.result === "cond" ? String(v.penalty || "").slice(0, 300) : "", at: Date.now(), defense, rx: {} });
+        changed = true;
+        await allSend({ title: `⚖️ Processo n.º ${cur.no}: ${v.result === "cond" ? "CONDENADO" : "ABSOLVIDO"}`, body: `O ${MER} proferiu sentença no caso “${cur.title}”. Lê a sentença e a defesa, e vota até sexta às 20:00.`, tag: "trib-" + W, url },
+          { title: `⚖️ Há sentença no Processo n.º ${cur.no}`, body: "Toda a gente já sabe quem foi condenado… menos tu 🔒", tag: "trib-" + W, url });
+      }
+      if (!cur.no && (cur.status === "sub" || cur.status === "trial") && lxNow >= verdEnd) {
+        if (cur.caseId) pub.tried = pub.tried.filter(id => id !== cur.caseId); // não foi julgado: volta para a lista de casos por julgar
+        cur.status = "none"; changed = true;
+        await allSend({ title: "⚖️ Semana sem julgamento", body: avail.length ? `O ${MER} faltou à audiência. Os casos ficam guardados para a próxima semana.` : "Não há nenhum caso por julgar. Que grupo tão exemplar 😇", tag: "trib-" + W, url }); }
+      // 3) votos secretos: só o Meritíssimo vê números e nomes (na sua caixa privada)
+      if (cur.no && cur.status === "verdict") { let jf = 0; const rec = [], jfWho = [];
+        for (const k of mem) { if (k === sid || !can(k)) continue; const r = reads[k]?.trib?.rx?.[key]; if (!r || loc(r.at || 0) > rxEnd) continue; if (r.v === "jf") { jf++; jfWho.push(k); } else if (r.v === "rec") rec.push(k); }
+        tw.rec = rec; tw.jf = jf; const live = { jf, rec: rec.length, jfWho, recWho: rec };
+        if (JSON.stringify(sidRd.rxLive?.[key] || null) !== JSON.stringify(live)) await db.doc("reads/" + sid).set({ trib: { rxLive: { [key]: live } } }, { merge: true });
+        if (cur.rx && Object.keys(cur.rx).length) { cur.rx = {}; changed = true; }
+        if (lxNow >= rxEnd) { tw.rxFinal = live;
+          if (rec.length >= 3 && rec.length > jf) { cur.status = "appeal"; changed = true; // os números ficam secretos até à decisão do recurso
+            await allSend({ title: `⚖️ Processo n.º ${cur.no} vai a recurso!`, body: `O ${MER} decide até domingo às 21:00. Os votos só são revelados com a decisão. Quem pediu recurso arrisca um fino 🍺`, tag: "trib-" + W, url });
+            await send(sid, { title: "⚖️ Recurso aceite, Meritíssimo", body: "Mantém a sentença (e cobra finos) ou revê-a? Decida até domingo às 21:00.", tag: "trib-sid-" + W, url }); }
+          else { cur.rxFinal = live; cur.status = "final"; cur.final = cur.result; changed = true;
+            await allSend({ title: `⚖️ Processo n.º ${cur.no}: transitou em julgado`, body: (cur.result === "cond" ? "Sem recurso. A pena fica no registo até ser cumprida." : "Sem recurso. O réu sai em liberdade.") + " Os votos já são públicos.", tag: "trib-" + W, url }); }
+        }
+      }
+      // 4) recurso: novo veredicto até domingo 21:00; os votos saem com a decisão
+      if (cur.status === "appeal") { const a = sidRd.appeal?.[gid]?.[W]; const fin = tw.rxFinal || sidRd.rxLive?.[key] || null;
+        if (a && loc(a.at || 0) <= appEnd + 60e3 && (a.decision === "keep" || a.decision === "revise")) {
+          cur.appeal = { decision: a.decision, text: String(a.text || "").slice(0, 8000), at: Date.now() };
+          cur.final = a.decision === "keep" ? cur.result : (cur.result === "cond" ? "abs" : "cond");
+          if (a.decision === "revise" && cur.final === "cond") cur.penalty = String(a.penalty || cur.penalty || "").slice(0, 300);
+          if (a.decision === "keep") for (const k of tw.rec || fin?.recWho || []) pub.pens.push({ id: `f${cur.no.replace("/", "-")}-${k}`, k, no: cur.no, kind: "fino", text: `Um fino ao ${MER} no próximo evento`, done: false, at: Date.now() });
+          if (fin) cur.rxFinal = fin; cur.status = "final"; changed = true;
+          await allSend({ title: `⚖️ Recurso do Processo n.º ${cur.no}: ${a.decision === "keep" ? "sentença mantida" : "sentença revista"}`, body: (a.decision === "keep" ? `Quem pediu recurso fica a dever um fino ao ${MER} 🍺` : `O resultado inverte-se: ${cur.final === "cond" ? "CONDENADO" : "ABSOLVIDO"}.`) + " Os votos já são públicos.", tag: "trib-" + W, url });
+        } else if (lxNow >= appEnd) { cur.appeal = { decision: "none", at: Date.now() }; cur.final = cur.result; if (fin) cur.rxFinal = fin; cur.status = "final"; changed = true;
+          await allSend({ title: `⚖️ Processo n.º ${cur.no}: o recurso caducou`, body: `O ${MER} não se pronunciou. A sentença mantém-se, sem finos. Os votos já são públicos.`, tag: "trib-" + W, url }); }
+      }
+      // 5) sentença final → registo de penas, cadastro e resumo (sem nunca dizer quem acusou)
+      if (cur.status === "final" && !cur.logged) { cur.logged = true; changed = true;
+        if (cur.final === "cond") pub.pens.push({ id: `p${cur.no.replace("/", "-")}`, k: cur.accused, no: cur.no, kind: "pena", text: cur.penalty || "Pena simbólica", done: false, at: Date.now() });
+        const byAcc = {}; weekCases.forEach(([, c]) => { byAcc[c.accused] = (byAcc[c.accused] || 0) + 1; });
+        const top = Object.entries(byAcc).sort((a, b) => b[1] - a[1]); const elig = mem.filter(k => k !== sid && can(k));
+        const jfN = cur.rxFinal?.jf ?? tw.jf ?? 0, recN = cur.rxFinal?.rec ?? (tw.rec || []).length;
+        const fines = recN && cur.appeal?.decision === "keep" ? recN : 0;
+        cur.sum = { cases: weekCases.length, accusedN: top.length, top: top.length && top[0][1] > 1 && (top.length < 2 || top[0][1] > top[1][1]) ? top[0] : null,
+          caseAcc: byAcc[cur.accused] || 1, elig: elig.length, reacted: jfN + recN, jf: jfN, rec: recN,
+          trialH: cur.trialAt ? Math.max(0, Math.round((loc(cur.trialAt) - subEnd) / 36e5)) : null, verdLeftH: cur.at ? Math.max(0, Math.round((verdEnd - loc(cur.at)) / 36e5)) : null,
+          words: (cur.text || "").split(/\s+/).filter(Boolean).length, appealWords: (cur.appeal?.text || "").split(/\s+/).filter(Boolean).length, defWords: (cur.defense || "").split(/\s+/).filter(Boolean).length, fines, at: Date.now() };
+        pub.hist = [...pub.hist.filter(h => h.no !== cur.no), { no: cur.no, w: W, title: cur.title, accused: cur.accused, result: cur.final, penalty: cur.final === "cond" ? cur.penalty || null : null, jf: jfN, rec: recN }];
+        await allSend({ title: `📜 O resumo do Processo n.º ${cur.no} já saiu`, body: "Acusações, defesa, veredicto, votos e recurso: a semana do tribunal toda, com números 🍿", tag: "trib-sum-" + W, url: url + "&tsum=1" },
+          { title: `📜 Saiu o resumo do Processo n.º ${cur.no}`, body: "Toda a gente já está a rir-se… menos tu, que não votaste 🔒", tag: "trib-sum-" + W, url }); }
+    };
+    // a semana anterior ainda por fechar (recurso até domingo às 21:00) fecha primeiro; depois abre a semana nova
+    if (pub.cur && pub.cur.w < wkV && !(pub.cur.status === "none" || (pub.cur.status === "final" && pub.cur.logged))) await step(pub.cur.w);
+    if (!pub.cur || pub.cur.w !== wkV) { pub.cur = { w: wkV, status: "sub" }; changed = true; }
+    await step(wkV);
     // 6) penas cumpridas (só o Meritíssimo marca)
     for (const [pid, on] of Object.entries(sidRd.done || {})) { const p = pub.pens.find(x => x.id === pid); if (p && !!on !== !!p.done) { p.done = !!on; p.doneAt = on ? Date.now() : null; changed = true;
       if (on) await send(p.k, { title: "⚖️ Dívida saldada", body: `O ${MER} deu como cumprid${p.kind === "fino" ? "o o teu fino" : "a a tua pena"} do Processo n.º ${p.no}.`, tag: "trib-pen-" + pid, url }); } }
-    // histórico com pena e reações (para o resumo da semana, mesmo depois de o processo sair de "cur")
+    // histórico com pena e votos (para o resumo da semana, mesmo depois de o processo sair de "cur")
     for (const h of pub.hist) { if (pub.cur && h.no === pub.cur.no && !("jf" in h) && pub.cur.sum) { h.penalty = h.result === "cond" ? pub.cur.penalty || null : null; h.jf = pub.cur.sum.jf || 0; h.rec = pub.cur.sum.rec || 0; changed = true; } }
     if (changed) await db.doc("groups/" + gid).update({ trib: pub });
   }
