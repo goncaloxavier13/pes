@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1795824357">
+<meta name="pes-version" content="1795891458">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -676,7 +676,9 @@ button.qlock{width:100%;border:0;background:none;font:inherit;text-align:left;cu
 .trres{display:inline-block;padding:6px 12px;border-radius:10px;font-weight:800;letter-spacing:.6px;font-size:14px}.trres.cond{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}.trres.abs{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}.trres.wait{background:color-mix(in srgb,#c8a064 18%,transparent);color:#c8a064}.trres.sm{font-size:12px;padding:4px 9px;flex:none}
 .trsent{margin-top:12px;padding:12px;border-radius:12px;background:var(--card2)}.trsent small{color:#c8a064;font-family:Georgia,serif;font-size:12.5px}.trsent p{margin:4px 0 0;white-space:pre-line}
 .trpen{margin-top:10px;font-size:14.5px}
-.trrx{display:grid;grid-template-columns:1fr 1fr;gap:10px}.trdisc{margin:22px 4px 4px;font-size:12.5px;line-height:1.45;color:var(--muted);text-align:center}.trdisc b{color:var(--text)}
+.trrx{display:grid;grid-template-columns:1fr 1fr;gap:10px}.trsvs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.trsv{background:var(--card2);border-radius:12px;padding:10px}.trsv-h{display:flex;align-items:center;gap:6px;margin-bottom:6px}.trsv-h b{flex:1;font-size:13px}.trsv-n{font-weight:800;font-size:18px}.trsv-p{display:flex;align-items:center;gap:6px;font-size:13px;margin-top:4px}
+.trdef{border-left:3px solid var(--accent)}
+.trdisc{margin:22px 4px 4px;font-size:12.5px;line-height:1.45;color:var(--muted);text-align:center}.trdisc b{color:var(--text)}
 .trcase .trrxb{background:var(--card2)}.trcount{text-align:center;font-size:14px;margin:10px 0 0;color:var(--muted)}.trcount b{color:var(--text)}
 .tsgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 12px}.tsbig{background:rgba(255,255,255,.12);border-radius:14px;padding:12px 10px;text-align:center}.tsbig b{display:block;font-size:30px;line-height:1.1;color:#fff}.tsbig span{display:block;font-size:12.5px;color:#fff;opacity:.8;margin-top:2px}
 .trrxb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px;border-radius:14px;border:0;background:var(--card);color:var(--text);font:inherit;cursor:pointer}
@@ -1222,15 +1224,16 @@ function tribStories(fromSheet){ const g=curGroup(); lsSet(TRIB_NEWS,true);
   const p=t=>`<p class="s-txt" style="font-size:16px;color:#fff;opacity:.92">${t}</p>`;
   const S_=[
     {emo:"⚖️",title:"Tribunal do Sr. Sid",sub:"Nova rubrica semanal · toca para avançar",html:()=>p("Todas as semanas, o grupo acusa e o <b>Meritíssimo Sr. Sid</b> julga.")+p("Aqui ele exige ser tratado com cerimónia: é sempre <b>Meritíssimo Sr. Sid</b>. Sem exceções 🧑‍⚖️")},
-    {emo:"🗓️",title:"A semana do tribunal",html:()=>li([["📝","Segunda até terça, 17:00","acusações"],["🔨","Até quinta, 20:00","veredicto do Meritíssimo"],["👏","Até sexta, 20:00","o povo reage"],["🔁","Até domingo, 21:00","recurso, se houver"]])},
-    {emo:"📝",title:"Acusa quem quiseres",sub:"Até terça às 17:00",html:()=>p("Escolhe o acusado, dá um título ao caso e conta tudo. Pode ser desta semana ou de momentos passados.")+p("<b>É anónimo:</b> ninguém sabe quem acusou, nem o próprio Meritíssimo 🤫")+p("Podes submeter vários casos.")},
-    {emo:"🔨",title:"O veredicto",sub:"Até quinta às 20:00",html:()=>p("Terça às 17:00, o Meritíssimo escolhe <b>um caso</b> e leva-o a julgamento: fica logo visível para todos.")+p("Até quinta às 20:00 decide: <b>condenado</b> ou <b>absolvido</b>.")+p("Escreve a sentença e, se condenar, aplica uma <b>pena simbólica</b>.")+p("Cada caso julgado ganha número: <b>Processo n.º 001/2026</b>.")},
-    {emo:"👏",title:"O povo reage",sub:"Até sexta às 20:00",html:()=>li([["👏","Justiça feita","concordas com a sentença"],["🔁","Recurso","achas que o Meritíssimo errou"]])+p("Uma reação por pessoa, sem voltar atrás. O acusado também pode reagir. O Meritíssimo não vota.")},
+    {emo:"🗓️",title:"A semana do tribunal",html:()=>li([["📝","Domingo 21:00 até terça 17:00","acusações"],["🛡️","24 horas depois da escolha","defesa do arguido"],["🔨","Até quinta, 20:00","veredicto do Meritíssimo"],["👏","Até sexta, 20:00","o povo vota, em segredo"],["🔁","Até domingo, 21:00","recurso, se houver"]])},
+    {emo:"📝",title:"Acusa quem quiseres",sub:"De domingo às 21:00 até terça às 17:00",html:()=>p("Escolhe o acusado, dá um título ao caso e conta tudo. Pode ser desta semana ou de momentos passados.")+p("<b>É anónimo:</b> ninguém sabe quem acusou, nem o próprio Meritíssimo 🤫")+p("Podes submeter vários casos. <b>Os casos que não forem julgados nunca desaparecem:</b> ficam guardados para as semanas seguintes.")},
+    {emo:"🛡️",title:"A defesa",sub:"24 horas",html:()=>p("Depois das 17:00 de terça, o Meritíssimo escolhe <b>um caso</b>: desta semana ou de qualquer semana anterior que ainda não tenha sido julgado. Fica logo visível para todos.")+p("O arguido é notificado e tem <b>exatamente 24 horas</b> para apresentar a defesa.")+p("Só o Meritíssimo lê a defesa até ao veredicto. Depois, é publicada junto à sentença para todos lerem.")},
+    {emo:"🔨",title:"O veredicto",sub:"Até quinta às 20:00",html:()=>p("Depois da defesa (ou do fim do prazo), e até quinta às 20:00, decide: <b>condenado</b> ou <b>absolvido</b>.")+p("Escreve a sentença e, se condenar, aplica uma <b>pena simbólica</b>.")+p("Cada caso julgado ganha número: <b>Processo n.º 001/2026</b>.")},
+    {emo:"👏",title:"O povo vota",sub:"Até sexta às 20:00",html:()=>li([["👏","Justiça feita","concordas com a sentença"],["🔁","Recurso","achas que o Meritíssimo errou"]])+p("Um voto por pessoa, sem voltar atrás. O arguido também vota. O Meritíssimo não vota.")+p("<b>Os votos são secretos:</b> só o Meritíssimo vê os números e quem votou em quê. Sem recurso, tudo fica público às 20:00 de sexta. Com recurso, só depois da decisão do recurso.")},
     {emo:"🔁",title:"Recurso",html:()=>p("Vai a recurso se às 20:00 de sexta houver <b>pelo menos 3 🔁</b> e <b>mais 🔁 do que 👏</b>.")+p("O Meritíssimo decide até domingo às 21:00:")+li([["✋","Mantém a sentença","cada um que pediu recurso fica a dever-lhe um fino 🍺"],["🔄","Revê a sentença","o resultado inverte-se"]])},
     {emo:"🍺",title:"Cuidado com o recurso",html:()=>p("Pedir recurso tem risco: se o Meritíssimo mantiver a sentença, <b>pagas um fino</b> ao Meritíssimo no próximo evento.")+p("Pensa duas vezes antes de carregar no 🔁 😏")},
     {emo:"📒",title:"Registo de penas",html:()=>p("A app guarda todas as penas e finos por cumprir, com o nome e o número do processo.")+p("<b>Só o Meritíssimo</b> pode dar uma pena ou um fino como cumprido. Nem o condenado escapa.")},
     {emo:"🗂️",title:"Ficha de cadastro",html:()=>p("Cada membro tem a sua ficha: todos os casos em que foi acusado, com o número, o título e o resultado final.")+p("Cadastro limpo é para quem se porta bem… ou para quem nunca foi apanhado 😏")},
-    {emo:"🔒",title:"Quem não vota, não entra",html:()=>p("Quem não completar a votação da semana anterior vê o tribunal e recebe as notificações, mas <b>não acusa, não reage e não lê os veredictos</b>.")+p("Só há uma exceção: <b>se fores tu o acusado</b>, podes ver o teu processo e reagir ao veredicto.")+`<p class="s-txt" style="font-size:12.5px;color:#fff;opacity:.7;margin-top:14px">⚠️ Aviso legal: o que se decide no Tribunal é da exclusiva responsabilidade do Meritíssimo Sr. Sid e de quem acusa. O Cláudio e o criador da app não se responsabilizam.</p>`+p("<b>As acusações desta semana fecham amanhã, terça, às 17:00.</b>")+(fromSheet?`<button class="btn block" data-sx style="margin-top:14px">Entendido ⚖️</button>`:`<button class="btn block" data-sx data-act="trib" style="margin-top:14px">⚖️ Ir ao tribunal</button>`)},
+    {emo:"🔒",title:"Quem não vota, não entra",html:()=>p("Quem não completar a votação da semana anterior vê o tribunal e recebe as notificações, mas <b>não acusa, não reage e não lê os veredictos</b>.")+p("Só há uma exceção: <b>se fores tu o acusado</b>, podes ver o teu processo e reagir ao veredicto.")+`<p class="s-txt" style="font-size:12.5px;color:#fff;opacity:.7;margin-top:14px">⚠️ Aviso legal: o que se decide no Tribunal é da exclusiva responsabilidade do Meritíssimo Sr. Sid e de quem acusa. O Cláudio e o criador da app não se responsabilizam.</p>`+p("<b>As acusações abrem todos os domingos às 21:00 e fecham terça às 17:00.</b>")+(fromSheet?`<button class="btn block" data-sx style="margin-top:14px">Entendido ⚖️</button>`:`<button class="btn block" data-sx data-act="trib" style="margin-top:14px">⚖️ Ir ao tribunal</button>`)},
   ];
   storyPlayer(S_,`${g?esc(g.name)+" · ":""}<span>Tribunal do Sr. Sid</span>`,"Tribunal do Sr. Sid",[["#7A4B1F","#2B1A0B"],["#5B2BE0","#1A0B4D"],["#0A84FF","#06224D"],["#B3261E","#3A0A07"],["#30B07A","#073B2A"],["#FF9F0A","#4D2400"],["#E0A100","#5A2C00"],["#3A3A55","#0B0B16"],["#AF52DE","#2E0C47"],["#7A4B1F","#140B04"]]); }
 /* 📜 Resumo da semana do tribunal (stories): nunca diz quem acusou */
@@ -2826,8 +2829,13 @@ function pfSheet(){ const g=curGroup(); if(!g) return; const me=ME(); const day=
    Os membros só escrevem no seu reads/{key} (privado). O servidor (cantinho.mjs) passa os casos ao Meritíssimo e publica tudo em groups/{id}.trib. */
 const MER="Meritíssimo Sr. Sid";
 const TR_SUB=1440+17*60, TR_VERD=3*1440+20*60, TR_RX=4*1440+20*60, TR_APP=6*1440+21*60;
-function trMins(){ const t=pfLx(); return ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].indexOf(t.dow)*1440+t.mins; }
-const trWeek=()=>weekOf(lisbonYMD());
+function trMins(){ const t=pfLx(); return ((["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].indexOf(t.dow)*1440+t.mins+180)%10080)-180; }
+const trWeek=()=>curWeek(); // o tribunal de cada semana abre domingo às 21:00, com o resumo semanal
+const trMinsAt=ts=>{ const p=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Lisbon",weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(ts)).map(x=>[x.type,x.value])); return ((["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].indexOf(p.weekday)*1440+(+p.hour%24)*60+(+p.minute)+180)%10080)-180; };
+const trVerdEnd=c=>c.defEnd?Math.max(TR_VERD,trMinsAt(c.defEnd)+120):TR_VERD; // a sentença nunca fecha antes de a defesa ter as suas 24 h
+const trWhen=ts=>new Intl.DateTimeFormat("pt-PT",{timeZone:"Europe/Lisbon",weekday:"long",hour:"2-digit",minute:"2-digit"}).format(new Date(ts)).replace(","," às");
+const trDefOpen=c=>!!c.defEnd&&Date.now()<c.defEnd;
+const trTried=gid=>S.groups[gid]?.trib?.tried||[];
 function sidKey(gid){ const g=S.groups[gid]; return g?.trib?.sid||(g?.members||[]).find(k=>/^sid\b/i.test(S.people[k]?.name||""))||null; }
 const isSid=gid=>!!ME()&&sidKey(gid)===ME();
 // quem não votou fica de fora do tribunal, exceto o acusado do processo desta semana (vê o seu processo e pode reagir)
@@ -2842,10 +2850,10 @@ async function readsMerge(obj){ const me=ME(); const dm=(a,b)=>{ for(const k in 
   if(S.fb){ const fix=o=>{ const r={}; for(const k in o) r[k]=o[k]===undefined?firebase.firestore.FieldValue.delete():(o[k]&&typeof o[k]==="object"&&!Array.isArray(o[k])?fix(o[k]):o[k]); return r; }; await S.raw.doc("reads/"+me).set(fix(obj),{merge:true}); }
   else await D("reads/"+me).set(next); }
 function tribStatus(gid){ const c=trCur(gid); const m=trMins(); const sid=isSid(gid);
-  if(c.status==="sub"&&m<TR_SUB) return sid?`Caixa: ${Object.values(S.reads[ME()]?.trib?.inbox||{}).filter(x=>x.gid===gid&&x.w===c.w).length} casos · fecha terça às 17:00`:`Acusa alguém até terça às 17:00 · anónimo 🤫`;
+  if(c.status==="sub"&&m<TR_SUB) return sid?`Caixa: ${Object.entries(S.reads[ME()]?.trib?.inbox||{}).filter(([id,x])=>x&&x.gid===gid&&!trTried(gid).includes(id)).length} casos por julgar · acusações até terça às 17:00`:`Acusa alguém até terça às 17:00 · anónimo 🤫`;
   if(c.status==="sub") return sid?"Escolha o caso a levar a julgamento":`O ${MER} está a escolher o caso a julgar…`;
-  if(c.status==="trial") return sid?"Profira a sentença até quinta às 20:00":`Em julgamento: “${c.title}” · sentença até quinta às 20:00`;
-  if(c.status==="verdict") return `Processo n.º ${c.no}: ${trRes(c.result).toUpperCase()} · reage até sexta às 20:00`;
+  if(c.status==="trial") return trDefOpen(c)?(c.accused===ME()?`És o arguido: tens até ${trWhen(c.defEnd)} para a defesa`:`Em julgamento: “${c.title}” · o arguido tem 24 h para a defesa`):sid?"Profira a sentença":`Em julgamento: “${c.title}” · à espera da sentença`;
+  if(c.status==="verdict") return `Processo n.º ${c.no}: ${trRes(c.result).toUpperCase()} · vota até sexta às 20:00`;
   if(c.status==="appeal") return `Processo n.º ${c.no} em recurso · decisão até domingo às 21:00`;
   if(c.status==="final") return `Processo n.º ${c.no}: ${trRes(c.final).toUpperCase()} · transitou em julgado`;
   return "Semana sem julgamento"; }
@@ -2856,12 +2864,16 @@ function trCaseCard(gid,c,me){ const acc=c.accused;
   return `<div class="card pad trcase"><div class="trno">${c.no?`Processo n.º ${esc(c.no)}`:"⏳ Em julgamento"}</div><h3 class="trtitle">${esc(c.title)}</h3>${c.desc?`<p class="trdesc">${esc(c.desc)}</p>`:""}
     <div class="trwho">${avatar(acc,28)}<span>Acusado: <b>${esc(nm(acc))}</b>${acc===me?" (tu)":""}</span></div>
     ${!res?`<div class="trres wait">⏳ A AGUARDAR SENTENÇA</div>`:""}<div class="trres ${res}" ${res?"":'style="display:none"'}>${res==="cond"?"🔨 CONDENADO":"🕊️ ABSOLVIDO"}${c.status==="appeal"?" · em recurso":""}${rev?" · sentença revista":""}</div>
+    ${c.no&&"defense" in c?`<div class="trsent trdef"><small>🛡️ Defesa do arguido</small>${c.defense?`<p>${esc(c.defense)}</p>`:`<p class="muted">O arguido não apresentou defesa.</p>`}</div>`:""}
     ${c.text?`<div class="trsent"><small>Sentença do ${MER}</small><p>${esc(c.text)}</p></div>`:""}
     ${res==="cond"&&c.penalty?`<div class="trpen">⚖️ Pena: <b>${esc(c.penalty)}</b></div>`:""}
     ${c.sum&&c.status==="final"?`<button class="btn block" data-act="tribSum" style="margin-top:14px">📜 Ver o resumo do processo</button>`:""}
-    ${c.rxFinal?`<div class="label" style="margin:14px 0 6px">O povo reagiu · toca para ver quem</div><div class="trrx">${[["jf","👏","Justiça feita"],["rec","🔁","Recurso"]].map(([k,e,l])=>`<button class="trrxb" data-trwho="${k}"><span>${e}</span><b>${l}</b><small>${c.rxFinal[k]||0}</small></button>`).join("")}</div>`:""}
+    ${c.rxFinal?`<div class="label" style="margin:14px 0 6px">Os votos · toca para ver quem</div><div class="trrx">${[["jf","👏","Justiça feita"],["rec","🔁","Recurso"]].map(([k,e,l])=>`<button class="trrxb" data-trwho="${k}"><span>${e}</span><b>${l}</b><small>${c.rxFinal[k]||0}</small></button>`).join("")}</div>`:""}
     ${c.appeal&&c.appeal.decision!=="none"?`<div class="trsent"><small>Decisão do recurso</small><p><b>${c.appeal.decision==="keep"?"Sentença mantida":"Sentença revista"}.</b> ${esc(c.appeal.text||"")}</p>${c.appeal.decision==="keep"?`<p class="muted" style="margin-top:4px">Quem pediu recurso deve um fino ao ${MER} 🍺</p>`:""}</div>`:""}
     ${c.appeal?.decision==="none"?`<div class="trsent"><p class="muted">O recurso caducou: o ${MER} não se pronunciou. A sentença mantém-se, sem finos.</p></div>`:""}</div>`; }
+function trSidVotes(gid,c){ const v=S.reads[ME()]?.trib?.rxLive?.[gid+"_"+c.w]||{jf:0,rec:0,jfWho:[],recWho:[]};
+  const col=(e,l,n,who)=>`<div class="trsv"><div class="trsv-h"><span>${e}</span><b>${l}</b><span class="trsv-n">${n}</span></div>${who.length?who.map(k=>`<div class="trsv-p">${avatar(k,22)}${esc(first(nm(k)))}</div>`).join(""):`<div class="muted" style="font-size:13px">Ninguém</div>`}</div>`;
+  return `<div class="card pad" style="margin-top:10px"><div class="rowsub" style="margin-bottom:8px;white-space:normal">🔒 Só o ${MER} vê isto${c.status==="appeal"?" · os votos saem com a decisão do recurso":" · fica público às 20:00 de sexta, se não houver recurso"}</div><div class="trsvs">${col("👏","Justiça feita",v.jf||0,v.jfWho||[])}${col("🔁","Recurso",v.rec||0,v.recWho||[])}</div></div>`; }
 function TR_DISC_WRAP(f){ return ()=>{ const h=f(); return h+`<p class="trdisc">⚠️ <b>Aviso legal:</b> as acusações, sentenças e penas do Tribunal do Sr. Sid são da exclusiva responsabilidade do ${MER} e de quem as submete. O Cláudio e o criador da app não se responsabilizam por nada do que aqui se decide.</p>`; }; }
 function tribSheet(){ const g=curGroup(); if(!g) return; const gid=g.id; const me=ME(); if(trLocked(gid)){ teaseSheet(); return; }
   const st={accused:null,pick:null,res:null,dec:null,tab:"now"};
@@ -2878,19 +2890,27 @@ function tribSheet(){ const g=curGroup(); if(!g) return; const gid=g.id; const m
         return `<button class="row" data-trcad="${k}">${avatar(k,34)}<div class="grow"><div class="rowtitle">${esc(nm(k))}</div><div class="rowsub">${h.length?`${h.length} ${h.length===1?"processo":"processos"} · ${nc} ${nc===1?"condenação":"condenações"}`:"Cadastro limpo"}</div></div>${ic("right",'style="width:18px;height:18px;color:var(--muted);flex:none"')}</button>`; }).join("")}</div>`; return out; }
     // ── esta semana ──
     if(c.no||c.status==="trial") out+=trCaseCard(gid,c,me);
-    if(c.status==="trial"){ const sent=my.verdict?.[gid]?.[c.w];
-      if(sid&&!sent&&m<TR_VERD) out+=`<div class="card pad trform" style="margin-top:12px"><b>Proferir sentença</b><p class="info" style="margin:4px 0 10px">Até quinta às 20:00 (faltam ${trLeft(TR_VERD)}).</p>
+    if(c.status==="trial"){ const sent=my.verdict?.[gid]?.[c.w]; const key=gid+"_"+c.w; const isAcc=c.accused===me&&!sid; const dOpen=trDefOpen(c); const myDef=my.def?.[key]; const sidDef=my.defense?.[key];
+      const vEnd=trVerdEnd(c); const vTxt=vEnd===TR_VERD?"quinta às 20:00":trWhen(c.defEnd+2*3600e3);
+      // 🛡️ defesa: 24 h depois de o caso ser escolhido; só o Meritíssimo a lê até ao veredicto
+      if(isAcc){ if(myDef) out+=`<div class="card pad trform" style="margin-top:12px"><b>🛡️ A tua defesa</b><p class="info" style="margin:4px 0 8px">Entregue ao ${MER} ✓ Só ele a lê até ao veredicto; depois é publicada junto à sentença.</p><p style="white-space:pre-wrap">${esc(myDef.text)}</p></div>`;
+        else if(dOpen) out+=`<div class="card pad trform" style="margin-top:12px"><b>🛡️ Apresentar a tua defesa</b><p class="info" style="margin:4px 0 10px">Tens até ${trWhen(c.defEnd)} (faltam ${fmtLeft(c.defEnd-Date.now())}). Só o ${MER} a lê até ao veredicto; depois é publicada junto à sentença para todos lerem. Só podes enviar uma vez.</p>
+            <div class="field"><label for="trdef">Defesa</label><textarea id="trdef" class="input" maxlength="8000" rows="5" placeholder="Meritíssimo, venho por este meio…"></textarea></div><button class="btn block" data-trdefsend>Enviar defesa</button></div>`;
+        else out+=`<p class="info" style="margin-top:12px">O prazo para a tua defesa terminou. O ${MER} vai julgar sem a ouvir.</p>`; }
+      if(sid) out+=`<div class="card pad trform" style="margin-top:12px"><b>🛡️ Defesa do arguido</b> <small class="muted">· só o ${MER} vê</small>${sidDef?`<p style="white-space:pre-wrap;margin-top:8px">${esc(sidDef.text)}</p>`:dOpen?`<p class="info" style="margin:6px 0 0">O arguido tem até ${trWhen(c.defEnd)} para se defender. A sentença só pode ser proferida depois de chegar a defesa ou de acabar o prazo.</p>`:`<p class="info" style="margin:6px 0 0">O arguido não apresentou defesa.</p>`}</div>`;
+      else if(!isAcc) out+=`<p class="info" style="margin-top:12px">${dOpen?`O arguido tem até ${trWhen(c.defEnd)} para apresentar a defesa. Só o ${MER} a lê; é publicada com o veredicto.`:`O ${MER} vai proferir sentença até ${vTxt}. A defesa é publicada junto com o veredicto. Quem acusou continua anónimo 🤫`}</p>`;
+      if(sid&&!sent&&m<vEnd&&(!dOpen||sidDef)) out+=`<div class="card pad trform" style="margin-top:12px"><b>Proferir sentença</b><p class="info" style="margin:4px 0 10px">Até ${vTxt} (faltam ${trLeft(vEnd)}).</p>
           <div class="seg" style="margin-bottom:10px"><button data-trres="cond" class="${st.res==="cond"?"on":""}">🔨 Condenado</button><button data-trres="abs" class="${st.res==="abs"?"on":""}">🕊️ Absolvido</button></div>
           <div class="field"><label for="trsent">Sentença</label><textarea id="trsent" class="input" maxlength="8000" rows="4" placeholder="Este tribunal, em nome do povo do El Calderón…"></textarea></div>
           ${st.res==="cond"?`<div class="field"><label for="trpen">Pena simbólica</label><input id="trpen" class="input" maxlength="300" placeholder="Ex.: paga os cafés no próximo jantar"></div>`:""}
           <button class="btn block" data-trverd ${st.res?"":"disabled"}>Publicar veredicto</button></div>`;
-      else out+=`<p class="info" style="margin-top:12px">${sid?"Sentença enviada. Está a ser publicada…":`O ${MER} vai proferir sentença até quinta às 20:00. Quem acusou continua anónimo 🤫`}</p>`; }
+      else if(sid&&sent) out+=`<p class="info" style="margin-top:12px">Sentença enviada. Está a ser publicada, junto com a defesa…</p>`; }
     if(c.status==="verdict"){ const mine=my.rx?.[gid+"_"+c.w]?.v; const can=!sid&&m<TR_RX;
-      const tot=(c.rx?.n??0)+(mine&&!(c.rx?.n)?1:0); const who=(S.groups[gid]?.members||[]).filter(k=>k!==sidKey(gid)).length;
-      out+=`<div class="label" style="margin-top:14px">O povo reage · até sexta às 20:00</div><div class="trrx">${[["jf","👏","Justiça feita"],["rec","🔁","Recurso"]].map(([k,e,l])=>`<button class="trrxb ${mine===k?"on":""}" data-trrx="${k}" ${!can||mine?"disabled":""}><span>${e}</span><b>${l}</b>${mine===k?"<small>A tua escolha</small>":""}</button>`).join("")}</div>
-        <p class="trcount">🗳️ <b>${tot}</b> de ${who} já ${tot===1?"reagiu":"reagiram"} · o resultado é secreto até sexta às 20:00</p>
-        <p class="info">${sid?`O ${MER} não vota.`:mine?"Já reagiste. Só podes reagir uma vez.":"Só podes reagir uma vez."} Vai a recurso com pelo menos 3 🔁 e mais 🔁 do que 👏. Se o recurso falhar, quem pediu recurso paga um fino ao ${MER} 🍺</p>`; }
+      out+=`<div class="label" style="margin-top:14px">O povo vota · até sexta às 20:00</div><div class="trrx">${[["jf","👏","Justiça feita"],["rec","🔁","Recurso"]].map(([k,e,l])=>`<button class="trrxb ${mine===k?"on":""}" data-trrx="${k}" ${!can||mine?"disabled":""}><span>${e}</span><b>${l}</b>${mine===k?"<small>O teu voto</small>":""}</button>`).join("")}</div>`;
+      out+=sid?trSidVotes(gid,c):`<p class="trcount">🤫 Os votos são secretos: só o ${MER} vê quantos há e quem votou em quê. Se não houver recurso, ficam públicos às 20:00 de sexta.</p>`;
+      out+=`<p class="info">${sid?`O ${MER} não vota.`:mine?"Já votaste. Só podes votar uma vez.":"Só podes votar uma vez."} Vai a recurso com pelo menos 3 🔁 e mais 🔁 do que 👏. Se o recurso falhar, quem pediu recurso paga um fino ao ${MER} 🍺</p>`; }
     if(c.status==="appeal"){ const sent=S.reads[me]?.trib?.appeal?.[gid]?.[c.w];
+      out+=sid?trSidVotes(gid,c):`<p class="trcount">🔁 O caso vai a recurso. Os votos (números e nomes) só são revelados quando o ${MER} publicar a decisão do recurso.</p>`;
       if(sid&&!sent&&m<TR_APP){ out+=`<div class="label" style="margin-top:14px">Decisão do recurso · até domingo às 21:00</div>
         <div class="card list">${[["keep","Mantém a sentença","Quem pediu recurso fica a dever-lhe um fino 🍺"],["revise","Revê a sentença",`O resultado inverte-se: passa a ${c.result==="cond"?"absolvido":"condenado"}`]].map(([k,t,d])=>`<button class="row" data-trdec="${k}"><span style="font-size:20px">${st.dec===k?"🔵":"⚪️"}</span><div class="grow"><div class="rowtitle">${t}</div><div class="rowsub" style="white-space:normal">${d}</div></div></button>`).join("")}</div>
         ${st.dec==="revise"&&c.result==="abs"?`<div class="field"><label for="trappen">Pena simbólica</label><input id="trappen" class="input" maxlength="300" placeholder="Ex.: paga os cafés da próxima vez"></div>`:""}
@@ -2899,20 +2919,24 @@ function tribSheet(){ const g=curGroup(); if(!g) return; const gid=g.id; const m
       else out+=`<p class="info" style="margin-top:12px">${sent?"Decisão enviada. Está a ser publicada…":`O ${MER} vai decidir até domingo às 21:00: mantém a sentença (e quem pediu recurso paga um fino 🍺) ou revê-a.`}</p>`; }
     if(c.status==="none") out+=`<div class="empty" style="margin-top:20px"><div class="ico">🪑</div><h3>Semana sem julgamento</h3><p>O ${MER} não proferiu sentença esta semana. Na segunda abre um tribunal novo.</p></div>`;
     if(c.status==="sub"){
-      if(m<TR_SUB&&!sid){ const subs=Object.entries(my.sub||{}).filter(([,x])=>x&&x.gid===gid&&x.w===c.w);
-        out+=`<div class="card pad trform"><b>Submeter um caso</b><p class="info" style="margin:4px 0 10px">Até terça às 17:00 (faltam ${trLeft(TR_SUB)}). Pode ser desta semana ou de momentos passados. É anónimo: ninguém sabe quem acusou, nem o ${MER}.</p>
+      if(m<TR_SUB&&!sid){
+        out+=`<div class="card pad trform"><b>Submeter um caso</b><p class="info" style="margin:4px 0 10px">De domingo às 21:00 até terça às 17:00 (faltam ${trLeft(TR_SUB)}). Pode ser desta semana ou de momentos passados. É anónimo: ninguém sabe quem acusou, nem o ${MER}. Os casos que não forem julgados ficam guardados para as semanas seguintes.</p>
           <div class="label" style="margin:0 0 6px">Quem é o acusado?</div><div class="chips">${(g.members||[]).slice().sort((a,b)=>nm(a).localeCompare(nm(b))).map(k=>`<button type="button" class="namechip ${st.accused===k?"sel":""}" data-tracc="${k}">${avatar(k,26)}${esc((g.members||[]).filter(o=>first(nm(o))===first(nm(k))).length>1?nm(k):first(nm(k)))}${k===me?" (tu)":""}</button>`).join("")}</div>
           <div class="field" style="margin-top:12px"><label for="trtitle">Título do caso</label><input id="trtitle" class="input" maxlength="120" placeholder="Ex.: O caso da última fatia"></div>
           <div class="field"><label for="trdesc">Descrição</label><textarea id="trdesc" class="input" maxlength="8000" rows="4" placeholder="Conta tudo ao Meritíssimo…"></textarea></div>
-          <button class="btn block" data-trsub>Submeter caso</button></div>`;
-        if(subs.length) out+=`<div class="label" style="margin-top:14px">Os teus casos desta semana</div><div class="card list">${subs.map(([id,x])=>`<div class="row"><div class="grow"><div class="rowtitle" style="white-space:normal">${esc(x.title)}</div><div class="rowsub">Contra ${esc(nm(x.accused))}</div></div><button class="btn sm ghost" data-trdel="${id}">Retirar</button></div>`).join("")}</div>`; }
-      if(sid){ const inbox=Object.entries(my.inbox||{}).filter(([,x])=>x&&x.gid===gid&&x.w===c.w).sort((a,b)=>a[1].at-b[1].at); const sent=my.pick?.[gid]?.[c.w];
-        out+=`<div class="label" style="margin-top:16px">🔒 Caixa do ${MER} · ${inbox.length} ${inbox.length===1?"caso":"casos"}</div>`;
-        out+=inbox.length?`<div class="card list">${inbox.map(([id,x])=>`<button class="row" style="align-items:flex-start" data-trpick="${id}" ${m<TR_SUB||sent?"disabled":""}><span style="font-size:20px">${st.pick===id?"🔵":(m<TR_SUB||sent?"📁":"⚪️")}</span><div class="grow"><div class="rowtitle" style="white-space:normal">${esc(x.title)}</div><div class="rowsub" style="white-space:normal">Acusado: ${esc(nm(x.accused))}${x.from?` · submetido por ${esc(nm(x.from))}`:""}</div>${x.desc?`<div class="rowsub" style="white-space:normal;margin-top:4px;color:var(--text)">${esc(x.desc)}</div>`:""}</div></button>`).join("")}</div>`:`<p class="info">Ainda não chegou nenhum caso.</p>`;
+          <button class="btn block" data-trsub>Submeter caso</button></div>`; }
+      if(sid){ const tried=trTried(gid); const all=Object.entries(my.inbox||{}).filter(([id,x])=>x&&x.gid===gid&&x.w<=c.w&&!tried.includes(id)).sort((a,b)=>a[1].at-b[1].at); const sent=my.pick?.[gid]?.[c.w];
+        const now=all.filter(([,x])=>x.w===c.w), old=all.filter(([,x])=>x.w<c.w); const canPick=m>=TR_SUB&&m<TR_VERD&&!sent;
+        const rows=list=>`<div class="card list">${list.map(([id,x])=>`<button class="row" style="align-items:flex-start" data-trpick="${id}" ${canPick?"":"disabled"}><span style="font-size:20px">${st.pick===id?"🔵":(canPick?"⚪️":"📁")}</span><div class="grow"><div class="rowtitle" style="white-space:normal">${esc(x.title)}</div><div class="rowsub" style="white-space:normal">Acusado: ${esc(nm(x.accused))}${x.w<c.w?` · submetido em ${esc(shortDate(utcToYmd(weekMonday(x.w))))}`:""}</div>${x.desc?`<div class="rowsub" style="white-space:normal;margin-top:4px;color:var(--text)">${esc(x.desc)}</div>`:""}</div></button>`).join("")}</div>`;
+        out+=`<div class="label" style="margin-top:16px">🔒 Caixa do ${MER} · ${all.length} ${all.length===1?"caso por julgar":"casos por julgar"}</div>`;
+        out+=all.length?(now.length?`<div class="label" style="margin:10px 4px 6px">Desta semana (${now.length})</div>${rows(now)}`:"")+(old.length?`<div class="label" style="margin:14px 4px 6px">De semanas anteriores (${old.length})</div>${rows(old)}`:""):`<p class="info">Ainda não há nenhum caso por julgar.</p>`;
         if(sent) out+=`<p class="info">Caso levado a julgamento. Está a ser publicado…</p>`;
-        else if(m<TR_SUB) out+=`<p class="info">Só o ${MER} vê esta caixa. O ${MER} não acusa no seu próprio tribunal: o povo acusa até terça às 17:00 e depois escolhe o caso a julgar.</p>`;
-        else if(m<TR_VERD&&inbox.length) out+=`<p class="info">Escolha um caso acima e leve-o a julgamento: fica visível para todos (título, descrição e acusado) até proferir a sentença. Quem acusou continua anónimo.</p><button class="btn block" data-trtrial ${st.pick?"":"disabled"}>⚖️ Levar a julgamento</button>`; }
-      else if(m>=TR_SUB) out+=`<div class="empty" style="margin-top:20px"><div class="ico">🧑‍⚖️</div><h3>O ${MER} está a escolher o caso</h3><p>Quando escolher, o caso aparece aqui. A sentença sai até quinta às 20:00.</p></div>`; }
+        else if(m<TR_SUB) out+=`<p class="info">Só o ${MER} vê esta caixa e nunca sabe quem acusou. O ${MER} não acusa no seu próprio tribunal: o povo acusa até terça às 17:00 e depois escolhe <b>um</b> caso a julgar, desta semana ou de semanas anteriores.</p>`;
+        else if(m<TR_VERD&&all.length) out+=`<p class="info">Escolha um caso e leve-o a julgamento: fica visível para todos (título, descrição e arguido). O arguido tem 24 horas para apresentar a defesa, e só depois pode proferir a sentença. Quem acusou continua anónimo.</p><button class="btn block" data-trtrial ${st.pick?"":"disabled"}>⚖️ Levar a julgamento</button>`; }
+      else if(m>=TR_SUB) out+=`<div class="empty" style="margin-top:20px"><div class="ico">🧑‍⚖️</div><h3>O ${MER} está a escolher o caso</h3><p>Pode escolher um caso desta semana ou de semanas anteriores. Quando escolher, o caso aparece aqui e o arguido tem 24 horas para se defender.</p></div>`; }
+    // os meus casos ainda por julgar (de qualquer semana): posso retirá-los
+    if(!sid&&st.tab==="now"){ const tried=trTried(gid); const subs=Object.entries(my.sub||{}).filter(([id,x])=>x&&x.gid===gid&&!tried.includes(id)).sort((a,b)=>b[1].at-a[1].at);
+      if(subs.length) out+=`<div class="label" style="margin-top:16px">Os teus casos por julgar · só tu vês</div><div class="card list">${subs.map(([id,x])=>`<div class="row"><div class="grow"><div class="rowtitle" style="white-space:normal">${esc(x.title)}</div><div class="rowsub">Contra ${esc(nm(x.accused))}${x.w<c.w?` · de ${esc(shortDate(utcToYmd(weekMonday(x.w))))}`:" · desta semana"}</div></div><button class="btn sm ghost" data-trdel="${id}">Retirar</button></div>`).join("")}</div><p class="info">Os casos que o ${MER} não escolher ficam guardados para as semanas seguintes.</p>`; }
     return out; }),
   onMount:L=>{
     // nunca apagar o que se está a escrever: com um campo em foco, as atualizações ao vivo esperam; ao redesenhar, os textos ficam
@@ -2921,12 +2945,12 @@ function tribSheet(){ const g=curGroup(); if(!g) return; const gid=g.id; const m
       const v={}; if(force!==true) L.body.querySelectorAll("input[id],textarea[id]").forEach(i=>v[i.id]=i.value); base(); for(const id in v){ const i=L.body.querySelector("#"+id); if(i&&!i.value) i.value=v[id]; } };
     // rascunhos guardados no telemóvel: se a app fechar ou recarregar, o texto volta
     const DK=id=>`trdraft:${gid}:${trWeek()}:${id}`;
-    L.body.addEventListener("input",e=>{ const i=e.target; if(i.id&&/^(trtitle|trdesc|trsent|trpen|trapptxt|trappen)$/.test(i.id)) lsSet(DK(i.id),i.value); });
+    L.body.addEventListener("input",e=>{ const i=e.target; if(i.id&&/^(trtitle|trdesc|trsent|trpen|trapptxt|trappen|trdef)$/.test(i.id)) lsSet(DK(i.id),i.value); });
     const fill=()=>L.body.querySelectorAll("input[id],textarea[id]").forEach(i=>{ if(!i.value){ const v=lsGet(DK(i.id),""); if(v) i.value=v; } });
     const base2=L.render; L.render=f=>{ base2(f); fill(); }; fill();
-    L.clearDrafts=()=>["trtitle","trdesc","trsent","trpen","trapptxt","trappen"].forEach(id=>lsSet(DK(id),""));
+    L.clearDrafts=()=>["trtitle","trdesc","trsent","trpen","trapptxt","trappen","trdef"].forEach(id=>lsSet(DK(id),""));
     L.body.addEventListener("focusout",()=>setTimeout(()=>{ const a=document.activeElement; if(pending&&!(a&&L.body.contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName))){ pending=false; L.render(); } },250));
-    L.body.addEventListener("click",async e=>{ if(e.target.closest("[data-trhow]")){ tribStories(true); return; } const b=e.target.closest("[data-trtab],[data-tracc],[data-trsub],[data-trdel],[data-trpick],[data-trres],[data-trverd],[data-trtrial],[data-trwho],[data-trrx],[data-trdec],[data-trapp],[data-trdone],[data-trcad]"); if(!b||b.disabled) return;
+    L.body.addEventListener("click",async e=>{ if(e.target.closest("[data-trhow]")){ tribStories(true); return; } const b=e.target.closest("[data-trtab],[data-tracc],[data-trsub],[data-trdefsend],[data-trdel],[data-trpick],[data-trres],[data-trverd],[data-trtrial],[data-trwho],[data-trrx],[data-trdec],[data-trapp],[data-trdone],[data-trcad]"); if(!b||b.disabled) return;
     const c=trCur(gid); const keep=()=>{ st.drafts=st.drafts||{}; L.body.querySelectorAll("input[id],textarea[id]").forEach(i=>st.drafts[i.id]=i.value); return st.drafts; }; const restore=v=>{ for(const id in v){ const i=L.body.querySelector("#"+id); if(i&&!i.value) i.value=v[id]; } };
     const rr=()=>{ const v=keep(); L.render(true); restore(v); };
     if(b.dataset.trtab){ st.tab=b.dataset.trtab; L.render(true); return; }
@@ -2940,17 +2964,20 @@ function tribSheet(){ const g=curGroup(); if(!g) return; const gid=g.id; const m
       if(!st.accused){ toast("Escolhe o acusado"); return; } if(!t){ toast("Dá um título ao caso"); return; }
       const id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
       const ok=await write(()=>readsMerge({trib:{sub:{[id]:{gid,w:c.w,title:t,desc:d,accused:st.accused,at:Date.now()}}}}),"Caso entregue ao Meritíssimo ⚖️"); if(ok){ st.accused=null; st.drafts={}; L.clearDrafts(); L.render(true); } return; }
-    if(b.dataset.trdel){ const ok=await write(()=>readsMerge({trib:{sub:{[b.dataset.trdel]:undefined}}}),"Caso retirado"); if(ok) L.render(true); return; }
+    if(b.dataset.trdefsend!==undefined){ if(!trDefOpen(c)){ toast("O prazo da defesa já terminou"); return; } const t=L.body.querySelector("#trdef").value.trim(); if(t.length<3){ toast("Escreve a tua defesa"); return; }
+      if(!(await confirmD("Enviar a defesa?",`Só podes enviar uma vez. O ${MER} lê-a já; os outros só a veem com o veredicto.`,"Enviar"))) return;
+      const ok=await write(()=>readsMerge({trib:{def:{[gid+"_"+c.w]:{text:t.slice(0,8000),at:Date.now()}}}}),"Defesa entregue ao Meritíssimo 🛡️"); if(ok){ st.drafts={}; L.clearDrafts(); L.render(true); } return; }
+    if(b.dataset.trdel){ if(trTried(gid).includes(b.dataset.trdel)||c.caseId===b.dataset.trdel){ toast("Este caso já foi levado a julgamento"); return; } const ok=await write(()=>readsMerge({trib:{sub:{[b.dataset.trdel]:undefined}}}),"Caso retirado"); if(ok) L.render(true); return; }
     if(b.dataset.trwho){ const k=b.dataset.trwho; const f=c.rxFinal||{}; const who=f[k==="jf"?"jfWho":"recWho"]||[];
       openSheet({title:k==="jf"?"👏 Justiça feita":"🔁 Recurso",left:"Fechar",short:true,body:()=>who.length?`<div class="card list">${who.map(x=>`<div class="row">${avatar(x,34)}<div class="grow"><div class="rowtitle">${esc(nm(x))}${x===me?" (tu)":""}</div></div></div>`).join("")}</div>`:`<p class="info" style="text-align:center">${(f[k]||0)?"A lista não está disponível para este processo.":"Ninguém votou aqui."}</p>`}); return; }
-    if(b.dataset.trtrial!==undefined){ if(!(await confirmD("Levar este caso a julgamento?","Fica visível para todos: título, descrição e acusado. Quem acusou continua anónimo. Não pode ser trocado.","Levar a julgamento"))) return;
+    if(b.dataset.trtrial!==undefined){ if(!(await confirmD("Levar este caso a julgamento?","Fica visível para todos: título, descrição e arguido. O arguido é notificado e tem 24 horas para a defesa. Quem acusou continua anónimo. Não pode ser trocado.","Levar a julgamento"))) return;
       const ok=await write(()=>readsMerge({trib:{pick:{[gid]:{[c.w]:{caseId:st.pick,at:Date.now()}}}}}),"Caso levado a julgamento ⚖️ Aparece para todos em poucos minutos"); if(ok) L.render(true); return; }
-    if(b.dataset.trverd!==undefined){ const t=L.body.querySelector("#trsent").value.trim(); const pen=L.body.querySelector("#trpen")?.value.trim()||"";
+    if(b.dataset.trverd!==undefined){ if(trDefOpen(c)&&!S.reads[me]?.trib?.defense?.[gid+"_"+c.w]){ toast("O arguido ainda está dentro do prazo da defesa"); return; } const t=L.body.querySelector("#trsent").value.trim(); const pen=L.body.querySelector("#trpen")?.value.trim()||"";
       if(!t){ toast("Escreva a sentença, Meritíssimo"); return; } if(st.res==="cond"&&!pen){ toast("Falta a pena simbólica"); return; }
       if(!(await confirmD("Publicar o veredicto?","Depois de publicado, não pode ser alterado.","Publicar"))) return;
       const ok=await write(()=>readsMerge({trib:{verdict:{[gid]:{[c.w]:{caseId:c.caseId||st.pick,result:st.res,text:t,penalty:pen,at:Date.now()}}}}}),"Veredicto enviado ⚖️ Sai em poucos minutos"); if(ok){ st.drafts={}; L.clearDrafts(); } if(ok) L.render(true); return; }
-    if(b.dataset.trrx){ if(trMins()>=TR_RX){ toast("As reações já fecharam"); return; } const v=b.dataset.trrx;
-      if(!(await confirmD(v==="jf"?"👏 Justiça feita?":"🔁 Pedir recurso?",v==="rec"?`Só podes reagir uma vez. Se o recurso falhar, ficas a dever um fino ao ${MER} 🍺`:"Só podes reagir uma vez.","Confirmar"))) return;
+    if(b.dataset.trrx){ if(trMins()>=TR_RX){ toast("A votação já fechou"); return; } const v=b.dataset.trrx;
+      if(!(await confirmD(v==="jf"?"👏 Justiça feita?":"🔁 Pedir recurso?",v==="rec"?`Só podes votar uma vez e o teu voto fica secreto até sexta às 20:00. Se o recurso falhar, ficas a dever um fino ao ${MER} 🍺`:"Só podes votar uma vez. O teu voto fica secreto até sexta às 20:00.","Confirmar"))) return;
       const ok=await write(()=>readsMerge({trib:{rx:{[gid+"_"+c.w]:{v,at:Date.now()}}}}),v==="jf"?"👏 Justiça feita":"🔁 Recurso pedido"); if(ok) L.render(true); return; }
     if(b.dataset.trapp!==undefined){ const t=L.body.querySelector("#trapptxt").value.trim(); const pen=L.body.querySelector("#trappen")?.value.trim()||"";
       if(!t){ toast("Falta a fundamentação, Meritíssimo"); return; } if(st.dec==="revise"&&c.result==="abs"&&!pen){ toast("Falta a pena simbólica"); return; }
