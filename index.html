@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1795894337">
+<meta name="pes-version" content="1795902005">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -93,7 +93,8 @@ p{margin:0}
 .dtiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .dtile{position:relative;overflow:hidden;aspect-ratio:1.55/1;border:0;border-radius:14px;padding:14px;text-align:left;color:#fff;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:4px;-webkit-tap-highlight-color:transparent;transition:transform .12s}
 .dtile:active{transform:scale(.97)}
-.dt-t{font-size:18px;font-weight:800;line-height:1.15;letter-spacing:-.2px;max-width:85%;position:relative;z-index:1}.dt-s{font-size:13px;opacity:.9;position:relative;z-index:1;font-weight:600;max-width:72%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dt-t{font-size:18px;font-weight:800;line-height:1.15;letter-spacing:-.2px;max-width:85%;position:relative;z-index:1}.dt-timer{display:flex;width:fit-content;max-width:64%;align-items:center;gap:4px;margin-top:8px;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.22);font-size:12.5px;font-weight:600;color:#fff;white-space:nowrap;position:relative;z-index:1}.dt-timer b{font-variant-numeric:tabular-nums;font-weight:800}
+.dt-s{font-size:13px;opacity:.9;position:relative;z-index:1;font-weight:600;max-width:72%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .dt-art{position:absolute;right:-10px;bottom:-10px;width:68px;height:68px;transform:rotate(22deg);border-radius:10px;display:grid;place-items:center;background:rgba(0,0,0,.25);box-shadow:0 6px 16px rgba(0,0,0,.35)}
 .dt-art img{width:86%;height:86%;object-fit:contain}.dt-emo{font-size:40px;line-height:1}
 .dtile.c1{background:#4f7a91}.dtile.c2{background:linear-gradient(135deg,#8e3bd6,#2c6cf0)}.dtile.c3{background:#6b4423}.dtile.c4{background:#b0457f}.dtile.c5{background:#2e7d5b}.dtile.c6{background:#2a3566}
@@ -1844,7 +1845,7 @@ function rubricasScreen(){
   if(!g) return `<div class="scroll pad-tabs" data-key="rubricas">${head}${previewBanner()}<div class="section"><div class="card"><div class="empty"><div class="ico">${ic("users")}</div><h3>Ainda não estás no grupo</h3><p>Entra com o código de convite que te enviaram.</p><button class="btn" style="margin-top:8px" data-act="joinGroup">${ic("link")}Entrar com código</button></div></div></div></div>`;
   const locked=rankLocked(g.id)&&!firstWeekReveal(g.id); const t=[];
   { const c=cantinhoOf(g.id); const past=pastCantinhos(g.id).length; const lk=locked&&!c;
-    t.push(dtile("cantHub","c7",`Cantinho${!lk&&c&&isUnread({id:c.id,...c})?` <span class="dt-new">novo</span>`:""}`,lk?"":c?(c.host===me?"É a tua vez!":`É a vez do ${esc(first(nm(c.host)))}`):past?`${past} ${past===1?"anterior":"anteriores"}`:"A sortear…",dtEmo("🛋️"),lk)); }
+    t.push(dtile("cantHub","c7",`Cantinho${!lk&&c&&isUnread({id:c.id,...c})?` <span class="dt-new">novo</span>`:""}`,lk?"":c?(c.host===me?"É a tua vez!":`É a vez do ${esc(first(nm(c.host)))}`):past?`${past} ${past===1?"anterior":"anteriores"}`:"A sortear…",dtEmo("🛋️"),lk,"",c&&c.endsAt>Date.now()?`<span class="dt-timer" aria-label="Tempo até o cantinho acabar">⏳ <b data-cdown="${c.endsAt}">${fmtCd(c.endsAt-Date.now())}</b></span>`:"")); }
   if(sidKey(g.id)&&(g.members||[]).length>=3){ const c=trCur(g.id); const tl=trLocked(g.id);
     t.push(dtile("trib","c3","Tribunal do Sr. Sid",tl?"":c.no?`Processo ${esc(c.no)}`:c.status==="trial"?"Em julgamento":c.status==="sub"?"Acusações abertas":"Esta semana",dtEmo("⚖️"),tl)); }
   { const ed=pfEd(); t.push(dtile("dashPF","c2","Preferias Flash",locked?"":ed?(pfDone(g.id)?"Feito hoje ✓":"Dilema de hoje"):"Às 21:30",`<img src="${PF_LOGO}" alt="">`,locked)); }
@@ -1975,7 +1976,7 @@ function dashScreen(){
     </div>`;
 }
 /* Dashboard: caixas coloridas para abrir cada parte (estilo "Categorias") */
-function dtile(act,cls,title,sub,art,lk,arg=""){ return `<button class="dtile ${cls} ${lk?"locked":""}" data-act="${lk?"tease":act}" ${arg&&!lk?`data-arg="${esc(arg)}"`:""}><span class="dt-t">${title}</span>${sub?`<span class="dt-s">${sub}</span>`:""}<span class="dt-art">${art}</span>${lk?`<span class="dt-lock">${ic("lock")}</span>`:""}</button>`; }
+function dtile(act,cls,title,sub,art,lk,arg="",extra=""){ return `<button class="dtile ${cls} ${lk?"locked":""}" data-act="${lk?"tease":act}" ${arg&&!lk?`data-arg="${esc(arg)}"`:""}><span class="dt-t">${title}</span>${sub?`<span class="dt-s">${sub}</span>`:""}${lk?"":extra}<span class="dt-art">${art}</span>${lk?`<span class="dt-lock">${ic("lock")}</span>`:""}</button>`; }
 const dtEmo=e=>`<span class="dt-emo">${e}</span>`;
 // Época: caixas de estatísticas e competição
 function dashTiles(g,{past=false,locked=false}={}){ const me=ME(); const gid=g.id; const t=[];
@@ -2456,6 +2457,9 @@ function votePicker(aid){
 function voteMsLeft(){ const p=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Lisbon",weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date()).map(x=>[x.type,x.value]));
   const dow=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].indexOf(p.weekday); const mins=(+p.hour%24)*60+(+p.minute); let m=(6-dow)*1440+(21*60-mins); if(m<=0) m+=7*1440; return m*6e4; } // until Sunday 21:00
 const voteUrgent=()=>voteMsLeft()<36*3600e3;
+/* contagem decrescente (cartões): atualiza-se sozinha a cada 20 s */
+function fmtCd(ms){ ms=Math.max(0,ms); const d=Math.floor(ms/864e5), h=Math.floor(ms%864e5/3600e3), m=Math.floor(ms%3600e3/6e4); return d?`${d}d ${h}h ${String(m).padStart(2,"0")}m`:h?`${h}h ${String(m).padStart(2,"0")}m`:`${Math.max(1,m)} min`; }
+setInterval(()=>document.querySelectorAll("[data-cdown]").forEach(el=>{ el.textContent=fmtCd(+el.dataset.cdown-Date.now()); }),20000);
 function fmtLeft(ms){ const h=Math.floor(ms/3600e3), m=Math.floor(ms%3600e3/6e4); return h>=48?`${Math.floor(h/24)} dias`:h>=1?`${h}h ${String(m).padStart(2,"0")}m`:`${m} min`; }
 function voteCtaSub(g){ const left=voteMsLeft(); const miss=(g.members||[]).filter(k=>!weekDone(g.id,k)).length; const others=Math.max(0,miss-1);
   if(left<72*3600e3) return `⏳ Fecha em ${fmtLeft(left)} · ${others?`faltas tu e mais ${others}`:"só faltas tu!"}`;
