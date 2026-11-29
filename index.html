@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1795982909">
+<meta name="pes-version" content="1795994905">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -807,7 +807,15 @@ function weekMonday(key){
 // The voting week closes on Sunday at 21:00 (Lisbon): from then on "this week" is already the next one,
 // so votes, locks and Monday's summary all switch at Sunday 21:00 (+3h shift on the clock).
 const WEEK_SHIFT_MS=3*3600e3;
-const curWeek = () => weekOf(lisbonYMD(new Date(Date.now()+WEEK_SHIFT_MS)));
+const curWeekReal = () => weekOf(lisbonYMD(new Date(Date.now()+WEEK_SHIFT_MS)));
+/* Prolongamento excecional: a votação da semana 48 ficou aberta até às 00:00 de 30/11/2026 para quem ainda não a tinha completado.
+   Para essas pessoas a app continua na semana 48 até completarem (ou até à meia-noite); para os outros nada muda. */
+const LATE_W="2026-W48", LATE_UNTIL=Date.parse("2026-11-30T00:00:00Z"); let lateBusy=false, lateCache={t:0,v:false};
+function lateVoter(){ const now=Date.now(); if(now>=LATE_UNTIL||lateBusy||curWeekReal()!=="2026-W49") return false; if(now-lateCache.t<3000) return lateCache.v;
+  if(S.fb&&!(S.peopleOk&&S.loaded?.has?.("ready"))) return false;
+  lateBusy=true; let v=false; try{ const me=ME(); v=!!me&&Object.values(S.groups||{}).some(g=>g&&(g.members||[]).includes(me)&&!weekComplete(g.id,me,LATE_W)); }catch{ v=false; } finally{ lateBusy=false; }
+  lateCache={t:now,v}; return v; }
+const curWeek = () => lateVoter()?LATE_W:curWeekReal();
 function weeksBack(n, from=curWeek()){ const out=[]; const m=weekMonday(from); for(let i=n-1;i>=0;i--){ const d=new Date(m); d.setUTCDate(m.getUTCDate()-7*i); out.push(weekOf(utcToYmd(d))); } return out; }
 function weekRange(key){ const m=weekMonday(key); const s=new Date(m); s.setUTCDate(m.getUTCDate()+6);
   const a=`${m.getUTCDate()}`+(m.getUTCMonth()!==s.getUTCMonth()?` ${MONTHS[m.getUTCMonth()]}`:""); return `${a} a ${s.getUTCDate()} ${MONTHS[s.getUTCMonth()]}`; }
@@ -1403,7 +1411,7 @@ function achRing(n,total,size=60){ const r=size/2-5, c=2*Math.PI*r, f=total?n/to
 /* Show it once per group per closed week, the first time the app is opened after the week closes */
 function maybeWeeklySummary(){ const g=curGroup(); if(!g||!ME()||layers.length) return;
   if(viewingPast(g.id)||firstWeekReveal(g.id)||seasonPending(g.id)) return; const w=lastClosedWeek(); const s=currentSeason(g.id);
-  if(s.startW&&w<s.startW) return; const key="wsum:"+g.id; if(lsGet(key,"")===w) return; lsSet(key,w); weeklySummarySheet(g.id,w); }
+  if(s.startW&&w<s.startW) return; const key="wsum:"+g.id; const tok=w===LATE_W&&Date.now()>=LATE_UNTIL?w+":2":w; if(lsGet(key,"")===tok) return; lsSet(key,tok); weeklySummarySheet(g.id,w); } // a semana 48 volta a aparecer depois da meia-noite (votos de última hora)
 function firstRankingWeek(gid){ const g=S.groups[gid]; let f=null; (g?.members||[]).forEach(k=>Object.entries(S.rankings[k]?.weeks||{}).forEach(([w,v])=>{ if(v?.[gid]&&(!f||w<f)) f=w; })); return f; }
 function rankingHistory(gid,weeks=weeksBack(52),s=viewSeason(gid)){
   const out=[];
