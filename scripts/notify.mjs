@@ -139,12 +139,14 @@ if (stage && st.weekly !== wk + ":" + stage && !(stage === "18" && st.weekly ===
 // 4a) Registos da semana: quando a semana fecha, os textos passam para uma lista anónima e baralhada no grupo
 //     e são apagados dos votos de cada pessoa (fica só "1" = respondeu, para as regras de acesso continuarem a funcionar)
 { const pw0 = weekOf(new Date(wkMonday(wkV).getTime() - 3 * 864e5).toISOString().slice(0, 10));
-  if (pw0 >= "2026-W48" && st.regs !== pw0) {
+  const late = pw0 === "2026-W48" && st.regs === pw0 && Date.now() < Date.parse("2026-11-30T03:00:00Z"); // votos de última hora (prolongamento até à meia-noite)
+  if (pw0 >= "2026-W48" && (st.regs !== pw0 || late)) {
     const vr = await loadVR(); const votesAll = vr[1]; const RK = { "reg:irrit": "irrit", "reg:coro": "coro", "reg:mom": "mom" };
     for (const [gid, g] of Object.entries(groups)) {
-      const lists = { irrit: [], coro: [], mom: [] }; const touched = [];
+      const prev = late ? (g.regs?.[pw0] || {}) : {}; const lists = { irrit: [...(prev.irrit || [])], coro: [...(prev.coro || [])], mom: [...(prev.mom || [])] }; const touched = [];
       for (const k of g.members || []) { const v = votesAll[k]?.weeks?.[pw0] || {};
         for (const [id, key] of Object.entries(RK)) { const t = v[id]; if (typeof t !== "string" || t === "1") continue; if (t !== "∅" && t.trim()) lists[key].push(t.trim().slice(0, 400)); touched.push([k, id]); } }
+      if (late && !touched.length) continue;
       for (const key in lists) lists[key].sort(() => Math.random() - .5);
       await db.doc("groups/" + gid).update(new FieldPath("regs", pw0), lists);
       for (const [k, id] of touched) await db.doc("votes/" + k).update(new FieldPath("weeks", pw0, id), "1");
