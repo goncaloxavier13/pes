@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1795902005">
+<meta name="pes-version" content="1795958811">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -3047,7 +3047,7 @@ function qTop(q,me,sz){ return `<div class="qtop">${q.top.map(t=>`<div class="qt
 /* Registos da semana: 3 free-text answers, shown anonymously in Monday's summary. When the week closes the server
    moves the texts into an anonymous, shuffled list (groups/{gid}.regs) and erases them from each person's votes. */
 const REG_START="2026-W48", REG_NONE="∅";
-const REGS=[{id:"reg:irrit",key:"irrit",emoji:"😤",label:"Quem foi a pessoa que mais te irritou esta semana?",title:"Quem mais irritou",pick:true},
+const REGS=[{id:"reg:irrit",key:"irrit",emoji:"😤",label:"Quem foi a pessoa que mais te irritou esta semana?",title:"Quem mais irritou",pick:true,noNone:true},
   {id:"reg:coro",key:"coro",emoji:"💋",label:"Há algum coro que queiras registar esta semana?",title:"Coros da semana"},
   {id:"reg:mom",key:"mom",emoji:"📸",label:"Algum momento digno de ser recordado?",title:"Momentos para recordar"}];
 /* "Quem percebe mais de…?": a new topic every week (same shuffled order for everyone, no repeats within a year) */
