@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1795982446">
+<meta name="pes-version" content="1795982909">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -3077,7 +3077,7 @@ const regsFor=w=>{ if(w<REG_START) return []; if(w<EXP_START) return REGS; const
   return [REGS[0],{id:"reg:expert",key:"expert",emoji:"🧠",label:`Quem do grupo percebe mais de ${t}?`,title:`Quem percebe mais de ${t}`,pick:true,noNone:true,
     empty:`Ninguém votou no especialista em ${t} 🤷`,joke:[`Há um especialista em ${t} 🧠`,"O grupo já sabe quem é. Tu, por não teres votado, ficas na ignorância."]},...REGS.slice(1)]; };
 // "pick" registos (Quem mais irritou) are answered with a group member (never yourself) or "Sem nada a registar"
-const regOk=(r,v,gid,me)=>typeof v==="string"&&!!v.trim()&&(!r.pick||(v===REG_NONE&&!r.noNone)||v==="1"||((S.groups[gid]?.members||[]).includes(v)&&v!==me));
+const regOk=(r,v,gid,me)=>typeof v==="string"&&!!v.trim()&&(!r.pick||(v===REG_NONE&&(!r.noNone||curWeek()<="2026-W48"))||v==="1"||((S.groups[gid]?.members||[]).includes(v)&&v!==me));
 function regPickTop(gid,w,r){ const ms=S.groups[gid]?.members||[]; const c={}; regAnswers(gid,w,r).filter(k=>ms.includes(k)).forEach(k=>c[k]=(c[k]||0)+1);
   const counts=[...new Set(Object.values(c))].sort((a,b)=>b-a).slice(0,3);
   return {tot:Object.keys(c).length,top:counts.map((n,p)=>({place:p+1,n,who:Object.keys(c).filter(k=>c[k]===n).sort((a,b)=>nm(a).localeCompare(nm(b)))}))}; }
