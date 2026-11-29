@@ -31,7 +31,7 @@ for (const [gid, g] of Object.entries(groups)) {
   const aw = Object.entries(awards).filter(([, a]) => a.groupId === gid).map(([id]) => id); const qs = [...weekQuestions(gid, wk).map(q => q.id), ...(wk >= "2026-W48" ? ["reg:irrit", "reg:expert", "reg:coro", "reg:mom"] : [])];
   out[g.name] = (g.members || []).map(k => { const v = votes[k]?.weeks?.[wk] || {}; const r = !!rankings[k]?.weeks?.[wk]?.[gid];
     const pa = aw.filter(id => v[id]).length, pq = qs.filter(id => v[id]).length;
-    return { nome: people[k]?.name || k, ranking: r, premios: `${pa}/${aw.length}`, perguntas: `${pq}/${qs.length}`, completo: r && pa === aw.length && pq === qs.length, notificacoes: Object.keys(reads[k]?.push?.subs || {}).length }; });
+    return { nome: people[k]?.name || k, ranking: r, premios: `${pa}/${aw.length}`, perguntas: `${pq}/${qs.length}`, completo: r && pa === aw.length && pq === qs.length, irritou: !v["reg:irrit"] ? "vazio" : v["reg:irrit"] === "∅" ? "sem nada" : v["reg:irrit"] === k ? "próprio" : (g.members || []).includes(v["reg:irrit"]) ? "membro" : "outro", notificacoes: Object.keys(reads[k]?.push?.subs || {}).length }; });
 }
 // cifrado com a chave pública recebida: só quem tem a chave privada consegue ler
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12); const c = crypto.createCipheriv("aes-256-gcm", key, iv);
