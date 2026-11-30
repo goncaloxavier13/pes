@@ -25,7 +25,7 @@ function weekQuestions(gid,w){ if(!w||w<Q_START) return [];
   const ids=w<Q_CUT?qOld(gid,w):(()=>{ const o=qOrder(gid), k=qWeekAbs(w)-qWeekAbs(Q_CUT); return [0,1].map(x=>o[(k*2+x)%o.length]); })();
   return ids.map(i=>({id:"q:"+i,text:QUESTIONS[i]})); }
 const [people, groups, rankings, votes, awards, reads] = await Promise.all(["people", "groups", "rankings", "votes", "awards", "reads"].map(all));
-const wk = weekOf(ymd(new Date(Date.now() + 3 * 3600e3))); // a semana de votação fecha ao domingo às 21h
+const wk = process.env.WEEK || weekOf(ymd(new Date(Date.now() + 3 * 3600e3))); // a semana de votação fecha ao domingo às 21h
 const out = {};
 for (const [gid, g] of Object.entries(groups)) {
   const aw = Object.entries(awards).filter(([, a]) => a.groupId === gid).map(([id]) => id); const qs = [...weekQuestions(gid, wk).map(q => q.id), ...(wk >= "2026-W48" ? ["reg:irrit", "reg:expert", "reg:coro", "reg:mom"] : [])];
