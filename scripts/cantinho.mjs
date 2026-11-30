@@ -162,6 +162,10 @@ for (const [gid, g0] of Object.entries(groups)) {
     if (DRY) continue;
   }
   if (chat.closed) continue;
+  { // quem tem acesso acompanha a última votação fechada (muda ao domingo às 21:00, a meio do cantinho)
+    const want = [...new Set([...eligible, chat.host])]; const add = want.filter(k => !(chat.members || []).includes(k)), rem = (chat.members || []).filter(k => !want.includes(k));
+    if (!DRY && (add.length || rem.length)) { chat.members = want; await ref.update({ members: want }); console.log(`${g.name}: acesso ao cantinho atualizado (+${add.length} −${rem.length}).`);
+      for (const k of add) await send(k, { title: `🛋️ Já tens acesso ao ${chat.name}`, body: "Votaste na semana: entra e participa 🙌", tag: "cant-" + cid, url: url(cid) }); } }
   if (!DRY && chat.endsAt !== periodEndMs(period)) { chat.endsAt = periodEndMs(period); await ref.update({ endsAt: chat.endsAt }); } // muda às 20:00
   const host = chat.host; const others = (chat.members || []).filter(k => k !== host);
   const msgs = (await db.collection(`chats/${cid}/msgs`).orderBy("at", "asc").get()).docs.map(d => ({ id: d.id, ...d.data() }));
