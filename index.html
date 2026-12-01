@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1795994905">
+<meta name="pes-version" content="1796156652">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -89,6 +89,7 @@ p{margin:0}
 .csg-body{padding:0 10px 10px}.csg-body .csitem{background:var(--card2)}.csg-body .card.list{background:var(--card2)}
 .csitem{margin-bottom:10px}.cs-tag{font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
 .ctabs button{position:relative}.cbadge{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;line-height:1}
+.dt-badge{position:absolute;top:10px;right:10px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#FF3B30;color:#fff;font:800 12px/22px -apple-system,system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.25);z-index:2}
 .dt-new{display:inline-block;vertical-align:middle;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;background:#fff;color:#ff375f;border-radius:8px;padding:2px 7px;margin-left:4px}
 .dtiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .dtile{position:relative;overflow:hidden;aspect-ratio:1.55/1;border:0;border-radius:14px;padding:14px;text-align:left;color:#fff;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:4px;-webkit-tap-highlight-color:transparent;transition:transform .12s}
@@ -1718,7 +1719,7 @@ function tabbar(){
   const voteDue=g&&!viewingPast(g.id)&&!votingClosed(g.id)&&!weekDone(g.id);
   const t=(id,label,icon,badge)=>`<button class="tab ${cur===id?"on":""}" data-act="tab" data-arg="${id}" aria-label="${label}${badge?`, ${badge} por ver`:""}">${ic(icon)}${badge?`<span class="badge num">${badge}</span>`:""}<span>${label}</span></button>`;
   const vote=`<button class="tab hometab ${voteDue?"due":""}" data-act="${g?"rank":"tab"}" data-arg="rubricas" aria-label="Pês: votação da semana${voteDue?", por fazer":""}"><span class="hbub">${ic(voteDue?"edit":"vote")}</span>${voteDue?`<span class="badge num">!</span>`:""}<span>Pês</span></button>`;
-  return `<nav class="tabbar">${t("epoca","Dashboard","chart")}${t("rubricas","Rubricas","grid",n.cant)}${vote}${t("events","Eventos","cal",n.evs)}${t("gap","GAP","chat",n.msgs)}</nav>`;
+  return `<nav class="tabbar">${t("epoca","Dashboard","chart")}${t("rubricas","Rubricas","grid",g?rubTotal(g):0)}${vote}${t("events","Eventos","cal",n.evs)}${t("gap","GAP","chat",n.msgs)}</nav>`;
 }
 function groupPill(withSeason){ const g=curGroup(); if(!g) return "";
   const ch=withSeason?seasonChoices(g.id):[]; const v=viewSeason(g.id);
@@ -1848,17 +1849,26 @@ function hojeScreen(){
   </div>`; }
 const rankLockedFor=(gid,k)=>{ const pw=lastClosedWeek(); return !weekComplete(gid,k,pw); };
 /* ───────────────────────── screens: Rubricas ───────────────────────── */
+/* Bolinha vermelha nas rubricas com novidades por ver (por rubrica; a soma vai para o separador Rubricas) */
+const trTok=c=>`${c.w}|${c.status}|${c.no||""}|${c.appeal?.decision||""}`;
+function rubBadges(g){ const o={cant:0,trib:0,pf:0,quest:0}; if(!g) return o; const locked=rankLocked(g.id)&&!firstWeekReveal(g.id);
+  const ct=cantinhoOf(g.id); if(ct&&isUnread(ct)) o.cant=1;
+  if(sidKey(g.id)&&(g.members||[]).length>=3&&!trLocked(g.id)){ const c=trCur(g.id); if(lsGet("trseen:"+g.id,"")!==trTok(c)) o.trib=1; }
+  if(!locked){ const ed=pfEd(); if(ed&&!pfDone(g.id)) o.pf=1;
+    const lw=lastClosedWeek(); if(lw&&lw>=Q_START&&lsGet("qaseen:"+g.id,"")!==lw) o.quest=1; }
+  return o; }
+const rubTotal=g=>{ const b=rubBadges(g); return b.cant+b.trib+b.pf+b.quest; };
 function rubricasScreen(){
   const g=curGroup(); const me=ME();
   const head=`<div class="tabhead"><div class="titles"><h1>Rubricas</h1>${groupPill()}</div></div>`;
   if(!g) return `<div class="scroll pad-tabs" data-key="rubricas">${head}${previewBanner()}<div class="section"><div class="card"><div class="empty"><div class="ico">${ic("users")}</div><h3>Ainda não estás no grupo</h3><p>Entra com o código de convite que te enviaram.</p><button class="btn" style="margin-top:8px" data-act="joinGroup">${ic("link")}Entrar com código</button></div></div></div></div>`;
-  const locked=rankLocked(g.id)&&!firstWeekReveal(g.id); const t=[];
+  const locked=rankLocked(g.id)&&!firstWeekReveal(g.id); const t=[]; const bd=rubBadges(g); const dot=on=>on?`<span class="dt-badge" aria-label="Novidades">1</span>`:"";
   { const c=cantinhoOf(g.id); const past=pastCantinhos(g.id).length; const lk=locked&&!c;
-    t.push(dtile("cantHub","c7",`Cantinho${!lk&&c&&isUnread({id:c.id,...c})?` <span class="dt-new">novo</span>`:""}`,lk?"":c?(c.host===me?"É a tua vez!":`É a vez do ${esc(first(nm(c.host)))}`):past?`${past} ${past===1?"anterior":"anteriores"}`:"A sortear…",dtEmo("🛋️"),lk,"",c&&c.endsAt>Date.now()?`<span class="dt-timer" aria-label="Tempo até o cantinho acabar">⏳ <b data-cdown="${c.endsAt}">${fmtCd(c.endsAt-Date.now())}</b></span>`:"")); }
+    t.push(dtile("cantHub","c7","Cantinho",lk?"":c?(c.host===me?"É a tua vez!":`É a vez do ${esc(first(nm(c.host)))}`):past?`${past} ${past===1?"anterior":"anteriores"}`:"A sortear…",dtEmo("🛋️"),lk,"",dot(bd.cant)+(c&&c.endsAt>Date.now()?`<span class="dt-timer" aria-label="Tempo até o cantinho acabar">⏳ <b data-cdown="${c.endsAt}">${fmtCd(c.endsAt-Date.now())}</b></span>`:""))); }
   if(sidKey(g.id)&&(g.members||[]).length>=3){ const c=trCur(g.id); const tl=trLocked(g.id);
-    t.push(dtile("trib","c3","Tribunal do Sr. Sid",tl?"":c.no?`Processo ${esc(c.no)}`:c.status==="trial"?"Em julgamento":c.status==="sub"?"Acusações abertas":"Esta semana",dtEmo("⚖️"),tl)); }
-  { const ed=pfEd(); t.push(dtile("dashPF","c2","Preferias Flash",locked?"":ed?(pfDone(g.id)?"Feito hoje ✓":"Dilema de hoje"):"Às 21:30",`<img src="${PF_LOGO}" alt="">`,locked)); }
-  t.push(dtile("questArch","c8","Perguntas da semana",locked?"":"Respostas da semana",dtEmo("🎲"),locked));
+    t.push(dtile("trib","c3","Tribunal do Sr. Sid",tl?"":c.no?`Processo ${esc(c.no)}`:c.status==="trial"?"Em julgamento":c.status==="sub"?"Acusações abertas":"Esta semana",dtEmo("⚖️"),tl,"",dot(bd.trib))); }
+  { const ed=pfEd(); t.push(dtile("dashPF","c2","Preferias Flash",locked?"":ed?(pfDone(g.id)?"Feito hoje ✓":"Dilema de hoje"):"Às 21:30",`<img src="${PF_LOGO}" alt="">`,locked,"",dot(bd.pf))); }
+  t.push(dtile("questArch","c8","Perguntas da semana",locked?"":"Respostas da semana",dtEmo("🎲"),locked,"",dot(bd.quest)));
   const lockHero=locked?`<div class="section" style="margin-top:14px"><button class="lockhero" data-act="tease"><div class="tease-emo">🔒</div><b>Esta semana estás cá fora</b><p>Não completaste a votação da semana passada. Vês as rubricas, mas não consegues abrir nenhuma. Faz a votação desta semana (botão Pês, ao centro) para voltares no domingo às 21h.</p><small>Toca onde quiseres. Não vai adiantar 😇</small></button></div>`:"";
   return `<div class="scroll pad-tabs" data-key="rubricas">${head}${previewBanner()}${bdayBanner(g)}${nudgedBanner(g)}${seasonBanner(g)}${lockHero}
     <div class="section" style="margin-top:14px"><div class="dtiles">${t.join("")}</div></div>
@@ -1898,7 +1908,7 @@ function portalSheet(){ const me=ME(); const st={name:"",desc:""};
 
 function cantHubSheet(){ const g=curGroup(); if(!g) return; const c=cantinhoOf(g.id); if(c){ A.openChat(c.id); return; } if(pastCantinhos(g.id).length){ A.cantPast(g.id); return; }
   openSheet({title:"🛋️ Cantinho",left:"Fechar",live:true,body:()=>{ const h=cantinhoCard(g).trim().replace(/^<div class="section" style="margin-top:\d+px">([\s\S]*)<\/div>$/,"$1"); return (h||`<div class="empty"><p>O cantinho ainda não começou.</p></div>`)+`<p class="info">De 2 em 2 dias, às 20:00, é sorteada uma pessoa para o cantinho. Ninguém repete até passarem todos.</p>`; }}); }
-function questArchSheet(){ const g=curGroup(); if(!g) return; if(rankLocked(g.id)&&!firstWeekReveal(g.id)){ teaseSheet(); return; }
+function questArchSheet(){ const g=curGroup(); if(!g) return; if(rankLocked(g.id)&&!firstWeekReveal(g.id)){ teaseSheet(); return; } { const lw=lastClosedWeek(); if(lw) lsSet("qaseen:"+g.id,lw); setTimeout(()=>{ try{ if(S.tab==="rubricas") render(); }catch{} },0); }
   openSheet({title:"🎲 Perguntas da semana",left:"Fechar",live:true,body:()=>(questionsArchive(g)||`<div class="empty"><p>As respostas aparecem aqui no domingo às 21h.</p></div>`).replace(/^<div class="section">/,"<div>")}); }
 /* ───────────────────────── Prémios e Gala (antiga Journey) ───────────────────────── */
 function awardsScreen(){ const html=journeyScreen(true); return html; }
@@ -2893,7 +2903,7 @@ function trSidVotes(gid,c){ const v=S.reads[ME()]?.trib?.rxLive?.[gid+"_"+c.w]||
   const col=(e,l,n,who)=>`<div class="trsv"><div class="trsv-h"><span>${e}</span><b>${l}</b><span class="trsv-n">${n}</span></div>${who.length?who.map(k=>`<div class="trsv-p">${avatar(k,22)}${esc(first(nm(k)))}</div>`).join(""):`<div class="muted" style="font-size:13px">Ninguém</div>`}</div>`;
   return `<div class="card pad" style="margin-top:10px"><div class="rowsub" style="margin-bottom:8px;white-space:normal">🔒 Só o ${MER} vê isto${c.status==="appeal"?" · os votos saem com a decisão do recurso":" · fica público às 20:00 de sexta, se não houver recurso"}</div><div class="trsvs">${col("👏","Justiça feita",v.jf||0,v.jfWho||[])}${col("🔁","Recurso",v.rec||0,v.recWho||[])}</div></div>`; }
 function TR_DISC_WRAP(f){ return ()=>{ const h=f(); return h+`<p class="trdisc">⚠️ <b>Aviso legal:</b> as acusações, sentenças e penas do Tribunal do Sr. Sid são da exclusiva responsabilidade do ${MER} e de quem as submete. O Cláudio e o criador da app não se responsabilizam por nada do que aqui se decide.</p>`; }; }
-function tribSheet(){ const g=curGroup(); if(!g) return; const gid=g.id; const me=ME(); if(trLocked(gid)){ teaseSheet(); return; }
+function tribSheet(){ const g=curGroup(); if(!g) return; const gid=g.id; const me=ME(); if(trLocked(gid)){ teaseSheet(); return; } lsSet("trseen:"+gid,trTok(trCur(gid))); setTimeout(()=>{ try{ if(S.tab==="rubricas") render(); }catch{} },0);
   const st={accused:null,pick:null,res:null,dec:null,tab:"now"};
   const L=openSheet({title:"⚖️ Tribunal do Sr. Sid",left:"Fechar",live:true,body:TR_DISC_WRAP(()=>{ const c=trCur(gid); const m=trMins(); const sid=isSid(gid); const T=S.groups[gid]?.trib||{}; const my=S.reads[me]?.trib||{};
     const only=trOnlyCase(gid); if(only) st.tab="now"; const tabs=only?`<p class="info" style="text-align:center;margin:0 0 12px">Não completaste a votação da semana passada, mas és o acusado: podes ver o teu processo e reagir ao veredicto.</p>`:`<div class="seg" style="margin-bottom:14px">${[["now","Esta semana"],["pens","Penas"],["cad","Cadastro"]].map(([k,l])=>`<button data-trtab="${k}" class="${st.tab===k?"on":""}">${l}</button>`).join("")}</div>`;
