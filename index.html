@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1796234345">
+<meta name="pes-version" content="1796234951">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1269,6 +1269,21 @@ function tribSummary(gid){ const c=trCur(gid); const T=S.groups[gid]?.trib||{}; 
   ];
   storyPlayer(S_,`${esc(S.groups[gid]?.name||"")} · <span>Tribunal do Sr. Sid</span>`,"Resumo do tribunal",[["#7A4B1F","#2B1A0B"],["#5B2BE0","#1A0B4D"],["#3A3A55","#0B0B16"],res==="cond"?["#B3261E","#3A0A07"]:["#30B07A","#073B2A"],["#0A84FF","#06224D"],["#FF9F0A","#4D2400"],["#AF52DE","#2E0C47"],["#7A4B1F","#140B04"]]); }
 function maybeTribNews(){ const g=curGroup(); if(!ME()||layers.length||lsGet(TRIB_NEWS,false)||!g||!sidKey(g.id)) return false; tribStories(); return true; }
+/* Novidade: perguntas anónimas do grupo no cantinho (ideia do Zé no Portal da Criatividade). Aparece uma vez a cada membro. */
+const CQ_NEWS="news:cq1";
+function cqStories(){ const g=curGroup(); lsSet(CQ_NEWS,true);
+  const p=t=>`<p class="s-txt" style="font-size:16px;color:#fff;opacity:.92">${t}</p>`;
+  const li=items=>`<div class="card list ws-future">${items.map(([e,t,d])=>`<div class="row" style="align-items:flex-start"><span style="font-size:24px;flex:none">${e}</span><div class="grow"><div class="rowtitle" style="white-space:normal">${t}</div>${d?`<div class="rowsub" style="white-space:normal">${d}</div>`:""}</div></div>`).join("")}</div>`;
+  const S_=[
+    {emo:"🛋️",title:"Novidade no Cantinho",sub:"Perguntas do grupo",html:()=>p("A partir de agora, <b>também tu</b> podes fazer perguntas à pessoa do cantinho.")+p("Toca para saber como 👉")},
+    {emo:"✍️",title:"Faz a tua pergunta",sub:"Uma por cantinho",html:()=>p("Na secção <b>❓ Perguntas</b> do cantinho, toca em <b>“Faz uma pergunta”</b>.")+p("Cada pessoa pode fazer <b>uma pergunta</b> em cada cantinho. Pensa bem: não dá para mudar depois 😏")},
+    {emo:"🤫",title:"É anónima",html:()=>p("Ninguém sabe que foste tu.")+p("<b>Nem a pessoa do cantinho.</b>")},
+    {emo:"📬",title:"Quem está no cantinho escolhe",html:()=>li([["📬","Recebe as perguntas","num ecrã só dele, sem nomes"],["❓","Escolhe as que quer","e responde-lhes em vez da pergunta do Anfitrião"],["🙈","As outras ficam escondidas","nunca ninguém as vê"]])},
+    {emo:"🔔",title:"Se a tua for escolhida…",html:()=>p("Recebes uma notificação a avisar 🎉")+p("A pergunta aparece no cantinho como <b>“📬 Pergunta anónima do grupo”</b>, e toda a gente lê a resposta.")+p("Continua anónima até ao fim.")},
+    {emo:"🙏",title:"Obrigado, Zé!",html:()=>p("Esta ideia foi sugerida pelo <b>Zé</b> no 💡 Portal da Criatividade.")+p("<b>Uma app feita por todos, para todos.</b> ❤️")+p("Tens uma ideia? Vai ao Portal, nas Rubricas.")+`<button class="btn block" data-sx style="margin-top:14px">Bora perguntar 🔥</button>`},
+  ];
+  storyPlayer(S_,`${g?esc(g.name)+" · ":""}<span>Novidades</span>`,"Novidades",[["#FF9F0A","#4D2400"],["#FF375F","#4D0717"],["#5B2BE0","#1A0B4D"],["#0A84FF","#06224D"],["#30B07A","#073B2A"],["#E0A100","#5A2C00"]],()=>{}); }
+function maybeCqNews(){ if(!ME()||layers.length||lsGet(CQ_NEWS,false)) return false; cqStories(); return true; }
 function maybeNews(){ if(!ME()||layers.length||lsGet(NEWS_ID,false)) return false; newsStories(); return true; }
 /* One-time announcement: notifications are now available (shown once per device, unless already enabled) */
 function maybeNotifAnnouncement(force){ if(!force){ if(!S.fb||!ME()||layers.length) return false; if(lsGet("ann:notif1",false)) return false;
@@ -1690,7 +1705,7 @@ function applyTheme(){
 function render(){ if(S.swiping){ S.renderPending=true; return; } if(S.isOwner&&S.cfgRef&&!S.preview){ const mk=myRealMember(); if(mk&&S.ownerKey!==mk){ S.ownerKey=mk; S.cfgRef.update({ownerKey:mk}).catch(()=>{}); } } chartSpecs=new Map(); chartSeq=0; renderInner(); }
 function renderInner(){
   applyLink();
-  if(!S.wsChecked && ME() && curGroup() && (!S.fb || (S.peopleOk && S.loaded.has("ready")))){ S.wsChecked=true; setTimeout(()=>{ try{ if(!maybeBirthday() && !maybeNotifAnnouncement() && !maybeNews() && !maybeTribNews()) maybeWeeklySummary(); }catch(e){ console.warn(e); } },900); }
+  if(!S.wsChecked && ME() && curGroup() && (!S.fb || (S.peopleOk && S.loaded.has("ready")))){ S.wsChecked=true; setTimeout(()=>{ try{ if(!maybeBirthday() && !maybeNotifAnnouncement() && !maybeNews() && !maybeTribNews() && !maybeCqNews()) maybeWeeklySummary(); }catch(e){ console.warn(e); } },900); }
   const r=topRoute(); const key = r ? r.name+":"+(r.arg||"") : "tab:"+S.tab;
   const old=app.querySelector(".screen .scroll[data-key]"); if(old) scrollMem[old.dataset.key]=old.scrollTop;
   if (r?.name==="chat" && ME() && app.querySelector(`.screen[data-chat="${r.arg}"]`)) { updateChat(r.arg); markRead(r.arg); return; }
