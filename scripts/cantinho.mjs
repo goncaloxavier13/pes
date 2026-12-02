@@ -182,9 +182,31 @@ for (const [gid, g0] of Object.entries(groups)) {
   }
   gs.seen = { ...(gs.seen || {}), [cid]: Math.max(seen, ...msgs.filter(m => m.from === host).map(m => m.at)) };
 
+  // 3b) ❓ perguntas do grupo: cada membro pode deixar UMA pergunta anónima por cantinho (reads/{k}.cantQ[cid], privado).
+  //     Vão para a caixa privada da pessoa do cantinho, sem autor. Só aparecem no chat se ela escolher responder;
+  //     nesse caso a pergunta do Anfitrião que estava à espera é saltada e a seguinte vem depois.
+  gs.cq = gs.cq || {}; const cq = gs.cq[cid] = gs.cq[cid] || {}; let cqPosted = false;
+  if (!DRY && Date.now() < chat.endsAt - 15 * 60e3) { let nNew = 0;
+    for (const k of others) { const q = reads[k]?.cantQ?.[cid]; if (!q || !q.text || cq[k]) continue;
+      const id = "q" + Math.random().toString(36).slice(2, 10); cq[k] = id; nNew++;
+      await db.doc("reads/" + host).set({ cantInbox: { [cid]: { [id]: { text: String(q.text).slice(0, 300), at: Date.now() } } } }, { merge: true }); }
+    if (nNew) await send(host, { title: nNew === 1 ? "📬 Tens uma pergunta anónima no teu cantinho" : `📬 Tens ${nNew} perguntas anónimas no teu cantinho`, body: "Se quiseres, responde a uma em vez da pergunta do Anfitrião.", tag: "cant-cq-" + cid, url: url(cid) });
+    const hp = reads[host]?.cantPick?.[cid]; const box = reads[host]?.cantInbox?.[cid] || {};
+    if (hp && hp.id && box[hp.id] && !box[hp.id].used && !(gs.cqUsed || []).includes(cid + ":" + hp.id)) {
+      gs.cqUsed = [...(gs.cqUsed || []), cid + ":" + hp.id];
+      const qMsgs0 = msgs.filter(m => sec(m) === "q"); const pend = qMsgs0[qMsgs0.length - 1];
+      if (pend && pend.from === BOT && pend.q && !pend.skipped && !/^Bem-vindo ao cantinho/.test(pend.text || "")) await db.doc(`chats/${cid}/msgs/${pend.id}`).update({ skipped: true }); // a pergunta do Anfitrião passa para a seguinte
+      await say(cid, { sec: "q", q: true, member: true, text: "📬 Pergunta anónima do grupo: " + box[hp.id].text });
+      await db.doc("reads/" + host).update(new FieldPath("cantInbox", cid, hp.id, "used"), true); cqPosted = true;
+      const author = Object.keys(cq).find(k => cq[k] === hp.id);
+      if (author) { await db.doc("reads/" + author).update(new FieldPath("cantQ", cid, "used"), true);
+        await send(author, { title: `📬 O ${first(host)} vai responder à tua pergunta!`, body: "Continua anónima: ninguém sabe que foste tu 🤫", tag: "cant-cq-" + cid, url: url(cid) }); }
+    }
+  }
+
   // 4) ❓ perguntas: a cada resposta, uma pergunta nova (tipo diferente)
   const qMsgs = msgs.filter(m => sec(m) === "q"); const lastQ = qMsgs[qMsgs.length - 1];
-  if (lastQ && lastQ.from === host && Date.now() < chat.endsAt - 15 * 60e3) {
+  if (!cqPosted && lastQ && lastQ.from === host && Date.now() < chat.endsAt - 15 * 60e3) {
     const n = qMsgs.filter(m => m.from === BOT && m.q).length; const q = nextQ(gs, n);
     await say(cid, { sec: "q", q: true, qk: q.qk, text: q.text });
     await send(host, { title: "🛋️ Nova pergunta no teu cantinho", body: q.text.slice(0, 140), tag: "cant-host-" + cid, url: url(cid) });
