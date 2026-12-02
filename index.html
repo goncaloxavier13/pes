@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1796156652">
+<meta name="pes-version" content="1796234345">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -89,6 +89,8 @@ p{margin:0}
 .csg-body{padding:0 10px 10px}.csg-body .csitem{background:var(--card2)}.csg-body .card.list{background:var(--card2)}
 .csitem{margin-bottom:10px}.cs-tag{font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
 .ctabs button{position:relative}.cbadge{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;line-height:1}
+.cqbar{display:flex;align-items:center;gap:12px;width:100%;margin:4px 0 14px;padding:12px 14px;border-radius:14px;text-align:left;background:linear-gradient(135deg,rgba(255,159,10,.18),rgba(255,55,95,.14));border:1px solid rgba(255,159,10,.35);color:var(--text)}.cqbar b{display:block;font-size:14.5px}.cqbar small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}#msgs>.cqbar{position:sticky;top:6px;z-index:3;background:linear-gradient(135deg,#3a2410,#3a1420);box-shadow:0 6px 18px rgba(0,0,0,.45)}#msgs>.cqbar.done{background:var(--card)}
+.cqbar.done{background:var(--card);border-color:var(--border)}.cq-e{font-size:24px}.cqbar svg{width:16px;height:16px;flex:none;color:var(--muted)}
 .dt-badge{position:absolute;top:10px;right:10px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#FF3B30;color:#fff;font:800 12px/22px -apple-system,system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.25);z-index:2}
 .dt-new{display:inline-block;vertical-align:middle;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;background:#fff;color:#ff375f;border-radius:8px;padding:2px 7px;margin-left:4px}
 .dtiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -2162,6 +2164,7 @@ function mountChat(cid,scr){
   const ta=scr.querySelector("#msgInput"), btn=scr.querySelector("#sendBtn"), form=scr.querySelector("#composer");
   const box0=scr.querySelector("#msgs");
   box0.addEventListener("click",e=>quizClick(cid,e));
+  box0.addEventListener("click",e=>{ const b=e.target.closest("[data-cq]"); if(!b) return; e.stopPropagation(); b.dataset.cq==="ask"?cqAskSheet(cid):cqInboxSheet(cid); },true);
   if(!form){ box0.addEventListener("click",e=>{ if(e.target.closest("[data-qz]")) return; const rc=e.target.closest(".rxc"); if(rc){ setReaction(cid,rc.dataset.mid,rc.dataset.rx); return; } const b=e.target.closest(".bub[data-mid]"); if(b) msgMenu(cid,b.dataset.mid,b); }); return; }
   const draft=lsGet("draft:"+cid,""); ta.value=draft; btn.disabled=!draft.trim();
   const fit=()=>{ ta.style.height="auto"; ta.style.height=Math.min(120,ta.scrollHeight)+"px"; };
@@ -2263,7 +2266,7 @@ async function cantSummarySheet(cid){ const c=S.chats[cid]; if(!c) return;
     cantSumPrefetch(cid).then(a=>{ clearTimeout(t); failed=false; show(a); }).catch(()=>{ clearTimeout(t); if(!all&&L.el.isConnected){ failed=true; L.render(); } }); };
   load(); }
 function cantSumHtml(cid,all){ const c=S.chats[cid]||{}; const me=ME(); const host=c.host; const hn=first(nm(host));
-  const sec=m=>m.sec||"q"; const pens=all.filter(m=>m.from===host&&sec(m)==="pens"&&m.text); const qMsgs=all.filter(m=>sec(m)==="q"); const answers=qMsgs.filter(m=>m.from===host);
+  const sec=m=>m.sec||"q"; const pens=all.filter(m=>m.from===host&&sec(m)==="pens"&&m.text); const qMsgs=all.filter(m=>sec(m)==="q"&&!m.skipped); const answers=qMsgs.filter(m=>m.from===host);
   const reveals=all.filter(m=>m.sec==="quiz"&&m.kind==="reveal"); const per={}; let right=0, tot=0;
   reveals.forEach(r=>Object.entries(r.guesses||{}).forEach(([k,o])=>{ per[k]=per[k]||{ok:0,n:0}; per[k].n++; tot++; if(o===r.correct){ per[k].ok++; right++; } }));
   const pct=tot?Math.round(100*right/tot):null; const rank=Object.entries(per).map(([k,v])=>({k,...v,p:v.ok/v.n})).sort((a,b)=>b.p-a.p||b.ok-a.ok);
@@ -2314,14 +2317,38 @@ function msgMenu(cid,mid,anchor){ const m=chatMsgs.find(x=>x.id===mid); if(!m) r
   L.el.querySelector('[data-a="reply"]').onclick=()=>{ popLayer(L); setReply(cid,m); };
   L.el.querySelector('[data-a="copy"]').onclick=async()=>{ popLayer(L); try{ await navigator.clipboard.writeText(m.text||""); toast("Copiado"); }catch{} };
   L.el.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>popLayer(L)); }
+/* ❓ Perguntas do grupo no cantinho: cada membro deixa UMA pergunta anónima por cantinho. Só a pessoa do cantinho as vê,
+   e só ficam visíveis para todos se ela escolher responder (a pergunta do Anfitrião que estava à espera é saltada). */
+function cqInbox(cid){ return Object.entries(S.reads[ME()]?.cantInbox?.[cid]||{}).filter(([,x])=>x&&!x.used).sort((a,b)=>a[1].at-b[1].at); }
+function cqPending(cid){ const p=S.reads[ME()]?.cantPick?.[cid]; const x=p&&S.reads[ME()]?.cantInbox?.[cid]?.[p.id]; return !!(p&&x&&!x.used); }
+function cqBanner(cid,c){ const me=ME(); if(cantEnded(c)) return ""; const hn=esc(first(nm(c.host)));
+  if(c.host===me){ const n=cqInbox(cid).length; if(!n) return "";
+    return `<button class="cqbar" data-cq="inbox"><span class="cq-e">📬</span><span class="grow"><b>Tens ${n} ${n===1?"pergunta":"perguntas"} do grupo</b><small>${cqPending(cid)?"A tua escolha está a ser publicada…":"Se quiseres, responde a uma delas em vez da pergunta do Anfitrião. São anónimas."}</small></span>${ic("right")}</button>`; }
+  if(!(c.members||[]).includes(me)) return ""; const mine=S.reads[me]?.cantQ?.[cid];
+  if(mine) return `<div class="cqbar done"><span class="cq-e">${mine.used?"✅":"📬"}</span><span class="grow"><b>${mine.used?`O ${hn} escolheu a tua pergunta!`:`A tua pergunta foi entregue ao ${hn}`}</b><small>${mine.used?"Continua anónima: ninguém sabe que foste tu 🤫":"É anónima. Só aparece aqui se ele decidir responder."}</small></span></div>`;
+  return `<button class="cqbar" data-cq="ask"><span class="cq-e">✍️</span><span class="grow"><b>Faz uma pergunta ao ${hn}</b><small>Anónima · uma por cantinho. Só aparece se ele decidir responder.</small></span>${ic("right")}</button>`; }
+function cqAskSheet(cid){ const c=S.chats[cid]; if(!c) return; const me=ME(); if(S.reads[me]?.cantQ?.[cid]){ toast("Já fizeste a tua pergunta neste cantinho"); return; } const hn=esc(first(nm(c.host)));
+  const L=openSheet({title:"✍️ Pergunta anónima",left:"Cancelar",body:()=>`<div class="ws-head"><div class="ws-emo">📬</div><h2>Pergunta ao ${hn}</h2><p>Só podes fazer <b>uma</b> pergunta neste cantinho. É anónima: nem o ${hn} sabe que foste tu. Só fica visível para o grupo se ele decidir responder.</p></div>
+    <div class="card pad"><div class="field"><label for="cqtxt">A tua pergunta</label><textarea id="cqtxt" class="input" rows="3" maxlength="300" placeholder="Ex.: Qual foi a maior asneira que fizeste e nunca contaste?"></textarea></div><button class="btn block" data-cqsend>Enviar pergunta</button></div>`,
+    onMount:L=>L.body.addEventListener("click",async e=>{ if(!e.target.closest("[data-cqsend]")) return; const t=L.body.querySelector("#cqtxt").value.trim(); if(t.length<5){ toast("Escreve a pergunta"); return; }
+      if(!(await confirmD("Enviar a pergunta?","Só podes fazer uma por cantinho e não dá para mudar depois.","Enviar"))) return;
+      const ok=await write(()=>readsMerge({cantQ:{[cid]:{text:t.slice(0,300),at:Date.now()}}}),"Pergunta entregue 📬"); if(ok){ popLayer(L); updateChat(cid); } })}); }
+function cqInboxSheet(cid){ const c=S.chats[cid]; if(!c||c.host!==ME()) return;
+  const L=openSheet({title:"📬 Perguntas do grupo",left:"Fechar",live:true,body:()=>{ const list=cqInbox(cid); const pend=cqPending(cid);
+    return `<p class="info" style="margin:4px 4px 12px">São anónimas: não sabes quem as fez. Se escolheres uma, aparece no cantinho em vez da pergunta do Anfitrião que está à espera (essa passa para a seguinte). As outras nunca ficam visíveis para ninguém.</p>
+      ${list.length?`<div class="card list">${list.map(([id,x])=>`<div class="row" style="align-items:flex-start"><span style="font-size:20px">❓</span><div class="grow"><div class="rowtitle" style="white-space:normal">${esc(x.text)}</div></div><button class="btn sm" data-cqpick="${id}" ${pend?"disabled":""}>Responder</button></div>`).join("")}</div>`:`<div class="empty"><p>Não há perguntas por responder.</p></div>`}
+      ${pend?`<p class="info" style="margin-top:10px">A tua escolha está a ser publicada no cantinho… Depois de responderes, podes escolher outra.</p>`:""}`; },
+    onMount:L=>L.body.addEventListener("click",async e=>{ const b=e.target.closest("[data-cqpick]"); if(!b) return;
+      if(!(await confirmD("Responder a esta pergunta?","Aparece no cantinho para todos (continua anónima). A pergunta do Anfitrião que está à espera passa para a seguinte.","Responder"))) return;
+      const ok=await write(()=>readsMerge({cantPick:{[cid]:{id:b.dataset.cqpick,at:Date.now()}}}),"Vai aparecer no cantinho daqui a pouco ❓"); if(ok) popLayer(L); })}); }
 function updateChat(cid){
   const box=document.getElementById("msgs"); if(!box) return; const sc=document.getElementById("msgScroll");
   const atBottom=sc.scrollHeight-sc.scrollTop-sc.clientHeight<80;
   if(!chatLoaded){ return; }
   const me=ME(); const c=S.chats[cid]||{}; const hid=hiddenAt(cid); let chatMsgs=hid?chatMsgsAll().filter(m=>(m.at||0)>hid):chatMsgsAll();
   if(c.type==="cantinho"){ const t=cantTab(cid); if(document.visibilityState!=="hidden") cantMarkSeen(cid,t); setTimeout(()=>cantBadges(cid),0); if(t==="quiz"){ box.innerHTML=quizHtml(cid,c,chatMsgsAll()); if(!box.dataset.qinit){ sc.scrollTop=sc.scrollHeight; box.dataset.qinit="1"; } return; }
-    chatMsgs=chatMsgs.filter(m=>(m.sec||"q")===t);
-    if(!chatMsgs.length){ box.innerHTML=`<div class="empty" style="margin-top:40px"><div class="ico">${t==="pens"?"💭":"❓"}</div><h3>${t==="pens"?"Ainda sem pensamentos":"Sem perguntas"}</h3><p>${t==="pens"?(c.host===me?"Escreve o que te vai na cabeça. O grupo está a ler 👀":`Quando o ${esc(first(nm(c.host)))} escrever, aparece aqui.`):"O Anfitrião vai fazer a primeira pergunta daqui a pouco."}</p></div>`; return; } }
+    chatMsgs=chatMsgs.filter(m=>(m.sec||"q")===t&&!m.skipped);
+    if(!chatMsgs.length){ box.innerHTML=(t==="q"?cqBanner(cid,c):"")+`<div class="empty" style="margin-top:40px"><div class="ico">${t==="pens"?"💭":"❓"}</div><h3>${t==="pens"?"Ainda sem pensamentos":"Sem perguntas"}</h3><p>${t==="pens"?(c.host===me?"Escreve o que te vai na cabeça. O grupo está a ler 👀":`Quando o ${esc(first(nm(c.host)))} escrever, aparece aqui.`):"O Anfitrião vai fazer a primeira pergunta daqui a pouco."}</p></div>`; return; } }
   if(!chatMsgs.length){ box.innerHTML=c.type==="cantinho"?`<div class="empty" style="margin-top:40px"><div class="ico">🛋️</div><h3>O cantinho está a abrir</h3><p>O Anfitrião vai fazer a primeira pergunta daqui a pouco.</p></div>`:`<div class="empty" style="margin-top:40px"><div class="ico">${ic("chat")}</div><h3>Sem mensagens</h3><p>Diz olá 👋</p></div>`; return; }
   let html="", lastDay="";
   chatMsgs.forEach((m,i)=>{
@@ -2331,6 +2358,7 @@ function updateChat(cid){
     const lastOf=!next||next.from!==m.from||lisbonYMD(new Date(next.at))!==day||next.at-m.at>5*6e4;
     html+=`<div class="m ${mine?"me":""}">${!mine&&c.type!=="direct"?`<span class="avs">${lastOf?avatar(m.from,28):""}</span>`:""}<div class="col">${!mine&&firstOf&&c.type!=="direct"?`<span class="who">${esc(nm(m.from)||"")}</span>`:""}${m.replyTo?`<button class="rq" data-jump="${esc(m.replyTo.id)}"><b>${esc(m.replyTo.from===me?"Tu":first(nm(m.replyTo.from)||""))}</b><span class="rqt"></span></button>`:""}<div class="bub" data-mid="${esc(m.id)}" role="button" tabindex="0" aria-label="Mensagem. Toca para reagir ou responder"></div>${rxHtml(m,me)}${lastOf?`<span class="t">${hhmm(m.at)}</span>`:""}</div></div>`;
   });
+  if(c.type==="cantinho"&&cantTab(cid)==="q") html=cqBanner(cid,c)+html;
   box.innerHTML=html; box.querySelectorAll(".bub").forEach((b,i)=>b.textContent=chatMsgs[i].text);
   const byId=Object.fromEntries(chatMsgs.map(m=>[m.id,m]));
   let ri=0; chatMsgs.forEach(m=>{ if(m.replyTo){ const q=box.querySelectorAll(".rq")[ri++]; if(q) q.querySelector(".rqt").textContent=(byId[m.replyTo.id]?.text??m.replyTo.text??"").slice(0,120); } });
