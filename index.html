@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1796503555">
+<meta name="pes-version" content="1796503885">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -89,6 +89,7 @@ p{margin:0}
 .csg-body{padding:0 10px 10px}.csg-body .csitem{background:var(--card2)}.csg-body .card.list{background:var(--card2)}
 .csitem{margin-bottom:10px}.cs-tag{font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
 .ctabs button{position:relative}.cbadge{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;line-height:1}
+.csinfo{width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;display:inline-grid;place-items:center;font:700 11px/1 Georgia,serif;font-style:italic;color:var(--muted);background:none;padding:0;flex:none}
 .cqbar{display:flex;align-items:center;gap:12px;width:100%;margin:4px 0 14px;padding:12px 14px;border-radius:14px;text-align:left;background:linear-gradient(135deg,rgba(255,159,10,.18),rgba(255,55,95,.14));border:1px solid rgba(255,159,10,.35);color:var(--text)}.cqbar b{display:block;font-size:14.5px}.cqbar small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}#msgs>.cqbar{position:sticky;top:6px;z-index:3;background:linear-gradient(135deg,#3a2410,#3a1420);box-shadow:0 6px 18px rgba(0,0,0,.45)}#msgs>.cqbar.done{background:var(--card)}
 .cqbar.done{background:var(--card);border-color:var(--border)}.cq-e{font-size:24px}.cqbar svg{width:16px;height:16px;flex:none;color:var(--muted)}
 .dt-badge{position:absolute;top:10px;right:10px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#FF3B30;color:#fff;font:800 12px/22px -apple-system,system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.25);z-index:2}
@@ -2281,7 +2282,7 @@ function cantSumFetch(cid,src){ return S.db.collection(`chats/${cid}/msgs`).orde
 function cantSumPrefetch(cid){ if(CSUM[cid]||CSUM_P[cid]) return CSUM_P[cid]; return CSUM_P[cid]=cantSumFetch(cid).then(a=>{ CSUM[cid]=a; return a; }).finally(()=>{ delete CSUM_P[cid]; }); }
 async function cantSummarySheet(cid){ const c=S.chats[cid]; if(!c) return;
   let all=CSUM[cid]||null, failed=false;
-  const L=openSheet({title:`📋 ${c.name||"Cantinho"}`,left:"Fechar",onMount:L=>L.body.addEventListener("click",e=>{ const r=e.target.closest("[data-csretry]"); if(r){ failed=false; L.render(); load(); return; } const h=e.target.closest(".csg-h"); if(!h) return; const g=h.parentElement; const o=g.classList.toggle("open"); h.setAttribute("aria-expanded",o); }),
+  const L=openSheet({title:`📋 ${c.name||"Cantinho"}`,left:"Fechar",onMount:L=>L.body.addEventListener("click",e=>{ const r=e.target.closest("[data-csretry]"); if(r){ failed=false; L.render(); load(); return; } const inf=e.target.closest("[data-csinfo]"); if(inf){ const [mn,tt]=inf.dataset.csinfo.split("|"); dialog("Como é calculado",`1. Mais respostas certas.\n2. Em caso de empate, maior % de acerto.\n3. Só conta quem respondeu a pelo menos metade das perguntas do Adivinha (${mn} de ${tt}).\n\nA mesma regra vale para "Quem menos o conhece".`,[{t:"OK",v:true}]); return; } const h=e.target.closest(".csg-h"); if(!h) return; const g=h.parentElement; const o=g.classList.toggle("open"); h.setAttribute("aria-expanded",o); }),
     body:()=>all&&all.length?cantSumHtml(cid,all):failed?`<div class="empty" style="margin-top:40px"><div class="ico">📶</div><h3>Sem ligação</h3><p>Não foi possível carregar o resumo.</p><button class="btn" data-csretry style="margin-top:12px">Tentar outra vez</button></div>`:`<div class="empty" style="margin-top:60px"><div class="spin" aria-hidden="true"></div><p>A carregar o resumo…</p></div>`});
   const show=a=>{ if(!a||!a.length||!L.el.isConnected) return; const open=[...L.body.querySelectorAll(".csgrp")].map(g=>g.classList.contains("open")); all=a; L.render(); L.body.querySelectorAll(".csgrp").forEach((g,i)=>{ if(open[i]){ g.classList.add("open"); g.querySelector(".csg-h")?.setAttribute("aria-expanded",true); } }); };
   const load=()=>{ if(!all) cantSumFetch(cid,"cache").then(a=>{ if(!all) show(a); }).catch(()=>{});
@@ -2302,7 +2303,7 @@ function cantSumHtml(cid,all){ const c=S.chats[cid]||{}; const me=ME(); const ho
     <div class="stats"><div class="stat"><span class="v num">${pens.length}</span><span class="k">Pensamentos</span><span class="s">frases escritas</span></div><div class="stat"><span class="v num">${answers.length}</span><span class="k">Perguntas</span><span class="s">respondidas</span></div>
       <div class="stat"><span class="v num">${pct===null?"—":pct+"%"}</span><span class="k">🎯 Quanto o grupo o conhece</span><span class="s">${tot?`${right} acertos em ${tot} palpites`:"sem palpites"}</span></div><div class="stat"><span class="v num">${reveals.length}</span><span class="k">Perguntas do 🎯</span><span class="s">reveladas</span></div></div>
     <div class="label" style="margin-top:18px">Destaques</div><div class="card list">
-      <div class="row"><span style="font-size:22px">🏆</span><div class="grow"><div class="rowsub">Quem conhece melhor o ${esc(hn)}</div><div class="cwl">${best.length?who(best):"—"}</div><div class="rowsub" style="font-size:11.5px;margin-top:2px">Mais respostas certas, depois % de acerto · só conta quem respondeu a pelo menos ${Math.ceil(reveals.length/2)} de ${reveals.length}</div></div></div>
+      <div class="row"><span style="font-size:22px">🏆</span><div class="grow"><div class="rowsub" style="display:flex;align-items:center;gap:6px">Quem conhece melhor o ${esc(hn)}<button type="button" class="csinfo" data-csinfo="${Math.ceil(reveals.length/2)}|${reveals.length}" aria-label="Como é calculado">i</button></div><div class="cwl">${best.length?who(best):"—"}</div></div></div>
       <div class="row"><span style="font-size:22px">🙈</span><div class="grow"><div class="rowsub">Quem menos o conhece</div><div class="cwl">${worst.length?who(worst):"—"}</div></div></div>
       <div class="row"><span style="font-size:22px">🤯</span><div class="grow"><div class="rowsub">A maior surpresa</div><div style="white-space:normal">${surprise?`${esc(surprise.r.text)} <b>${esc(surprise.r.answer)}</b> · só ${Math.round(surprise.p*100)}% acertaram`:"—"}</div></div></div>
       <div class="row"><span style="font-size:22px">💭</span><div class="grow"><div class="rowsub">Pensamento em destaque</div><div style="white-space:normal;font-style:italic">${hl?`“${esc(hl.text)}”`:"—"}</div></div></div></div>
