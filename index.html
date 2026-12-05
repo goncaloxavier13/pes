@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1796472320">
+<meta name="pes-version" content="1796503555">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1089,7 +1089,7 @@ function cantStats(c,all){ const host=c.host; const sec=m=>m.sec||"q";
   const pens=all.filter(m=>m.from===host&&sec(m)==="pens"&&m.text).length, ans=all.filter(m=>m.from===host&&sec(m)==="q").length;
   const reveals=all.filter(m=>m.sec==="quiz"&&m.kind==="reveal"); const per={}; let ok=0, tot=0;
   reveals.forEach(r=>Object.entries(r.guesses||{}).forEach(([k,o])=>{ per[k]=per[k]||{ok:0,n:0}; per[k].n++; tot++; if(o===r.correct){ per[k].ok++; ok++; } }));
-  const rank=Object.entries(per).map(([k,v])=>({k,...v,p:v.ok/v.n})).sort((a,b)=>b.p-a.p||b.ok-a.ok); const best=rank.length&&rank[0].ok?rank.filter(x=>x.p===rank[0].p&&x.ok===rank[0].ok):[];
+  const {best}=cantRank(per,reveals.length);
   return {pens,ans,pct:tot?Math.round(100*ok/tot):null,best}; }
 function cantWeekHtml(gid,w){ const list=cantsOfWeek(gid,w); const me=ME();
   if(!list.length) return `<p class="s-txt">Não houve cantinhos esta semana.</p>`;
@@ -2270,6 +2270,13 @@ const CANT_THEMES=[
 function cantTheme(text){ const t=String(text||""); return CANT_THEMES.find(x=>x.re.test(t))||{k:"outros",e:"🎲",l:"Outros"}; }
 /* Resumo de um cantinho: abre logo, mostra a cópia guardada no telemóvel e atualiza em fundo */
 const CSUM={}, CSUM_P={};
+/* Quem conhece melhor (e menos) a pessoa do cantinho: 1) mais respostas certas, 2) maior % de acerto.
+   Só entra quem respondeu a pelo menos metade das perguntas do Adivinha. */
+function cantRank(per,nQ){ const min=Math.ceil(nQ/2);
+  const rank=Object.entries(per).map(([k,v])=>({k,...v,p:v.n?v.ok/v.n:0})).filter(x=>x.n>=min&&x.n>0).sort((a,b)=>b.ok-a.ok||b.p-a.p);
+  const same=(a,b)=>a.ok===b.ok&&a.p===b.p; const best=rank.length&&rank[0].ok?rank.filter(x=>same(x,rank[0])):[];
+  const last=rank[rank.length-1]; const worst=rank.length>1&&!same(last,rank[0])?rank.filter(x=>same(x,last)):[];
+  return {rank,best,worst,min}; }
 function cantSumFetch(cid,src){ return S.db.collection(`chats/${cid}/msgs`).orderBy("at","asc").get(src?{source:src}:undefined).then(sn=>sn.docs.map(d=>({id:d.id,...d.data()}))); }
 function cantSumPrefetch(cid){ if(CSUM[cid]||CSUM_P[cid]) return CSUM_P[cid]; return CSUM_P[cid]=cantSumFetch(cid).then(a=>{ CSUM[cid]=a; return a; }).finally(()=>{ delete CSUM_P[cid]; }); }
 async function cantSummarySheet(cid){ const c=S.chats[cid]; if(!c) return;
@@ -2285,8 +2292,7 @@ function cantSumHtml(cid,all){ const c=S.chats[cid]||{}; const me=ME(); const ho
   const sec=m=>m.sec||"q"; const pens=all.filter(m=>m.from===host&&sec(m)==="pens"&&m.text); const qMsgs=all.filter(m=>sec(m)==="q"&&!m.skipped); const answers=qMsgs.filter(m=>m.from===host);
   const reveals=all.filter(m=>m.sec==="quiz"&&m.kind==="reveal"); const per={}; let right=0, tot=0;
   reveals.forEach(r=>Object.entries(r.guesses||{}).forEach(([k,o])=>{ per[k]=per[k]||{ok:0,n:0}; per[k].n++; tot++; if(o===r.correct){ per[k].ok++; right++; } }));
-  const pct=tot?Math.round(100*right/tot):null; const rank=Object.entries(per).map(([k,v])=>({k,...v,p:v.ok/v.n})).sort((a,b)=>b.p-a.p||b.ok-a.ok);
-  const best=rank.length?rank.filter(x=>x.p===rank[0].p&&x.ok===rank[0].ok):[]; const worstP=rank.length?rank[rank.length-1]:null; const worst=worstP&&rank.length>1?rank.filter(x=>x.p===worstP.p&&x.ok===worstP.ok):[];
+  const pct=tot?Math.round(100*right/tot):null; const {rank,best,worst}=cantRank(per,reveals.length);
   const surprise=reveals.map(r=>{ const g=Object.values(r.guesses||{}); return {r,n:g.length,p:g.length?g.filter(o=>o===r.correct).length/g.length:1}; }).filter(x=>x.n).sort((a,b)=>a.p-b.p)[0];
   const rxCount=m=>Object.keys(c.rx?.[m.id]||{}).length; const hl=pens.slice().sort((a,b)=>rxCount(b)-rxCount(a)||b.at-a.at)[0];
   const pairs=[]; let curQ=null; qMsgs.forEach(m=>{ if(m.from===BOT){ curQ={q:m.text.replace(/^Bem-vindo ao cantinho[^:]*: /,""),a:[]}; pairs.push(curQ); } else if(m.from===host&&curQ) curQ.a.push(m.text); });
@@ -2296,7 +2302,7 @@ function cantSumHtml(cid,all){ const c=S.chats[cid]||{}; const me=ME(); const ho
     <div class="stats"><div class="stat"><span class="v num">${pens.length}</span><span class="k">Pensamentos</span><span class="s">frases escritas</span></div><div class="stat"><span class="v num">${answers.length}</span><span class="k">Perguntas</span><span class="s">respondidas</span></div>
       <div class="stat"><span class="v num">${pct===null?"—":pct+"%"}</span><span class="k">🎯 Quanto o grupo o conhece</span><span class="s">${tot?`${right} acertos em ${tot} palpites`:"sem palpites"}</span></div><div class="stat"><span class="v num">${reveals.length}</span><span class="k">Perguntas do 🎯</span><span class="s">reveladas</span></div></div>
     <div class="label" style="margin-top:18px">Destaques</div><div class="card list">
-      <div class="row"><span style="font-size:22px">🏆</span><div class="grow"><div class="rowsub">Quem conhece melhor o ${esc(hn)}</div><div class="cwl">${best.length?who(best):"—"}</div></div></div>
+      <div class="row"><span style="font-size:22px">🏆</span><div class="grow"><div class="rowsub">Quem conhece melhor o ${esc(hn)}</div><div class="cwl">${best.length?who(best):"—"}</div><div class="rowsub" style="font-size:11.5px;margin-top:2px">Mais respostas certas, depois % de acerto · só conta quem respondeu a pelo menos ${Math.ceil(reveals.length/2)} de ${reveals.length}</div></div></div>
       <div class="row"><span style="font-size:22px">🙈</span><div class="grow"><div class="rowsub">Quem menos o conhece</div><div class="cwl">${worst.length?who(worst):"—"}</div></div></div>
       <div class="row"><span style="font-size:22px">🤯</span><div class="grow"><div class="rowsub">A maior surpresa</div><div style="white-space:normal">${surprise?`${esc(surprise.r.text)} <b>${esc(surprise.r.answer)}</b> · só ${Math.round(surprise.p*100)}% acertaram`:"—"}</div></div></div>
       <div class="row"><span style="font-size:22px">💭</span><div class="grow"><div class="rowsub">Pensamento em destaque</div><div style="white-space:normal;font-style:italic">${hl?`“${esc(hl.text)}”`:"—"}</div></div></div></div>
