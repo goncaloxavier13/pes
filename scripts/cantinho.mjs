@@ -235,6 +235,16 @@ for (const [gid, g0] of Object.entries(groups)) {
     if (vote && nAsks < 15 && Date.now() < chat.endsAt - 2 * 3600e3) { const n = nextQuiz(gs); await say(cid, { sec: "quiz", kind: "ask", qi: n, text: QUIZ[n][0], choices: QUIZ[n][1] });
       await send(host, { title: "🎯 Nova pergunta: quanto te conhecem?", body: `${QUIZ[n][0]} Responde em segredo, o grupo vai tentar adivinhar.`, tag: "cant-host-" + cid, url: url(cid) }); }
   }
+  // 5b) 🥶 quem está no cantinho parado há 24 h (sem escrever, responder nem jogar nada) → notificação com piada para todos
+  if (!DRY) { const lastHost = Math.max(ms(chat.createdAt) || 0, ...msgs.filter(m => m.from === host).map(m => ms(m.at) || 0)); gs.cold = gs.cold || {};
+    if (lastHost && Date.now() - lastHost >= 24 * 3600e3 && Date.now() < chat.endsAt - 60 * 60e3 && gs.cold[cid] !== lastHost) { gs.cold[cid] = lastHost; const h = first(host);
+      const J = [[`🥶 O ${h} está a apanhar frio no cantinho`, "Há 24 horas que não dá sinal de vida. Alguém lhe leve um cobertor 🧣"],
+        ["🛋️ Cantinho parado há 24 horas", `O ${h} sentou-se no cantinho e adormeceu. Alguém o acorde 😴`],
+        [`🕸️ Há teias de aranha no cantinho do ${h}`, "Um dia inteiro sem uma palavra. Já só fala com o candeeiro 💡"],
+        ["🧊 Alerta de congelamento!", `O ${h} está parado no cantinho há 24 horas e já se vê a respiração dele. Vão lá aquecê-lo 🔥`]];
+      const [title, body] = J[Math.floor(Math.random() * J.length)];
+      for (const k of chat.members || []) await send(k, { title, body, tag: "cant-cold-" + cid, url: url(cid) }); console.log(`${g.name}: cantinho parado há 24 h, aviso enviado.`); } }
+
   // no fim do período, revela tudo (o resumo é calculado a partir daqui)
   if (Date.now() >= chat.endsAt - 5 * 60e3) await revealAll(cid, chat, gs, msgs);
 
