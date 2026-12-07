@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1796503885">
+<meta name="pes-version" content="1796682675">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1162,9 +1162,6 @@ function weeklySummarySheet(gid,w=lastClosedWeek(),forceLocked=false){
   S_.push({emo:"⚖️",title:"O tribunal da semana",sub:"Tribunal do Meritíssimo Sr. Sid",
     html:()=>tribWeekHtml(gid,w),
     joke:["O tribunal funcionou sem ti ⚖️","Houve julgamento, sentença e talvez pena. Os pormenores são para quem votou."]});
-  S_.push({emo:"🔜",title:"Em breve na Pês",
-    html:()=>`<div class="ws-soon three">${soonCards()}</div>`,
-    joke:["Vêm aí novidades 🛠️","Quais? Isso é informação para quem vota. Tu ficas com a curiosidade."]});
   S_.push({emo:"🤫",title:locked?"Fim… do que não viste":"E por esta semana é tudo",
     html:()=>`<p class="s-txt">Os prémios continuam secretos até à Gala 🤫</p><p class="s-txt">No próximo domingo, às 21h, chega um resumo novo.</p><button class="btn block" data-sx style="margin-top:8px">Fechar</button>`,
     joke:null});
@@ -1891,7 +1888,6 @@ function rubricasScreen(){
   const lockHero=locked?`<div class="section" style="margin-top:14px"><button class="lockhero" data-act="tease"><div class="tease-emo">🔒</div><b>Esta semana estás cá fora</b><p>Não completaste a votação da semana passada. Vês as rubricas, mas não consegues abrir nenhuma. Faz a votação desta semana (botão Pês, ao centro) para voltares no domingo às 21h.</p><small>Toca onde quiseres. Não vai adiantar 😇</small></button></div>`:"";
   return `<div class="scroll pad-tabs" data-key="rubricas">${head}${previewBanner()}${bdayBanner(g)}${nudgedBanner(g)}${seasonBanner(g)}${lockHero}
     <div class="section" style="margin-top:14px"><div class="dtiles">${t.join("")}</div></div>
-    ${soonSection()}
     ${portalSection()}
   </div>`; }
 /* 🚧 Soon: o que vem aí (só capas, sem explicação) */
