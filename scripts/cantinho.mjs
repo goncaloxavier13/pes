@@ -137,7 +137,18 @@ for (const [gid, g0] of Object.entries(groups)) {
   const prevCid = cidOf(period - 1); if (period > 0 && !(gs.closed || []).includes(prevCid)) {
     const pc = (await db.doc("chats/" + prevCid).get()).data();
     if (pc) { await revealAll(prevCid, pc, gs); if (!DRY) await db.doc("chats/" + prevCid).update({ closed: true });
-      for (const k of pc.members || []) await send(k, { title: `🛋️ O ${pc.name} terminou`, body: "Vê o resumo: quanto o grupo o conhece, quem acertou mais e todas as respostas 📋", tag: "cant-sum-" + prevCid, url: url(prevCid) + "&sum=1" }); }
+      // quem esteve um cantinho inteiro sem dar sinal de vida recebe uma mensagem de pena em vez do aviso normal
+      const pm = (await db.collection(`chats/${prevCid}/msgs`).get()).docs.map(d => d.data()); const ph = first(pc.host);
+      const active = k => pm.some(m => m.from === k || (m.rx && m.rx[k]) || (m.reacts && m.reacts[k])) || !!reads[k]?.cantQ?.[prevCid];
+      const SAD = [[`🥀 O cantinho do ${ph} sentiu a tua falta`, `48 horas à tua espera e nem um “olá”. O ${ph} ficou a olhar para a porta… Já há cantinho novo: aparece, vá 🫂`],
+        [`🦗 No cantinho do ${ph} só se ouviam grilos`, "Passou um cantinho inteiro e nem uma palavra tua. Sentimos a tua falta 💔 O próximo está à tua espera."],
+        ["🫥 O cantinho esteve tão só sem ti", `O ${ph} guardou-te uma cadeira durante dois dias. Ficou vazia. Não faças isso ao próximo 🥲`],
+        ["🕯️ Acendemos uma vela por ti", `O cantinho do ${ph} acabou e tu nem passaste por lá. Sentimos a tua falta… volta para o próximo 🫶`]];
+      let nSad = 0;
+      for (const k of pc.members || []) { if (k !== pc.host && !active(k)) { const [title, body] = SAD[Math.floor(Math.random() * SAD.length)]; nSad++;
+          await send(k, { title, body, tag: "cant-sum-" + prevCid, url: url(prevCid) + "&sum=1" }); continue; }
+        await send(k, { title: `🛋️ O ${pc.name} terminou`, body: "Vê o resumo: quanto o grupo o conhece, quem acertou mais e todas as respostas 📋", tag: "cant-sum-" + prevCid, url: url(prevCid) + "&sum=1" }); }
+      if (nSad) console.log(`${g.name}: ${nSad} sem atividade no cantinho que acabou.`); }
     gs.closed = [...(gs.closed || []).slice(-30), prevCid];
   }
 
