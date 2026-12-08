@@ -268,7 +268,6 @@ for (const [gid, g0] of Object.entries(groups)) {
 //    e o grupo recebe um aviso irónico a dar-lhe as boas-vindas. Uma vez por pessoa e por semana.
 if (!DRY) { const EA = newSt.early = newSt.early || {};
   for (const [gid, g] of Object.entries(groups)) { const mem = g.members || []; if (mem.length < 2) continue; const pv = prevWeek(wkV);
-    if ((g.galas || []).some(d => weekOf(d) === pv || weekOf(d) === wkV)) continue;
     const seen = EA[gid] = (EA[gid] && EA[gid].w === wkV) ? EA[gid] : { w: wkV, k: [] };
     for (const k of mem) { if (seen.k.includes(k) || weekComplete(gid, k, pv) || !weekComplete(gid, k, wkV)) continue; seen.k.push(k); const n = first(k);
       const J = [[`🐢 O ${n} chegou atrasado… mas chegou!`, `Faltou à semana passada, mas já votou nesta e voltou a entrar. Sentimos a tua falta, ${n} 🫶`],
