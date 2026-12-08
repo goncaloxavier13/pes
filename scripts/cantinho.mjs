@@ -313,9 +313,14 @@ if (!DRY) { const TR = newSt.trib = newSt.trib || {};
     const ts = TR[gid] = TR[gid] || {};
     const sidRd = reads[sid]?.trib || {};
     // caixa do Meritíssimo: nunca mostra quem acusou; se o autor retirar um caso ainda por julgar, sai da caixa
-    const inbox = { ...(sidRd.inbox || {}) }; const authorOf = id => mem.find(k => reads[k]?.trib?.sub?.[id]);
+    // anonimato total: na caixa do Meritíssimo os casos têm um código ao calhas (sem hora, sem autor); a ligação ao caso original só existe aqui, no estado do servidor
+    ts.map = ts.map || {}; const rid = () => "k" + Math.random().toString(36).slice(2, 12);
+    const inbox = { ...(sidRd.inbox || {}) }; const authorOf = id => { const src = ts.map[id] || id; return mem.find(k => reads[k]?.trib?.sub?.[src]); };
     for (const [id, c] of Object.entries(inbox)) { if (!c) { delete inbox[id]; continue; }
       if ("from" in c) { delete c.from; await db.doc("reads/" + sid).update(new FieldPath("trib", "inbox", id, "from"), FieldValue.delete()); }
+      if (c.gid === gid && !ts.map[id] && !pub.tried.includes(id) && pub.cur?.caseId !== id) { // casos antigos com código que revelava a hora: novo código, sem hora
+        const nid = rid(); ts.map[nid] = id; const nc = { ...c, at: 0 }; delete inbox[id]; inbox[nid] = nc;
+        await db.doc("reads/" + sid).set({ trib: { inbox: { [nid]: nc } } }, { merge: true }); await db.doc("reads/" + sid).update(new FieldPath("trib", "inbox", id), FieldValue.delete()); continue; }
       if (c.gid === gid && !authorOf(id) && !pub.tried.includes(id) && pub.cur?.caseId !== id) { delete inbox[id]; await db.doc("reads/" + sid).update(new FieldPath("trib", "inbox", id), FieldValue.delete()); } }
     const step = async W => { const { monL, openAt, subEnd, pickEnd, verdEnd0, rxEnd, appEnd } = times(W); const hrL = (lxNow - monL) / 3600e3;
       const pv = prevWeek(W); const canBase = k => k === sid || weekComplete(gid, k, pv); const cur = pub.cur;
@@ -329,13 +334,13 @@ if (!DRY) { const TR = newSt.trib = newSt.trib || {};
           : { title: "⚖️ O Tribunal do Sr. Sid está aberto", body: "A malta já está a acusar… menos tu, que não votaste 🔒", tag: "trib-" + W, url }); }
       if (!tw.lastCall && hrL >= 24 + 15 && lxNow < subEnd) { tw.lastCall = 1;
         for (const k of mem.filter(k => canBase(k) && k !== sid)) await send(k, { title: "⚖️ Últimas horas para acusar", body: `Os casos para o ${MER} fecham hoje às 17:00.`, tag: "trib-" + W, url }); }
-      // 1) casos novos desta semana → caixa do Meritíssimo (sem o autor)
-      let newCases = 0;
-      for (const k of mem) { if (k === sid) continue; const subs = reads[k]?.trib?.sub || {}; for (const [id, c] of Object.entries(subs)) {
-        if (!c || c.gid !== gid || c.w !== W || inbox[id] || !canBase(k) || loc(c.at || 0) > subEnd + 60e3 || !mem.includes(c.accused) || !c.title) continue;
-        inbox[id] = { gid, w: W, title: String(c.title).slice(0, 120), desc: String(c.desc || "").slice(0, 8000), accused: c.accused, at: c.at }; newCases++;
-        await db.doc("reads/" + sid).set({ trib: { inbox: { [id]: inbox[id] } } }, { merge: true }); } }
-      if (newCases) await send(sid, { title: `⚖️ ${newCases === 1 ? "Chegou um caso novo" : `Chegaram ${newCases} casos novos`}, Meritíssimo`, body: "A justiça aguarda pela sua sabedoria.", tag: "trib-sid-" + W, url });
+      // 1) casos novos desta semana → caixa do Meritíssimo, todos de uma vez às 17:00 de terça, por ordem ao calhas,
+      //    com código ao calhas e sem hora: ninguém consegue ligar um caso a quem o submeteu (nem pela hora da notificação)
+      if (lxNow >= subEnd) { const fresh = [];
+        for (const k of mem) { if (k === sid) continue; const subs = reads[k]?.trib?.sub || {}; for (const [id, c] of Object.entries(subs)) {
+          if (!c || c.gid !== gid || c.w !== W || Object.values(ts.map).includes(id) || inbox[id] || !canBase(k) || loc(c.at || 0) > subEnd + 60e3 || !mem.includes(c.accused) || !c.title) continue;
+          fresh.push([id, { gid, w: W, title: String(c.title).slice(0, 120), desc: String(c.desc || "").slice(0, 8000), accused: c.accused, at: 0 }]); } }
+        for (const [id, c] of fresh.sort(() => Math.random() - .5)) { const nid = rid(); ts.map[nid] = id; inbox[nid] = c; await db.doc("reads/" + sid).set({ trib: { inbox: { [nid]: c } } }, { merge: true }); } }
       const avail = Object.entries(inbox).filter(([id, c]) => c.gid === gid && c.w <= W && !pub.tried.includes(id));
       const weekCases = Object.entries(inbox).filter(([, c]) => c.gid === gid && c.w === W);
       if (!tw.sidCall && lxNow >= subEnd && lxNow < pickEnd && cur.status === "sub") { tw.sidCall = 1; const nOld = avail.filter(([, c]) => c.w < W).length;

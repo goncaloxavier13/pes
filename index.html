@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1796682675">
+<meta name="pes-version" content="1796743747">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -3006,7 +3006,7 @@ function tribSheet(){ const g=curGroup(); if(!g) return; const gid=g.id; const m
         out+=`<div class="label" style="margin-top:16px">🔒 Caixa do ${MER} · ${all.length} ${all.length===1?"caso por julgar":"casos por julgar"}</div>`;
         out+=all.length?(now.length?`<div class="label" style="margin:10px 4px 6px">Desta semana (${now.length})</div>${rows(now)}`:"")+(old.length?`<div class="label" style="margin:14px 4px 6px">De semanas anteriores (${old.length})</div>${rows(old)}`:""):`<p class="info">Ainda não há nenhum caso por julgar.</p>`;
         if(sent) out+=`<p class="info">Caso levado a julgamento. Está a ser publicado…</p>`;
-        else if(m<TR_SUB) out+=`<p class="info">Só o ${MER} vê esta caixa e nunca sabe quem acusou. O ${MER} não acusa no seu próprio tribunal: o povo acusa até terça às 17:00 e, entre as 17:00 e as 21:00 de terça, escolhe <b>um</b> caso a julgar, desta semana ou de semanas anteriores.</p>`;
+        else if(m<TR_SUB) out+=`<p class="info">🤫 Os casos desta semana chegam todos de uma vez às 17:00 de terça, por ordem ao calhas e sem hora, para ninguém conseguir adivinhar quem acusou. Só o ${MER} vê esta caixa e nunca sabe quem acusou. O ${MER} não acusa no seu próprio tribunal: o povo acusa até terça às 17:00 e, entre as 17:00 e as 21:00 de terça, escolhe <b>um</b> caso a julgar, desta semana ou de semanas anteriores.</p>`;
         else if(m>=TR_PICK) out+=`<p class="info">A escolha fechou às 21:00 de terça sem nenhum caso escolhido: esta semana não há julgamento. Os casos ficam guardados para a próxima.</p>`;
         else if(all.length) out+=`<p class="info"><b>Escolha até às 21:00</b> (faltam ${trLeft(TR_PICK)}). Escolha um caso e leve-o a julgamento: fica visível para todos (título, descrição e arguido). O arguido tem 24 horas para apresentar a defesa, e só depois pode proferir a sentença. Quem acusou continua anónimo.</p><button class="btn block" data-trtrial ${st.pick?"":"disabled"}>⚖️ Levar a julgamento</button>`; }
       else if(m>=TR_PICK) out+=`<div class="empty" style="margin-top:20px"><div class="ico">🪑</div><h3>Semana sem julgamento</h3><p>O ${MER} não escolheu nenhum caso até às 21:00 de terça. Os casos ficam guardados para a próxima semana.</p></div>`;
@@ -3039,7 +3039,7 @@ function tribSheet(){ const g=curGroup(); if(!g) return; const gid=g.id; const m
       openSheet({title:"Ficha de cadastro",left:"Fechar",body:()=>`<div class="trhead">${avatar(k,64)}<h2>${esc(nm(k))}</h2></div>${h.length?`<div class="card list">${h.map(x=>`<div class="row"><div class="grow"><div class="rowsub">Processo n.º ${esc(x.no)}</div><div class="rowtitle" style="white-space:normal">${esc(x.title)}</div></div><span class="trres sm ${x.result}">${trRes(x.result)}</span></div>`).join("")}</div>`:`<p class="info" style="text-align:center">Cadastro limpo. Nunca foi acusado… ou nunca foi apanhado 😏</p>`}`}); return; }
     if(b.dataset.trsub!==undefined){ if(trMins()>=TR_SUB){ toast("As acusações desta semana já fecharam"); return; } const t=L.body.querySelector("#trtitle").value.trim(), d=L.body.querySelector("#trdesc").value.trim();
       if(!st.accused){ toast("Escolhe o acusado"); return; } if(!t){ toast("Dá um título ao caso"); return; }
-      const id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+      const id="c"+Math.random().toString(36).slice(2,12); // sem hora no código: não dá pistas sobre quem acusou
       const ok=await write(()=>readsMerge({trib:{sub:{[id]:{gid,w:c.w,title:t,desc:d,accused:st.accused,at:Date.now()}}}}),"Caso entregue ao Meritíssimo ⚖️"); if(ok){ st.accused=null; st.drafts={}; L.clearDrafts(); L.render(true); } return; }
     if(b.dataset.trdefsend!==undefined){ if(!trDefOpen(c)){ toast("O prazo da defesa já terminou"); return; } const t=L.body.querySelector("#trdef").value.trim(); if(t.length<3){ toast("Escreve a tua defesa"); return; }
       if(!(await confirmD("Enviar a defesa?",`Só podes enviar uma vez. O ${MER} lê-a já; os outros só a veem com o veredicto.`,"Enviar"))) return;
