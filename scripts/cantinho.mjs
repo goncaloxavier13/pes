@@ -133,6 +133,11 @@ for (const [gid, g0] of Object.entries(groups)) {
   if (lg && lg.period === undefined && !DRY) { await db.doc("chats/" + legacy).update({ period: 0, endsAt: periodEndMs(0) }); if (!gs.round.includes(lg.host)) gs.round.push(lg.host); }
   const cidOf = p => p === 0 && lg ? legacy : `cant-${gid}-p${p}`;
 
+  // 0b) cantinhos antigos: quem votou (semana passada ou já esta) vê todos, de sempre; quem não votou não vê nenhum (a pessoa de cada cantinho vê sempre o seu)
+  if (!DRY) { const allC = await db.collection("chats").where("groupId", "==", gid).where("type", "==", "cantinho").get();
+    for (const d of allC.docs) { if (d.id === cidOf(period)) continue; const c = d.data(); const want = [...new Set([...eligible, c.host])].filter(k => mem.includes(k));
+      if (JSON.stringify([...(c.members || [])].sort()) !== JSON.stringify([...want].sort())) await d.ref.update({ members: want }); } }
+
   // 1) fechar o período anterior: avisar que há resumo
   const prevCid = cidOf(period - 1); if (period > 0 && !(gs.closed || []).includes(prevCid)) {
     const pc = (await db.doc("chats/" + prevCid).get()).data();
