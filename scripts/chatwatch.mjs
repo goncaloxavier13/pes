@@ -40,12 +40,14 @@ const lxHM = () => new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon",
 const tribSig = {}; let tribDirty = false, tribReady = false;
 const unsubReads = db.collection("reads").onSnapshot(snap => { for (const d of snap.docs) { const sig = JSON.stringify(d.data()?.trib || null);
   if (tribReady && tribSig[d.id] !== sig) tribDirty = true; tribSig[d.id] = sig; } tribReady = true; }, e => console.warn("vigia do tribunal:", e.message));
+let cantPending = false, lastCantRun = 0;
 const MARKS = ["10:00", "15:00", "17:00", "20:00", "20:30", "21:00", "21:30"]; let lastMark = null;
 while (Date.now() < end) {
   ticks++;
-  if (tribDirty) { tribDirty = false; const r = spawnSync("node", ["scripts/cantinho.mjs"], { stdio: "inherit", env: process.env }); if (r.status) console.log("cantinho terminou com", r.status); }
+  // o cantinho.mjs lê muita coisa: no máximo uma vez a cada 2 minutos (os pedidos acumulam-se e correm juntos)
+  if ((tribDirty || cantPending) && Date.now() - lastCantRun >= 120e3) { tribDirty = false; cantPending = false; lastCantRun = Date.now(); const r = spawnSync("node", ["scripts/cantinho.mjs"], { stdio: "inherit", env: process.env }); if (r.status) console.log("cantinho terminou com", r.status); }
   { const hm = lxHM(); const mk = MARKS.find(m => hm >= m && hm < m.slice(0, 3) + String(+m.slice(3) + 3).padStart(2, "0"));
-    if (mk && lastMark !== mk + new Date().toDateString()) { lastMark = mk + new Date().toDateString(); const r = spawnSync("node", ["scripts/cantinho.mjs"], { stdio: "inherit", env: process.env }); if (r.status) console.log("cantinho terminou com", r.status); } }
+    if (mk && lastMark !== mk + new Date().toDateString()) { lastMark = mk + new Date().toDateString(); lastCantRun = Date.now(); const r = spawnSync("node", ["scripts/cantinho.mjs"], { stdio: "inherit", env: process.env }); if (r.status) console.log("cantinho terminou com", r.status); } }
   try {
     const changed = (await db.collection("chats").where("lastAt", ">", cursor).get()).docs;
     if (changed.length) {
@@ -67,7 +69,7 @@ while (Date.now() < end) {
         }
       }
       await stRef.set({ cursor, at: Date.now() }, { merge: true });
-      if (cantinho) { const r = spawnSync("node", ["scripts/cantinho.mjs"], { stdio: "inherit", env: process.env }); if (r.status) console.log("cantinho terminou com", r.status); }
+      if (cantinho) cantPending = true;
     }
     if (ticks % 5 === 1) await stRef.set({ alive: Date.now(), cursor }, { merge: true }); // sinal de vida para o notify.mjs
   } catch (e) { console.warn("erro no ciclo:", e.message); }

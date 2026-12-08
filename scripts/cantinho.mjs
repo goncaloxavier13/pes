@@ -134,7 +134,8 @@ for (const [gid, g0] of Object.entries(groups)) {
   const cidOf = p => p === 0 && lg ? legacy : `cant-${gid}-p${p}`;
 
   // 0b) cantinhos antigos: quem votou (semana passada ou já esta) vê todos, de sempre; quem não votou não vê nenhum (a pessoa de cada cantinho vê sempre o seu)
-  if (!DRY) { const allC = await db.collection("chats").where("groupId", "==", gid).where("type", "==", "cantinho").get();
+  const accKey = [...eligible].sort().join(",") + "|" + period;
+  if (!DRY && gs.accKey !== accKey) { gs.accKey = accKey; const allC = await db.collection("chats").where("groupId", "==", gid).where("type", "==", "cantinho").get();
     for (const d of allC.docs) { if (d.id === cidOf(period)) continue; const c = d.data(); const want = [...new Set([...eligible, c.host])].filter(k => mem.includes(k));
       if (JSON.stringify([...(c.members || [])].sort()) !== JSON.stringify([...want].sort())) await d.ref.update({ members: want }); } }
 
@@ -184,7 +185,14 @@ for (const [gid, g0] of Object.entries(groups)) {
       for (const k of add) await send(k, { title: `🛋️ Já tens acesso ao ${chat.name}`, body: "Votaste na semana: entra e participa 🙌", tag: "cant-" + cid, url: url(cid) }); } }
   if (!DRY && chat.endsAt !== periodEndMs(period)) { chat.endsAt = periodEndMs(period); await ref.update({ endsAt: chat.endsAt }); } // muda às 20:00
   const host = chat.host; const others = (chat.members || []).filter(k => k !== host);
-  const msgs = (await db.collection(`chats/${cid}/msgs`).orderBy("at", "asc").get()).docs.map(d => ({ id: d.id, ...d.data() }));
+  // mensagens do cantinho: guardadas no estado do servidor e lidas só as novas (poupa leituras da base de dados; leitura completa de 2 em 2 horas)
+  let msgs; { const mc = gs.mc && gs.mc.cid === cid && Date.now() - (gs.mc.full || 0) < 2 * 3600e3 ? gs.mc : null;
+    if (mc) { const since = (mc.upto || 0) - 10 * 60e3; const have = new Map(mc.list.map(m => [m.id, m]));
+      (await db.collection(`chats/${cid}/msgs`).where("at", ">", since).get()).docs.forEach(d => have.set(d.id, { id: d.id, ...d.data() }));
+      msgs = [...have.values()].sort((a, b) => (a.at || 0) - (b.at || 0)); }
+    else msgs = (await db.collection(`chats/${cid}/msgs`).orderBy("at", "asc").get()).docs.map(d => ({ id: d.id, ...d.data() }));
+    gs.mc = { cid, full: mc ? mc.full : Date.now(), upto: Math.max(0, ...msgs.map(m => m.at || 0)), list: msgs };
+    if (JSON.stringify(gs.mc).length > 500e3) delete gs.mc; } // grande demais para guardar: lê tudo na próxima vez
   const sec = m => m.sec || (m.from === BOT ? "q" : "q");
 
   // 3) notificações: publicações novas da pessoa do cantinho (pensamentos e respostas)
@@ -211,7 +219,7 @@ for (const [gid, g0] of Object.entries(groups)) {
     if (hp && hp.id && box[hp.id] && !box[hp.id].used && !(gs.cqUsed || []).includes(cid + ":" + hp.id)) {
       gs.cqUsed = [...(gs.cqUsed || []), cid + ":" + hp.id];
       const qMsgs0 = msgs.filter(m => sec(m) === "q"); const pend = qMsgs0[qMsgs0.length - 1];
-      if (pend && pend.from === BOT && pend.q && !pend.skipped && !/^Bem-vindo ao cantinho/.test(pend.text || "")) await db.doc(`chats/${cid}/msgs/${pend.id}`).update({ skipped: true }); // a pergunta do Anfitrião passa para a seguinte
+      if (pend && pend.from === BOT && pend.q && !pend.skipped && !/^Bem-vindo ao cantinho/.test(pend.text || "")) { await db.doc(`chats/${cid}/msgs/${pend.id}`).update({ skipped: true }); pend.skipped = true; } // a pergunta do Anfitrião passa para a seguinte
       await say(cid, { sec: "q", q: true, member: true, text: "📬 Pergunta anónima do grupo: " + box[hp.id].text });
       await db.doc("reads/" + host).update(new FieldPath("cantInbox", cid, hp.id, "used"), true); cqPosted = true;
       const author = Object.keys(cq).find(k => cq[k] === hp.id);
