@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1796747985">
+<meta name="pes-version" content="1796762611">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -2169,7 +2169,7 @@ function chatShell(cid){
   const tabs=cant?`<div class="ctabs" role="tablist">${[["pens","💭 Pensamentos"],["q","❓ Perguntas"],["quiz","🎯 Adivinha"]].map(([k,l])=>`<button role="tab" aria-selected="${tab===k}" class="${tab===k?"on":""}" data-act="cantTab" data-arg="${cid}|${k}">${l}</button>`).join("")}</div>${ended?`<button class="cantsumbar" data-act="cantSummary" data-arg="${cid}">📋 Ver o resumo deste cantinho ${ic("right")}</button>`:""}`:"";
   return navhead(chatTitle({id:cid,...c}),sub+" · ver participantes",cant&&pastCantinhos(c.groupId).filter(x=>x.id!==cid).length?`<button class="roundbtn" data-act="cantPast" data-arg="${c.groupId}" aria-label="Cantinhos anteriores" style="font-size:18px">📋</button>`:"",`data-act="chatInfo" data-arg="${cid}" aria-label="Ver participantes"`)+tabs+`<div class="scroll" data-key="chat:${cid}" id="msgScroll"><div class="msgs" id="msgs"><div class="center" style="padding:40px"><div class="spinner"></div></div></div></div>
     <div class="replybar" id="replyBar" hidden><div class="rbt"><b></b><span></span></div><button type="button" id="replyX" aria-label="Cancelar resposta">${ic("x")}</button></div>
-    ${canWrite?`<form class="composer" id="composer">${S.isOwner&&!cant&&c.type!=="direct"?`<button type="button" class="asclaude" id="asClaude" aria-pressed="false" aria-label="Escrever como Cláudio" title="Escrever como Cláudio">${avatar(CLAUDE,28)}</button>`:""}<textarea id="msgInput" rows="1" placeholder="${cant?(tab==="pens"?"Escreve um pensamento…":"Responde à pergunta…"):"Mensagem"}" aria-label="Mensagem" maxlength="2000"></textarea><button class="send" type="submit" id="sendBtn" disabled aria-label="Enviar">${ic("send")}</button></form>`
+    ${canWrite?`<form class="composer" id="composer">${S.isOwner&&!cant&&c.type!=="direct"?`<button type="button" class="asclaude" id="asClaude" aria-pressed="false" aria-label="Escrever como Cláudio" title="Escrever como Cláudio">${avatar(CLAUDE,28)}</button>`:""}<textarea id="msgInput" rows="1" enterkeyhint="enter" placeholder="${cant?(tab==="pens"?"Escreve um pensamento…":"Responde à pergunta…"):"Mensagem"}" aria-label="Mensagem" maxlength="2000"></textarea><button class="send" type="submit" id="sendBtn" disabled aria-label="Enviar">${ic("send")}</button></form>`
       :`<div class="cantnote">${ended?"🛋️ Este cantinho já terminou.":c.host===ME()?"🎯 Responde em segredo nos cartões acima. O grupo vai tentar adivinhar.":tab==="quiz"?`🎯 Adivinha as respostas do ${esc(first(nm(c.host)))}. Os votos dos outros só aparecem na revelação.`:`🛋️ Este é o cantinho do ${esc(first(nm(c.host)))}. Só ele escreve aqui, mas podes reagir às mensagens.`}</div>`}`;
 }
 function mountChat(cid,scr){
@@ -2184,7 +2184,7 @@ function mountChat(cid,scr){
   const draft=lsGet("draft:"+cid,""); ta.value=draft; btn.disabled=!draft.trim();
   const fit=()=>{ ta.style.height="auto"; ta.style.height=Math.min(120,ta.scrollHeight)+"px"; };
   ta.addEventListener("input",()=>{ btn.disabled=!ta.value.trim(); fit(); lsSet("draft:"+cid,ta.value); });
-  ta.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); form.requestSubmit(); } });
+  // Enter muda de linha (não envia); só o botão de enviar manda a mensagem
   replyTo=null;
   scr.querySelector("#replyX").onclick=()=>setReply(cid,null);
   const box=scr.querySelector("#msgs");
