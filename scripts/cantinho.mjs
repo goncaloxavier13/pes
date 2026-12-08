@@ -126,7 +126,7 @@ for (const [gid, g0] of Object.entries(groups)) {
   if ((g.galas || []).some(d => d < today && weekOf(d) === wk)) continue; // época fechada depois da Gala
   const gs = newSt[gid] = { round: [], ...(st[gid] || {}) }; gs.round = [...(gs.round || gs.cycle || [])];
   const url = c => `./?g=${gid}&t=gap&c=${c}`;
-  const pv = prevWeek(wkV); const eligible = mem.filter(k => weekComplete(gid, k, pv)); // quem completou a última votação fechada
+  const pv = prevWeek(wkV); const eligible = mem.filter(k => weekComplete(gid, k, pv) || weekComplete(gid, k, wkV)); // quem completou a última votação fechada, ou já completou a desta semana
 
   // 0) o cantinho antigo do Manel (semanal) passa a ser o período 0
   const legacy = `cant-${gid}-2026-W48`; const lg = (await db.doc("chats/" + legacy).get()).data();
@@ -276,7 +276,7 @@ for (const [gid, g0] of Object.entries(groups)) {
     for (const [gid, g] of Object.entries(groups)) { const mem = g.members || []; if (mem.length < 2) continue;
       if ((g.galas || []).some(d => d < today && weekOf(d) === wk)) continue;
       const pv = prevWeek(wkV); const url = `./?g=${gid}&t=rubricas`;
-      for (const k of mem) { const can = weekComplete(gid, k, pv); const hadPrev = prevEd >= PF_DAY0;
+      for (const k of mem) { const can = weekComplete(gid, k, pv) || weekComplete(gid, k, wkV); const hadPrev = prevEd >= PF_DAY0;
         await send(k, !can ? { title: "⚡ Saiu o Preferias Flash de hoje", body: "Toda a gente já está a escolher… menos tu 🔒 Quem não completou a votação não joga.", tag: "pf-" + ed, url }
           : { title: "⚡ Saiu o Preferias Flash de hoje!", body: hadPrev ? (played(k, prevEd) ? "Dilema novo, e já saíram os resultados de ontem 👀" : "Dilema novo. Os resultados de ontem já saíram, mas não jogaste, por isso não os vês 😏") : "Um dilema novo todos os dias às 21:30. Amanhã à mesma hora saem os resultados (só para quem jogou) 😏", tag: "pf-" + ed, url }); }
     }
@@ -284,7 +284,7 @@ for (const [gid, g0] of Object.entries(groups)) {
   }
   if (ed >= PF_DAY0 && pf.reminded !== ed && mins >= 20 * 60 + 30 && mins < 21 * 60 + 30) {
     for (const [gid, g] of Object.entries(groups)) { const mem = g.members || []; if (mem.length < 2) continue; const pv = prevWeek(wkV);
-      const can = mem.filter(k => weekComplete(gid, k, pv)); const done = can.filter(k => played(k, ed));
+      const can = mem.filter(k => weekComplete(gid, k, pv) || weekComplete(gid, k, wkV)); const done = can.filter(k => played(k, ed));
       for (const k of can.filter(k => !played(k, ed))) await send(k, { title: "⚡ O Preferias Flash fecha às 21:30", body: `Já jogaram ${done.length} de ${can.length}. Se não jogares, não vês o que a malta escolheu 👀`, tag: "pf-" + ed, url: `./?g=${gid}&t=rubricas` });
     }
     pf.reminded = ed;
@@ -323,7 +323,7 @@ if (!DRY) { const TR = newSt.trib = newSt.trib || {};
         await db.doc("reads/" + sid).set({ trib: { inbox: { [nid]: nc } } }, { merge: true }); await db.doc("reads/" + sid).update(new FieldPath("trib", "inbox", id), FieldValue.delete()); continue; }
       if (c.gid === gid && !authorOf(id) && !pub.tried.includes(id) && pub.cur?.caseId !== id) { delete inbox[id]; await db.doc("reads/" + sid).update(new FieldPath("trib", "inbox", id), FieldValue.delete()); } }
     const step = async W => { const { monL, openAt, subEnd, pickEnd, verdEnd0, rxEnd, appEnd } = times(W); const hrL = (lxNow - monL) / 3600e3;
-      const pv = prevWeek(W); const canBase = k => k === sid || weekComplete(gid, k, pv); const cur = pub.cur;
+      const pv = prevWeek(W); const canBase = k => k === sid || weekComplete(gid, k, pv) || weekComplete(gid, k, W); const cur = pub.cur;
       const can = k => canBase(k) || (!!cur.accused && cur.accused === k); // o arguido entra sempre no seu processo, mesmo sem ter votado
       const allSend = async (pl, lockedPl, skip = []) => { for (const k of mem) if (!skip.includes(k)) await send(k, can(k) || !lockedPl ? pl : lockedPl); };
       const tw = ts[W] = ts[W] || {}; const key = gid + "_" + W;

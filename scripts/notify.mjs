@@ -163,7 +163,7 @@ if (st.locked !== wkV && (wkV !== wk || weekdayLx() !== "Sun")) {
     const mem = g.members || []; if (mem.length < 2) continue;
     const inside = mem.filter(k => complete(vr, gid, k, pw)); if (!inside.length) continue;
     for (const k of mem.filter(k => !inside.includes(k)))
-      await send(k, "votes", { title: "🔒 Esta semana ficaste de fora", body: `${inside.length} ${inside.length === 1 ? "amigo já está" : "amigos já estão"} a ver o ranking, o resumo e o Cantinho do ${g.name}. Tu não 😬 Vota esta semana para voltares na próxima segunda.`, tag: "locked-" + wk, url: `./?g=${gid}&t=dash` });
+      await send(k, "votes", { title: "🔒 Esta semana ficaste de fora", body: `${inside.length} ${inside.length === 1 ? "amigo já está" : "amigos já estão"} a ver o ranking, o resumo e o Cantinho do ${g.name}. Tu não 😬 Completa já a votação desta semana e voltas a ver tudo na hora 🔓`, tag: "locked-" + wk, url: `./?g=${gid}&t=dash` });
   }
   st.locked = wkV;
 }
