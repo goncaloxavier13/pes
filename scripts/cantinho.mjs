@@ -264,6 +264,23 @@ for (const [gid, g0] of Object.entries(groups)) {
     if (prevC.period !== period || prevC.answers !== posts || prevC.inside !== (chat.members || []).length)
       await db.doc("groups/" + gid).update({ cant: { week: wkV, period, answers: posts, inside: (chat.members || []).length } }); }
 }
+// ── 🐢 Quem estava de fora (não votou na semana passada) e já completou a votação desta semana: volta a ver tudo
+//    e o grupo recebe um aviso irónico a dar-lhe as boas-vindas. Uma vez por pessoa e por semana.
+if (!DRY) { const EA = newSt.early = newSt.early || {};
+  for (const [gid, g] of Object.entries(groups)) { const mem = g.members || []; if (mem.length < 2) continue; const pv = prevWeek(wkV);
+    if ((g.galas || []).some(d => weekOf(d) === pv || weekOf(d) === wkV)) continue;
+    const seen = EA[gid] = (EA[gid] && EA[gid].w === wkV) ? EA[gid] : { w: wkV, k: [] };
+    for (const k of mem) { if (seen.k.includes(k) || weekComplete(gid, k, pv) || !weekComplete(gid, k, wkV)) continue;
+      if (!Object.entries(rankings[k]?.weeks || {}).some(([w, v]) => w < pv && v?.[gid])) continue; // quem acabou de entrar no grupo não estava "de castigo" seen.k.push(k); const n = first(k);
+      const J = [[`🐢 O ${n} chegou atrasado… mas chegou!`, `Faltou à semana passada, mas já votou nesta e voltou a entrar. Sentimos a tua falta, ${n} 🫶`],
+        ["🚪 Olhem quem bateu à porta!", `O ${n} esteve uma semana de castigo, mas já votou e está de volta. Mais vale tarde do que nunca 🐌 Sentimos a tua falta!`],
+        ["🕰️ Atrasado, mas conta!", `O ${n} perdeu o comboio da semana passada, mas já apanhou o desta. Bem-vindo de volta, fizeste-nos falta 🥲`],
+        [`🧳 O filho pródigo regressou`, `O ${n} andou desaparecido uma semana, mas já votou e está outra vez cá dentro. Até nos vieram as lágrimas aos olhos 🥹`]];
+      const [title, body] = J[Math.floor(Math.random() * J.length)]; const url = `./?g=${gid}&t=epoca`;
+      for (const o of mem) if (o !== k) await send(o, { title, body, tag: "early-" + k, url });
+      await send(k, { title: "🔓 Estás de volta!", body: "Votaste já nesta semana e desbloqueaste tudo: o resumo da semana passada, o cantinho, o tribunal e o Preferias Flash.", tag: "early-" + k, url });
+      console.log(`${g.name}: alguém desbloqueou a meio da semana.`); } } }
+
 // ── ⚡ Preferias Flash: um dilema por dia, lançado às 21:30 (Lisboa) e aberto até ao lançamento seguinte.
 //    No lançamento saem os resultados do dilema anterior (na app, só para quem jogou). Notifica todos os membros.
 //    Às 20:30 lembra quem ainda não jogou o dilema que está a acabar.
