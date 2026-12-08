@@ -329,7 +329,7 @@ if (!DRY) { const EA = newSt.early = newSt.early || {};
 if (!DRY) { const TR = newSt.trib = newSt.trib || {};
   const loc = t => t + lxOff(t);
   const times = W => { const m = weekMonday(W); const monL = Date.UTC(m.getUTCFullYear(), m.getUTCMonth(), m.getUTCDate());
-    return { monL, openAt: monL - 3 * 3600e3, subEnd: monL + 864e5 + 17 * 3600e3, pickEnd: monL + 864e5 + 21 * 3600e3, verdEnd0: monL + 3 * 864e5 + 20 * 3600e3, rxEnd: monL + 4 * 864e5 + 20 * 3600e3, appEnd: monL + 6 * 864e5 + 21 * 3600e3 }; };
+    return { monL, openAt: monL - 3 * 3600e3, subEnd: monL + 864e5 + 17 * 3600e3, pickEnd: W === "2026-W50" ? monL + 2 * 864e5 + 12 * 3600e3 /* semana 50: base de dados bloqueada na terça, escolha até quarta às 12:00 */ : monL + 864e5 + 21 * 3600e3, verdEnd0: monL + 3 * 864e5 + 20 * 3600e3, rxEnd: monL + 4 * 864e5 + 20 * 3600e3, appEnd: monL + 6 * 864e5 + 21 * 3600e3 }; };
   const MER = "Meritíssimo Sr. Sid"; const no3 = (n, y) => `${String(n).padStart(3, "0")}/${y}`;
   const fmtL = tL => { const d = new Date(tL); return `${["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][d.getUTCDay()]} às ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
   for (const [gid, g] of Object.entries(groups)) { const mem = g.members || []; if (mem.length < 3) continue;
@@ -372,10 +372,10 @@ if (!DRY) { const TR = newSt.trib = newSt.trib || {};
       const avail = Object.entries(inbox).filter(([id, c]) => c.gid === gid && c.w <= W && !pub.tried.includes(id));
       const weekCases = Object.entries(inbox).filter(([, c]) => c.gid === gid && c.w === W);
       if (!tw.sidCall && lxNow >= subEnd && lxNow < pickEnd && cur.status === "sub") { tw.sidCall = 1; const nOld = avail.filter(([, c]) => c.w < W).length;
-        await send(sid, avail.length ? { title: `⚖️ ${avail.length} ${avail.length === 1 ? "caso aguarda" : "casos aguardam"} julgamento`, body: `${weekCases.length} desta semana${nOld ? ` e ${nOld} de semanas anteriores` : ""}. Escolha um até às 21:00 de hoje, Meritíssimo.`, tag: "trib-sid-" + W, url }
+        await send(sid, avail.length ? { title: `⚖️ ${avail.length} ${avail.length === 1 ? "caso aguarda" : "casos aguardam"} julgamento`, body: `${weekCases.length} desta semana${nOld ? ` e ${nOld} de semanas anteriores` : ""}. Escolha um até ${W === "2026-W50" ? "quarta às 12:00" : "às 21:00 de hoje"}, Meritíssimo.`, tag: "trib-sid-" + W, url }
           : { title: "⚖️ Semana sem casos", body: "Não há nenhum caso por julgar, Meritíssimo. Paz no reino.", tag: "trib-sid-" + W, url }); }
-      if (!tw.sidLast && avail.length && cur.status === "sub" && hrL >= 24 + 20 && lxNow < pickEnd) { tw.sidLast = 1;
-        await send(sid, { title: "⚖️ Falta 1 hora para escolher o caso", body: "A escolha fecha às 21:00, Meritíssimo. Sem caso escolhido, não há julgamento esta semana.", tag: "trib-sid-" + W, url }); }
+      if (!tw.sidLast && avail.length && cur.status === "sub" && lxNow >= pickEnd - 3600e3 && lxNow < pickEnd) { tw.sidLast = 1;
+        await send(sid, { title: "⚖️ Falta 1 hora para escolher o caso", body: "A escolha fecha daqui a uma hora, Meritíssimo. Sem caso escolhido, não há julgamento esta semana.", tag: "trib-sid-" + W, url }); }
       // 1b) o Meritíssimo leva um caso a julgamento: fica visível para todos; o arguido tem 24 h para a defesa
       const pk = sidRd.pick?.[gid]?.[W];
       if (cur.status === "sub" && pk && inbox[pk.caseId] && inbox[pk.caseId].gid === gid && !pub.tried.includes(pk.caseId) && loc(pk.at || 0) <= pickEnd + 60e3) {
