@@ -334,9 +334,9 @@ if (!DRY) { const TR = newSt.trib = newSt.trib || {};
           : { title: "⚖️ O Tribunal do Sr. Sid está aberto", body: "A malta já está a acusar… menos tu, que não votaste 🔒", tag: "trib-" + W, url }); }
       if (!tw.lastCall && hrL >= 24 + 15 && lxNow < subEnd) { tw.lastCall = 1;
         for (const k of mem.filter(k => canBase(k) && k !== sid)) await send(k, { title: "⚖️ Últimas horas para acusar", body: `Os casos para o ${MER} fecham hoje às 17:00.`, tag: "trib-" + W, url }); }
-      // 1) casos novos desta semana → caixa do Meritíssimo, todos de uma vez às 17:00 de terça, por ordem ao calhas,
-      //    com código ao calhas e sem hora: ninguém consegue ligar um caso a quem o submeteu (nem pela hora da notificação)
-      if (lxNow >= subEnd) { const fresh = [];
+      // 1) casos novos desta semana → caixa do Meritíssimo logo que são submetidos, com código ao calhas e sem hora
+      //    (sem notificação a cada caso, para a hora do aviso não dar pistas sobre quem acusou)
+      { const fresh = [];
         for (const k of mem) { if (k === sid) continue; const subs = reads[k]?.trib?.sub || {}; for (const [id, c] of Object.entries(subs)) {
           if (!c || c.gid !== gid || c.w !== W || Object.values(ts.map).includes(id) || inbox[id] || !canBase(k) || loc(c.at || 0) > subEnd + 60e3 || !mem.includes(c.accused) || !c.title) continue;
           fresh.push([id, { gid, w: W, title: String(c.title).slice(0, 120), desc: String(c.desc || "").slice(0, 8000), accused: c.accused, at: 0 }]); } }

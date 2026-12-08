@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1796743747">
+<meta name="pes-version" content="1796744024">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -3006,7 +3006,7 @@ function tribSheet(){ const g=curGroup(); if(!g) return; const gid=g.id; const m
         out+=`<div class="label" style="margin-top:16px">🔒 Caixa do ${MER} · ${all.length} ${all.length===1?"caso por julgar":"casos por julgar"}</div>`;
         out+=all.length?(now.length?`<div class="label" style="margin:10px 4px 6px">Desta semana (${now.length})</div>${rows(now)}`:"")+(old.length?`<div class="label" style="margin:14px 4px 6px">De semanas anteriores (${old.length})</div>${rows(old)}`:""):`<p class="info">Ainda não há nenhum caso por julgar.</p>`;
         if(sent) out+=`<p class="info">Caso levado a julgamento. Está a ser publicado…</p>`;
-        else if(m<TR_SUB) out+=`<p class="info">🤫 Os casos desta semana chegam todos de uma vez às 17:00 de terça, por ordem ao calhas e sem hora, para ninguém conseguir adivinhar quem acusou. Só o ${MER} vê esta caixa e nunca sabe quem acusou. O ${MER} não acusa no seu próprio tribunal: o povo acusa até terça às 17:00 e, entre as 17:00 e as 21:00 de terça, escolhe <b>um</b> caso a julgar, desta semana ou de semanas anteriores.</p>`;
+        else if(m<TR_SUB) out+=`<p class="info">🤫 Os casos aparecem aqui logo que são submetidos, sem hora e por ordem ao calhas, para ninguém conseguir adivinhar quem acusou. Só o ${MER} vê esta caixa e nunca sabe quem acusou. O ${MER} não acusa no seu próprio tribunal: o povo acusa até terça às 17:00 e, entre as 17:00 e as 21:00 de terça, escolhe <b>um</b> caso a julgar, desta semana ou de semanas anteriores.</p>`;
         else if(m>=TR_PICK) out+=`<p class="info">A escolha fechou às 21:00 de terça sem nenhum caso escolhido: esta semana não há julgamento. Os casos ficam guardados para a próxima.</p>`;
         else if(all.length) out+=`<p class="info"><b>Escolha até às 21:00</b> (faltam ${trLeft(TR_PICK)}). Escolha um caso e leve-o a julgamento: fica visível para todos (título, descrição e arguido). O arguido tem 24 horas para apresentar a defesa, e só depois pode proferir a sentença. Quem acusou continua anónimo.</p><button class="btn block" data-trtrial ${st.pick?"":"disabled"}>⚖️ Levar a julgamento</button>`; }
       else if(m>=TR_PICK) out+=`<div class="empty" style="margin-top:20px"><div class="ico">🪑</div><h3>Semana sem julgamento</h3><p>O ${MER} não escolheu nenhum caso até às 21:00 de terça. Os casos ficam guardados para a próxima semana.</p></div>`;
