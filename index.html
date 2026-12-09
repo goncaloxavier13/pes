@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1796805664">
+<meta name="pes-version" content="1796818193">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -2180,7 +2180,7 @@ function mountChat(cid,scr){
   const box0=scr.querySelector("#msgs");
   box0.addEventListener("click",e=>quizClick(cid,e));
   box0.addEventListener("click",e=>{ const b=e.target.closest("[data-cq]"); if(!b) return; e.stopPropagation(); b.dataset.cq==="ask"?cqAskSheet(cid):cqInboxSheet(cid); },true);
-  if(!form){ box0.addEventListener("click",e=>{ if(e.target.closest("[data-qz]")) return; const rc=e.target.closest(".rxc"); if(rc){ setReaction(cid,rc.dataset.mid,rc.dataset.rx); return; } const b=e.target.closest(".bub[data-mid]"); if(b) msgMenu(cid,b.dataset.mid,b); }); return; }
+  if(!form){ box0.addEventListener("click",e=>{ if(e.target.closest("[data-qz]")) return; const rc=e.target.closest(".rxc"); if(rc){ rxWhoSheet(cid,rc.dataset.mid,rc.dataset.rx); return; } const b=e.target.closest(".bub[data-mid]"); if(b) msgMenu(cid,b.dataset.mid,b); }); return; }
   const draft=lsGet("draft:"+cid,""); ta.value=draft; btn.disabled=!draft.trim();
   const fit=()=>{ ta.style.height="auto"; ta.style.height=Math.min(120,ta.scrollHeight)+"px"; };
   ta.addEventListener("input",()=>{ btn.disabled=!ta.value.trim(); fit(); lsSet("draft:"+cid,ta.value); });
@@ -2188,7 +2188,7 @@ function mountChat(cid,scr){
   replyTo=null;
   scr.querySelector("#replyX").onclick=()=>setReply(cid,null);
   const box=scr.querySelector("#msgs");
-  box.addEventListener("click",e=>{ const rc=e.target.closest(".rxc"); if(rc){ setReaction(cid,rc.dataset.mid,rc.dataset.rx); return; }
+  box.addEventListener("click",e=>{ const rc=e.target.closest(".rxc"); if(rc){ rxWhoSheet(cid,rc.dataset.mid,rc.dataset.rx); return; }
     const q=e.target.closest(".rq"); if(q){ const t=box.querySelector(`.bub[data-mid="${CSS.escape(q.dataset.jump)}"]`); if(t){ t.scrollIntoView({behavior:"smooth",block:"center"}); t.classList.add("flash"); setTimeout(()=>t.classList.remove("flash"),1200); } else toast("Mensagem antiga"); return; }
     const b=e.target.closest(".bub[data-mid]"); if(b) msgMenu(cid,b.dataset.mid,b); });
   box.addEventListener("keydown",e=>{ const b=e.target.closest(".bub[data-mid]"); if(b&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); msgMenu(cid,b.dataset.mid,b); } });
@@ -2331,6 +2331,15 @@ const RX=["😂","❤️","👍","😮","😢","🔥"];
 const rxOf=(cid,m)=>S.chats[cid]?.rx?.[m.id]||{};
 function rxHtml(m,me){ const r=rxOf(chatId,m); const cnt={}; Object.values(r).forEach(e=>{ cnt[e]=(cnt[e]||0)+1; }); const ks=Object.keys(cnt); if(!ks.length) return "";
   return `<div class="rx">${ks.map(e=>`<button class="rxc ${r[me]===e?"mine":""}" data-rx="${e}" data-mid="${esc(m.id)}" aria-label="${e} ${cnt[e]}${r[me]===e?", a tua reação":""}">${e}${cnt[e]>1?`<small>${cnt[e]}</small>`:""}</button>`).join("")}</div>`; }
+/* Tocar numa reação mostra quem reagiu (e permite juntar/tirar a tua) */
+function rxWhoSheet(cid,mid,emoji){ const me=ME();
+  const data=()=>{ const r=S.chats[cid]?.rx?.[mid]||{}; const by={}; Object.entries(r).forEach(([k,e])=>{ (by[e]=by[e]||[]).push(k); }); const order=Object.keys(by).sort((a,b)=>(b===emoji)-(a===emoji)||by[b].length-by[a].length); return {r,by,order}; };
+  const L=openSheet({title:"Reações",left:"Fechar",short:true,live:true,onMount:L=>L.body.addEventListener("click",async e=>{ const b=e.target.closest("[data-rxset]"); if(!b) return; await setReaction(cid,mid,b.dataset.rxset); const {r}=data(); if(!Object.keys(r).length) popLayer(L); else L.render(); }),
+    body:()=>{ const {r,by,order}=data(); const mine=r[me];
+      const rows=order.map(e=>`<div class="sechead" style="margin:14px 4px 6px;font-size:13px;color:var(--muted);font-weight:600"><span style="font-size:18px">${e}</span> · ${by[e].length} ${by[e].length===1?"pessoa":"pessoas"}</div><div class="card list">${by[e].sort((a,b)=>(b===me)-(a===me)||(nm(a)||"").localeCompare(nm(b)||"","pt")).map(k=>`<div class="row">${avatar(k,36)}<div class="grow"><div class="rowtitle">${esc(k===me?"Tu":(nm(k)||"?"))}</div></div><span style="font-size:22px">${e}</span></div>`).join("")}</div>`).join("");
+      const btn=mine===emoji?`<button class="btn sec" data-rxset="${emoji}" style="width:100%;margin-top:16px">Tirar a minha reação ${emoji}</button>`:`<button class="btn" data-rxset="${emoji}" style="width:100%;margin-top:16px">${mine?`Trocar a minha reação para ${emoji}`:`Reagir também com ${emoji}`}</button>`;
+      return (rows||`<div class="empty"><p>Ainda ninguém reagiu.</p></div>`)+btn; }});
+}
 /* Reactions live on the conversation document (rx.{messageId}.{personKey} = emoji), which every participant may update */
 async function setReaction(cid,mid,emoji){ const me=ME(); const c=S.chats[cid]; if(!c||!me) return;
   const cur=c.rx?.[mid]?.[me]; const next=cur===emoji?null:emoji;
