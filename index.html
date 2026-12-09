@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1796818193">
+<meta name="pes-version" content="1796830008">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -2327,7 +2327,7 @@ function cantSumHtml(cid,all){ const c=S.chats[cid]||{}; const me=ME(); const ho
         +grp("❓","Perguntas",pairs.length,pairs.map(qCard).join(""))
         +grp("🎯","Adivinha",reveals.length,reveals.map(zCard).join("")); })()}`; }
 /* Reactions (one per person) and replies */
-const RX=["😂","❤️","👍","😮","😢","🔥"];
+const RX=["😂","❤️","👍","👎","😮","😢","🔥"];
 const rxOf=(cid,m)=>S.chats[cid]?.rx?.[m.id]||{};
 function rxHtml(m,me){ const r=rxOf(chatId,m); const cnt={}; Object.values(r).forEach(e=>{ cnt[e]=(cnt[e]||0)+1; }); const ks=Object.keys(cnt); if(!ks.length) return "";
   return `<div class="rx">${ks.map(e=>`<button class="rxc ${r[me]===e?"mine":""}" data-rx="${e}" data-mid="${esc(m.id)}" aria-label="${e} ${cnt[e]}${r[me]===e?", a tua reação":""}">${e}${cnt[e]>1?`<small>${cnt[e]}</small>`:""}</button>`).join("")}</div>`; }
