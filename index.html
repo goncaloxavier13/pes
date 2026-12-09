@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1796762611">
+<meta name="pes-version" content="1796805664">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -2277,6 +2277,17 @@ function cantRank(per,nQ){ const min=Math.ceil(nQ/2);
   const last=rank[rank.length-1]; const worst=rank.length>1&&!same(last,rank[0])?rank.filter(x=>same(x,last)):[];
   return {rank,best,worst,min}; }
 function cantSumFetch(cid,src){ return S.db.collection(`chats/${cid}/msgs`).orderBy("at","asc").get(src?{source:src}:undefined).then(sn=>sn.docs.map(d=>({id:d.id,...d.data()}))); }
+function cantPastSheet(gid){ const list=pastCantinhos(gid); list.slice(0,3).forEach(c=>{ try{ cantSumPrefetch(c.id)?.catch(()=>{}); }catch{} });
+  const by={}; list.forEach(c=>{ (by[c.host]=by[c.host]||[]).push(c); });
+  const endOf=c=>c.endsAt||c.createdAt||0; const label=k=>{ const c=by[k]?.[0]; const m=c&&String(c.name||"").match(/^Cantinho d[oa]s? (.+)$/); return m?m[1]:(nm(k)||"?").split(" ")[0]; };
+  const withC=Object.keys(by).sort((a,b)=>endOf(by[b][0])-endOf(by[a][0]));
+  const without=(S.groups[gid]?.members||[]).filter(k=>!by[k]).sort((a,b)=>label(a).localeCompare(label(b),"pt"));
+  const dt=c=>c.endsAt?esc(shortDate(lisbonYMD(new Date(c.endsAt-3600e3)))):"";
+  const arrow=ic("right",'style="width:18px;height:18px;color:var(--muted);flex:none"');
+  const grp=k=>{ const cs=by[k].slice().sort((a,b)=>endOf(b)-endOf(a)); return `<div class="csgrp"><button class="csg-h" aria-expanded="false">${avatar(k,40)}<div class="grow" style="flex:1;min-width:0"><div class="rowtitle">${esc(label(k))}</div><div class="rowsub">${cs.length} ${cs.length===1?"cantinho":"cantinhos"}${cs[0].endsAt?` · último a ${dt(cs[0])}`:""}</div></div>${ic("right")}</button><div class="csg-body"><div class="list">${cs.map((c,i)=>`<button class="row" data-act="cantSummary" data-arg="${c.id}"><span style="font-size:20px;flex:none;width:40px;text-align:center">📋</span><div class="grow"><div class="rowtitle">${c.endsAt?`Terminou a ${dt(c)}`:esc(c.name||"Cantinho")}</div><div class="rowsub">${cs.length>1?`${cs.length-i}.º cantinho · `:""}ver resumo</div></div>${arrow}</button>`).join("")}</div></div></div>`; };
+  const L=openSheet({title:"📋 Cantinhos anteriores",left:"Fechar",onMount:L=>L.body.addEventListener("click",e=>{ const h=e.target.closest(".csg-h"); if(!h) return; const o=h.parentElement.classList.toggle("open"); h.setAttribute("aria-expanded",o); }),
+    body:()=>!list.length?`<div class="empty"><p>Ainda não há cantinhos anteriores.</p></div>`:withC.map(grp).join("")+(without.length?`<div class="sechead" style="margin:18px 4px 8px;font-size:13px;color:var(--muted);font-weight:600">Sem cantinhos para ver</div><div class="card list" style="opacity:.55">${without.map(k=>`<div class="row">${avatar(k,40)}<div class="grow"><div class="rowtitle">${esc(label(k))}</div><div class="rowsub">Ainda sem cantinho disponível</div></div></div>`).join("")}</div>`:"")});
+}
 function cantSumPrefetch(cid){ if(CSUM[cid]||CSUM_P[cid]) return CSUM_P[cid]; return CSUM_P[cid]=cantSumFetch(cid).then(a=>{ CSUM[cid]=a; return a; }).finally(()=>{ delete CSUM_P[cid]; }); }
 async function cantSummarySheet(cid){ const c=S.chats[cid]; if(!c) return;
   let all=CSUM[cid]||null, failed=false;
@@ -3321,7 +3332,7 @@ const A = {
   tease:()=>teaseSheet(),
   cantTab:arg=>{ const [cid,t]=arg.split("|"); if(S.cantTabs[cid]===t) return; S.cantTabs[cid]=t; document.querySelector(`.screen[data-chat="${CSS.escape(cid)}"]`)?.removeAttribute("data-chat"); render(); },
   cantSummary:cid=>cantSummarySheet(cid),
-  cantPast:gid=>{ const list=pastCantinhos(gid); list.slice(0,3).forEach(c=>{ try{ cantSumPrefetch(c.id)?.catch(()=>{}); }catch{} }); openSheet({title:"📋 Cantinhos anteriores",left:"Fechar",body:()=>`<div class="card list">${list.map(c=>`<button class="row" data-act="cantSummary" data-arg="${c.id}">${avatar(c.host,40)}<div class="grow"><div class="rowtitle">${esc(c.name||"Cantinho")}</div><div class="rowsub">${c.endsAt?`Terminou a ${esc(shortDate(lisbonYMD(new Date(c.endsAt-3600e3))))} · `:""}ver resumo 📋</div></div>${ic("right",'style="width:18px;height:18px;color:var(--muted);flex:none"')}</button>`).join("")||`<div class="empty"><p>Ainda não há cantinhos anteriores.</p></div>`}</div>`}); }, pfPlay:()=>pfSheet(), pfRes:arg=>pfResSheet(curGroup().id,arg), soonTap:()=>toast("Em construção 🚧 Em breve na Pês"), portal:()=>{ if(!lsGet(PORTAL_INTRO,false)) portalStories(); else portalSheet(); }, pfArch:arg=>pfArchSheet(curGroup().id,arg), pfArch:arg=>pfArchSheet(curGroup().id,arg), trib:()=>tribSheet(), tribSum:()=>{ const g=curGroup(); if(g) tribSummary(g.id); }, teaseVote:()=>{ while(layers.length) popLayer(); A.rank(); },
+  cantPast:gid=>cantPastSheet(gid), pfPlay:()=>pfSheet(), pfRes:arg=>pfResSheet(curGroup().id,arg), soonTap:()=>toast("Em construção 🚧 Em breve na Pês"), portal:()=>{ if(!lsGet(PORTAL_INTRO,false)) portalStories(); else portalSheet(); }, pfArch:arg=>pfArchSheet(curGroup().id,arg), pfArch:arg=>pfArchSheet(curGroup().id,arg), trib:()=>tribSheet(), tribSum:()=>{ const g=curGroup(); if(g) tribSummary(g.id); }, teaseVote:()=>{ while(layers.length) popLayer(); A.rank(); },
   weekSummary:()=>{ const g=curGroup(); if(g) weeklySummarySheet(g.id); },
   gapEdit:()=>{ S.gapEdit=!S.gapEdit; render(); },
   deleteChat:async cid=>{ const c=S.chats[cid]; if(!c) return;
