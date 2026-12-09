@@ -27,12 +27,13 @@ function weekQuestions(gid,w){ if(!w||w<Q_START) return [];
 const [people, groups, rankings, votes, awards, reads] = await Promise.all(["people", "groups", "rankings", "votes", "awards", "reads"].map(all));
 const wk = process.env.WEEK || weekOf(ymd(new Date(Date.now() + 3 * 3600e3))); // a semana de votação fecha ao domingo às 21h
 const cants = (await db.collection("chats").where("type", "==", "cantinho").get()).docs.map(d => d.data()).filter(c => !c.closed && (c.endsAt || 0) > Date.now());
+const cst = (await db.doc("system/cantinho").get()).data() || {};
 const out = {};
 for (const [gid, g] of Object.entries(groups)) {
   const aw = Object.entries(awards).filter(([, a]) => a.groupId === gid).map(([id]) => id); const qs = [...weekQuestions(gid, wk).map(q => q.id), ...(wk >= "2026-W48" ? ["reg:irrit", "reg:expert", "reg:coro", "reg:mom"] : [])];
   out[g.name] = (g.members || []).map(k => { const v = votes[k]?.weeks?.[wk] || {}; const r = !!rankings[k]?.weeks?.[wk]?.[gid];
     const pa = aw.filter(id => v[id]).length, pq = qs.filter(id => v[id]).length;
-    return { nome: people[k]?.name || k, ranking: r, premios: `${pa}/${aw.length}`, perguntas: `${pq}/${qs.length}`, completo: r && pa === aw.length && pq === qs.length, cantinho: cants.some(c => c.groupId === gid && (c.members || []).includes(k)) ? "tem acesso" : "sem acesso", irritou: !v["reg:irrit"] ? "vazio" : v["reg:irrit"] === "∅" ? "sem nada" : v["reg:irrit"] === k ? "próprio" : (g.members || []).includes(v["reg:irrit"]) ? "membro" : "outro", notificacoes: Object.keys(reads[k]?.push?.subs || {}).length }; });
+    return { nome: people[k]?.name || k, ranking: r, premios: `${pa}/${aw.length}`, perguntas: `${pq}/${qs.length}`, completo: r && pa === aw.length && pq === qs.length, ja_foi_anfitriao_nesta_ronda: ((cst[gid]?.round || cst[gid]?.cycle || [])).includes(k), cantinho: cants.some(c => c.groupId === gid && (c.members || []).includes(k)) ? "tem acesso" : "sem acesso", irritou: !v["reg:irrit"] ? "vazio" : v["reg:irrit"] === "∅" ? "sem nada" : v["reg:irrit"] === k ? "próprio" : (g.members || []).includes(v["reg:irrit"]) ? "membro" : "outro", notificacoes: Object.keys(reads[k]?.push?.subs || {}).length }; });
 }
 // cifrado com a chave pública recebida: só quem tem a chave privada consegue ler
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12); const c = crypto.createCipheriv("aes-256-gcm", key, iv);
