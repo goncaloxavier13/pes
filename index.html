@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1796929412">
+<meta name="pes-version" content="1796929541">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1285,6 +1285,23 @@ function cqStories(){ const g=curGroup(); lsSet(CQ_NEWS,true);
     {emo:"🙏",title:"Obrigado, Zé!",html:()=>p("Esta ideia foi sugerida pelo <b>Zé</b> no 💡 Portal da Criatividade.")+p("<b>Uma app feita por todos, para todos.</b> ❤️")+p("Tens uma ideia? Vai ao Portal, nas Rubricas.")+`<button class="btn block" data-sx style="margin-top:14px">Bora perguntar 🔥</button>`},
   ];
   storyPlayer(S_,`${g?esc(g.name)+" · ":""}<span>Novidades</span>`,"Novidades",[["#FF9F0A","#4D2400"],["#FF375F","#4D0717"],["#5B2BE0","#1A0B4D"],["#0A84FF","#06224D"],["#30B07A","#073B2A"],["#E0A100","#5A2C00"]],()=>{}); }
+const IV_NEWS="news:iv1";
+function ivStories(){ const g=curGroup(); lsSet(IV_NEWS,true); let go=false;
+  const p=t=>`<p class="s-txt" style="font-size:16px;color:#fff;opacity:.92">${t}</p>`;
+  const li=items=>`<div class="card list ws-future">${items.map(([e,t,d])=>`<div class="row" style="align-items:flex-start"><span style="font-size:24px;flex:none">${e}</span><div class="grow"><div class="rowtitle" style="white-space:normal">${t}</div>${d?`<div class="rowsub" style="white-space:normal">${d}</div>`:""}</div></div>`).join("")}</div>`;
+  const S_=[
+    {emo:"🗳️",title:"Novidade no Portal",sub:"O povo decide",html:()=>p("A partir de hoje, as ideias de rubrica vão <b>a votos</b>.")+p("Quem decide o que entra nos Pês és <b>tu</b>. Toca para saber como 👉")},
+    {emo:"⛪",title:"Os Pês são um canto sagrado",html:()=>p("Aqui não entra qualquer coisa.")+p("<b>Só as melhores das melhores ideias</b> vão ser implementadas.")+p("Por isso, antes de sugerir ou votar, pensa bem…")},
+    {emo:"🔍",title:"Uma boa ideia tem de ser…",html:()=>li([["🛠️","Fazível","dá para construir na app sem a transformar noutra coisa"],["⏳","Duradoura","não é moda de uma semana: daqui a meses ainda faz sentido"],["🙋","Com adesão","o grupo vai mesmo participar, e não só dois ou três"],["🧩","Complementar","acrescenta algo novo, sem repetir nem atropelar o que já existe"]])},
+    {emo:"💡",title:"1. Sugere",html:()=>p("No <b>💡 Portal da Criatividade</b>, nas Rubricas, dá um nome à rubrica e explica como funciona.")+p("As ideias passam primeiro pelo crivo do criador da app, que escolhe quais vão a votos.")},
+    {emo:"👍",title:"2. Vota",sub:"até domingo às 21:00",html:()=>li([["👍","Sim","gosto e quero"],["👍","Sim, mas…","gosto, mas mudava uma coisa (escreves o quê)"],["👎","Não","não acrescenta ao Pês"]])+p("O voto é <b>secreto</b> e só vota quem está em dia com a votação semanal.")},
+    {emo:"⚖️",title:"3. O povo decide",html:()=>p("Uma ideia passa com <b>maioria de 👍</b> e <b>pelo menos 7 👍</b> (o «mas…» conta como 👍).")+p("O resultado chega a todos e aparece no resumo da semana 📢")},
+    {emo:"🤫",title:"E o autor?",html:()=>p("As ideias vão a votos <b>sem o nome</b> de quem as sugeriu.")+p("Se a tua for aprovada, és tu que decides: <b>assinas</b> e ficas com os louros, ou ficas <b>anónimo para sempre</b>.")},
+    {emo:"🔥",title:"O Pês és tu",html:()=>p("<b>Uma app feita por todos, para todos.</b> ❤️")+p("Mas só com o melhor do melhor.")+`<button class="btn block" data-ivgo style="margin-top:14px">💡 Abrir o Portal</button>`},
+  ];
+  const L=storyPlayer(S_,`${g?esc(g.name)+" · ":""}<span>Novidades</span>`,"Novidades",[["#5B2BE0","#1A0B4D"],["#3A3A55","#0B0B16"],["#0A84FF","#06224D"],["#FF9F0A","#4D2400"],["#30B07A","#073B2A"],["#FF375F","#4D0717"],["#AF52DE","#2E0C47"],["#E0A100","#5A2C00"]],()=>{ if(go) portalSheet(); });
+  L.el.addEventListener("click",e=>{ if(e.target.closest("[data-ivgo]")){ go=true; popLayer(L); } }); }
+function maybeIvNews(){ if(!ME()||layers.length||lsGet(IV_NEWS,false)) return false; ivStories(); return true; }
 function maybeCqNews(){ if(!ME()||layers.length||lsGet(CQ_NEWS,false)) return false; cqStories(); return true; }
 function maybeNews(){ if(!ME()||layers.length||lsGet(NEWS_ID,false)) return false; newsStories(); return true; }
 /* One-time announcement: notifications are now available (shown once per device, unless already enabled) */
@@ -1709,7 +1726,7 @@ function applyTheme(){
 function render(){ if(S.swiping){ S.renderPending=true; return; } if(S.isOwner&&S.cfgRef&&!S.preview){ const mk=myRealMember(); if(mk&&S.ownerKey!==mk){ S.ownerKey=mk; S.cfgRef.update({ownerKey:mk}).catch(()=>{}); } } chartSpecs=new Map(); chartSeq=0; renderInner(); }
 function renderInner(){
   applyLink();
-  if(!S.wsChecked && ME() && curGroup() && (!S.fb || (S.peopleOk && S.loaded.has("ready")))){ S.wsChecked=true; setTimeout(()=>{ try{ if(!maybeBirthday() && !maybeNotifAnnouncement() && !maybeNews() && !maybeTribNews() && !maybeCqNews()) maybeWeeklySummary(); }catch(e){ console.warn(e); } },900); }
+  if(!S.wsChecked && ME() && curGroup() && (!S.fb || (S.peopleOk && S.loaded.has("ready")))){ S.wsChecked=true; setTimeout(()=>{ try{ if(!maybeBirthday() && !maybeNotifAnnouncement() && !maybeNews() && !maybeTribNews() && !maybeCqNews() && !maybeIvNews()) maybeWeeklySummary(); }catch(e){ console.warn(e); } },900); }
   const r=topRoute(); const key = r ? r.name+":"+(r.arg||"") : "tab:"+S.tab;
   const old=app.querySelector(".screen .scroll[data-key]"); if(old) scrollMem[old.dataset.key]=old.scrollTop;
   if (r?.name==="chat" && ME() && app.querySelector(`.screen[data-chat="${r.arg}"]`)) { updateChat(r.arg); markRead(r.arg); return; }
@@ -1952,7 +1969,7 @@ function portalSheet(){ const me=ME(); const st={name:"",desc:"",sel:{},but:{}};
     :x.st==="arch"?`<div class="rowsub">📁 arquivada · <button class="linkbtn" data-ivbox="" data-k="${esc(k)}">desfazer</button></div>`
     :`<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" data-ivbox="vote" data-k="${esc(k)}" style="flex:1;padding:8px">🗳️ Levar a votos</button><button class="btn alt" data-ivbox="arch" data-k="${esc(k)}" style="flex:1;padding:8px">Arquivar</button></div>`;
   const L=openSheet({title:"💡 Portal",left:"Fechar",live:true,body:()=>{ const open=items().filter(x=>x.st==="vote").sort((a,b)=>a.closeAt-b.closeAt);
-    return `${signCards()}<div class="ws-head"><div class="ws-emo">💡</div><h2>Portal da Criatividade</h2><p>Sugere uma rubrica. O criador escolhe quais vão a votos e o povo decide: passa com maioria de 👍 e pelo menos 7 👍.</p></div>
+    return `${signCards()}<div class="ws-head"><div class="ws-emo">💡</div><h2>Portal da Criatividade</h2><p>Os Pês são um canto sagrado: só entram as melhores das melhores ideias. Uma boa ideia é <b>fazível</b>, <b>duradoura</b>, <b>com adesão</b> e <b>complementa</b> o que já existe.</p><p>O criador escolhe quais vão a votos e o povo decide: passa com maioria de 👍 e pelo menos 7 👍.</p><button class="linkbtn" data-ivnews style="margin-top:4px">Como funciona a votação?</button></div>
     ${open.length?`<div class="label">🗳️ Em votação</div>${open.map(voteCard).join("")}`:""}
     <div class="label" style="margin-top:${open.length?20:0}px">Sugerir uma rubrica</div>
     <div class="card pad"><label class="flabel" for="pnm">Nome da rubrica</label><input id="pnm" class="input" maxlength="80" placeholder="Ex.: Café com Zé" value="${esc(st.name)}">
@@ -1967,7 +1984,7 @@ function portalSheet(){ const me=ME(); const st={name:"",desc:"",sel:{},but:{}};
         const c=e.target.dataset.ivc; if(c===undefined) return; const had=st.but[c]!==undefined; st.but[c]=e.target.value;
         const mv=my().ideaVotes?.[c]; const needBtn=!L.body.querySelector(`[data-ivsend="${c}"]`); if(!had||needBtn){ const pos=e.target.selectionStart; L.render(); const t=L.body.querySelector(`[data-ivc="${c}"]`); if(t){ t.focus(); try{ t.setSelectionRange(pos,pos); }catch{} } } });
       L.body.addEventListener("click",async e=>{ const h=e.target.closest(".csg-h"); if(h){ const o=h.parentElement.classList.toggle("open"); h.setAttribute("aria-expanded",o); return; }
-        if(e.target.closest("[data-pintro]")){ popLayer(L); portalStories(); return; }
+        if(e.target.closest("[data-pintro]")){ popLayer(L); portalStories(); return; } if(e.target.closest("[data-ivnews]")){ popLayer(L); ivStories(); return; }
         const sb=e.target.closest("[data-ivsel]"); if(sb){ st.sel[sb.dataset.ivsel]=sb.dataset.v; L.render(); return; }
         const vs=e.target.closest("[data-ivsend]"); if(vs){ const id=vs.dataset.ivsend; const mv=my().ideaVotes?.[id]; const v=st.sel[id]||mv?.v; const c=String(st.but[id]??mv?.c??"").trim();
           if(v==="but"&&c.length<3){ toast("Escreve o teu «mas…» 🙂"); return; }
