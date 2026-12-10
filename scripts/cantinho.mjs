@@ -464,5 +464,45 @@ if (!DRY) { const TR = newSt.trib = newSt.trib || {};
     if (changed) await db.doc("groups/" + gid).update({ trib: pub });
   }
 }
+
+// ── 💡 Ideias a votos: o criador leva ideias do Portal a votos; vota quem está em dia; fecha domingo às 21:00 ──
+// votos secretos: ficam só aqui (estado do servidor) até fechar; o autor nunca aparece, a menos que assine depois de aprovada
+if (!DRY) { const ownerKey = (await db.doc("config/app").get()).data()?.ownerKey; const IV = newSt.iv = newSt.iv || {};
+  const oRd = reads[ownerKey] || {}; const box = oRd.ideasInbox || {}; const now = Date.now();
+  const elig = (gid, k) => weekComplete(gid, k, prevWeek(wkV)) || weekComplete(gid, k, wkV);
+  const bySrc = Object.fromEntries(Object.entries(IV).map(([pid, x]) => [x.src, pid]));
+  const res = async (src, obj) => { const i = src.indexOf("_"); const k = src.slice(0, i), id = src.slice(i + 1); await db.doc("reads/" + k).set({ ideaRes: { [id]: obj } }, { merge: true }); };
+  const pubs = {}; const getPub = gid => pubs[gid] = pubs[gid] || { items: { ...(groups[gid]?.ideas?.items || {}) }, ch: false };
+  // 1) levar a votos / arquivar (decisão do criador, na sua caixa)
+  if (ownerKey) for (const [src, x] of Object.entries(box)) { if (!x || !x.st) continue; const gid = x.gid && groups[x.gid] ? x.gid : Object.keys(groups).find(g => (groups[g].members || []).includes(src.split("_")[0])); if (!gid) continue;
+    if (x.st === "vote" && !bySrc[src]) { const pid = "v" + Math.random().toString(36).slice(2, 10); const w = weekOf(ymd(new Date(now + 24 * 3600e3 + 3 * 3600e3))); const closeAt = weekEndMs(w);
+      IV[pid] = { src, gid, votes: {} }; bySrc[src] = pid; const P = getPub(gid); P.items[pid] = { name: x.name, desc: x.desc || "", at: now, closeAt, w, st: "vote", n: 0 }; P.ch = true;
+      await db.doc("reads/" + ownerKey).set({ ideasInbox: { [src]: { pid } } }, { merge: true }); await res(src, { st: "vote", pid });
+      for (const k of groups[gid].members || []) await send(k, { title: `🗳️ Nova ideia a votos: ${x.name}`, body: elig(gid, k) ? "Vota até domingo às 21:00: 👍, 👎 ou 👍 (mas…). O voto é secreto." : "Só vota quem está em dia com a votação semanal. Completa a desta semana e entras 🔓", tag: "idea-" + pid, url: `./?g=${gid}&t=rubricas&portal=1` });
+      console.log("Ideia levada a votos."); }
+    if (x.st === "arch" && !x.archDone) { await res(src, { st: "arch" }); await db.doc("reads/" + ownerKey).set({ ideasInbox: { [src]: { archDone: true } } }, { merge: true }); } }
+  for (const [pid, iv] of Object.entries(IV)) { const gid = iv.gid; const P = getPub(gid); const it = P.items[pid]; if (!it) continue; const mem = groups[gid]?.members || [];
+    // 2) votos (aceites só de quem está em dia no momento em que vota; pode mudar até fechar)
+    if (it.st === "vote") { for (const k of mem) { const v = reads[k]?.ideaVotes?.[pid]; if (!v || !["up", "but", "down"].includes(v.v)) continue;
+        if (!iv.votes[k] && !elig(gid, k)) continue; const nv = { v: v.v, c: v.v === "but" ? String(v.c || "").slice(0, 500) : "" }; if (JSON.stringify(iv.votes[k]) !== JSON.stringify(nv)) iv.votes[k] = nv; }
+      const n = Object.keys(iv.votes).length; if (it.n !== n) { it.n = n; P.ch = true; }
+      // 3) fecho: passa com maioria de 👍 (👍 mas… conta) e pelo menos 7 👍
+      if (now >= it.closeAt) { const vs = Object.values(iv.votes); const up = vs.filter(v => v.v === "up").length, but = vs.filter(v => v.v === "but").length, down = vs.filter(v => v.v === "down").length; const yes = up + but;
+        Object.assign(it, { st: yes >= 7 && yes > down ? "ok" : "no", up, but, down, n: vs.length, closedAt: now }); P.ch = true;
+        const notes = vs.filter(v => v.v === "but" && v.c).map(v => v.c); if (ownerKey) await db.doc("reads/" + ownerKey).set({ ideaNotes: { [pid]: notes } }, { merge: true });
+        await res(iv.src, { st: it.st, pid });
+        const tally = `${yes} 👍 · ${down} 👎`;
+        for (const k of mem) await send(k, { title: it.st === "ok" ? `📢 O povo aprovou «${it.name}» ✅` : `📢 O povo chumbou «${it.name}»`, body: `${tally}${but ? ` (${but} com «mas…»)` : ""}. ${it.st === "ok" ? "Fica na lista das aprovadas." : "Fica no arquivo do Portal."}`, tag: "idea-" + pid, url: `./?g=${gid}&t=rubricas&portal=1` });
+        const author = iv.src.split("_")[0];
+        if (it.st === "ok") await send(author, { title: "🎉 A tua ideia foi aprovada pelo povo!", body: `«${it.name}» passou. Queres assinar a ideia ou ficar anónimo? Escolhe no Portal 💡`, tag: "idea-sign-" + pid, url: `./?g=${gid}&t=rubricas&portal=1` }); } }
+    // 4) assinatura do autor (só depois de aprovada)
+    const author = iv.src.split("_")[0];
+    if ((it.st === "ok" || it.st === "done") && !it.by && reads[author]?.ideaSign?.[pid] === true) { it.by = author; P.ch = true;
+      for (const k of mem) if (k !== author) await send(k, { title: `💡 A ideia «${it.name}» era do ${first(author)}!`, body: "Saiu do anonimato. Dá-lhe os parabéns 👏", tag: "idea-by-" + pid, url: `./?g=${gid}&t=rubricas&portal=1` }); }
+    // 5) já está na app (só o criador marca)
+    if (it.st === "ok" && oRd.ideaDone?.[pid]) { it.st = "done"; it.doneAt = now; P.ch = true; await res(iv.src, { st: "done", pid });
+      for (const k of mem) await send(k, { title: `✅ «${it.name}» já está na app!`, body: it.by ? `Ideia do ${first(it.by)}, aprovada pelo povo. Obrigado, ${first(it.by)} 🙌` : "Ideia aprovada pelo povo. Uma app feita por todos, para todos 🙌", tag: "idea-" + pid, url: `./?g=${gid}&t=rubricas&portal=1` }); } }
+  for (const [gid, P] of Object.entries(pubs)) if (P.ch) await db.doc("groups/" + gid).set({ ideas: { items: P.items } }, { merge: true });
+}
 if (!DRY) await stRef.set(newSt);
 console.log(`Feito: ${sent} notificações.`);

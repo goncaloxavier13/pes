@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1796830008">
+<meta name="pes-version" content="1796929412">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -128,7 +128,7 @@ p{margin:0}
 .empty p{font-size:14px;color:var(--muted);max-width:30ch}
 
 /* Buttons */
-.btn{height:48px;border-radius:14px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:16px;background:var(--accent);color:var(--on-accent);white-space:nowrap}
+.btn.alt{background:var(--card2);color:var(--text);box-shadow:none}.btn{height:48px;border-radius:14px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:16px;background:var(--accent);color:var(--on-accent);white-space:nowrap}
 .btn.secondary{background:var(--card);color:var(--accent)}
 .btn.ghost{background:var(--accent-soft);color:var(--accent)}
 .btn.danger{background:var(--red-soft);color:var(--red)}
@@ -1162,6 +1162,9 @@ function weeklySummarySheet(gid,w=lastClosedWeek(),forceLocked=false){
   S_.push({emo:"⚖️",title:"O tribunal da semana",sub:"Tribunal do Meritíssimo Sr. Sid",
     html:()=>tribWeekHtml(gid,w),
     joke:["O tribunal funcionou sem ti ⚖️","Houve julgamento, sentença e talvez pena. Os pormenores são para quem votou."]});
+  const idw=ideaItems(gid).filter(x=>x.w===w&&x.st!=="vote"); if(idw.length) S_.push({emo:"📢",title:"O povo decidiu…",sub:`${idw.length} ${idw.length===1?"ideia":"ideias"} a votos no Portal`,
+    html:()=>`<div class="card list">${idw.map(x=>`<div class="row" style="align-items:flex-start"><span style="font-size:20px">${x.st==="no"?"❌":"✅"}</span><div class="grow"><div class="rowtitle" style="white-space:normal">${esc(x.name)}</div><div class="rowsub" style="white-space:normal">${x.st==="no"?"Chumbada":"Aprovada"} · ${(x.up||0)+(x.but||0)} 👍 · ${x.down||0} 👎${x.by?` · 💡 ideia do ${esc(first(nm(x.by)))}`:""}</div></div></div>`).join("")}</div><p class="s-txt" style="margin-top:12px">Uma app feita por todos, para todos 🙌</p>`,
+    joke:["O povo votou sem ti 📢","Houve ideias a votos no Portal. Quem ganhou fica para quem votou."]});
   S_.push({emo:"🤫",title:locked?"Fim… do que não viste":"E por esta semana é tudo",
     html:()=>`<p class="s-txt">Os prémios continuam secretos até à Gala 🤫</p><p class="s-txt">No próximo domingo, às 21h, chega um resumo novo.</p><button class="btn block" data-sx style="margin-top:8px">Fechar</button>`,
     joke:null});
@@ -1875,7 +1878,7 @@ function rubBadges(g){ const o={cant:0,trib:0,pf:0,quest:0}; if(!g) return o; co
   if(!locked){ const ed=pfEd(); if(ed&&!pfDone(g.id)) o.pf=1;
     const lw=lastClosedWeek(); if(lw&&lw>=Q_START&&lsGet("qaseen:"+g.id,"")!==lw) o.quest=1; }
   return o; }
-const rubTotal=g=>{ const b=rubBadges(g); return b.cant+b.trib+b.pf+b.quest; };
+const rubTotal=g=>{ const b=rubBadges(g); let i=0; try{ i=ideaTodo(g?.id||g); }catch{} return b.cant+b.trib+b.pf+b.quest+i; };
 function rubricasScreen(){
   const g=curGroup(); const me=ME();
   const head=`<div class="tabhead"><div class="titles"><h1>Rubricas</h1>${groupPill()}</div></div>`;
@@ -1899,7 +1902,6 @@ function soonSection(){ return `<div class="section" style="margin-top:22px"><di
 /* 💡 Portal da Criatividade: qualquer membro sugere uma rubrica nova (vai para o criador da app) */
 const PORTAL_INTRO="portal:intro1";
 const RUB_IDEAS=["Gonçalo no Embalo","Tomás, Achas que És Capaz?","Guerra, Quem Erra?","Manel no Painel","O Desporto do Porto","Sid Cupid","O Jornal do Cabral","Café com Zé","A Fortuna do Tuna","Frederico Fica Rico","João Sabichão"];
-function portalSection(){ return `<div class="section" style="margin-top:18px"><button class="portal" data-act="portal"><span class="portal-e" aria-hidden="true">💡</span><span class="grow"><b>Portal da Criatividade</b><small>Sugere uma rubrica nova para os Pês</small></span>${ic("right",'style="width:18px;height:18px;flex:none;opacity:.8"')}</button></div>`; }
 function portalStories(){ const g=curGroup(); lsSet(PORTAL_INTRO,true); let go=false;
   const p=t=>`<p class="s-txt" style="font-size:17px;color:#fff;opacity:.95">${t}</p>`;
   const S_=[{emo:"✨",title:"Também tu podes ter o teu espaço nos Pês!!!",sub:"Toca para avançar",html:()=>p("O grupo cresce, a app cresce… e falta a <b>tua</b> rubrica.")},
@@ -1907,22 +1909,81 @@ function portalStories(){ const g=curGroup(); lsSet(PORTAL_INTRO,true); let go=f
     {emo:"🔥",title:"Atreve-te!!",html:()=>p("Depois do sucesso do <b>Tribunal do Sid</b>, também podes ser tu!")+`<button class="btn block" data-portalgo style="margin-top:16px">💡 Sugerir a minha rubrica</button>`}];
   const L=storyPlayer(S_,`${g?esc(g.name)+" · ":""}<span>Portal da Criatividade</span>`,"Portal da Criatividade",[["#FF9F0A","#4D2400"],["#5B2BE0","#1A0B4D"],["#FF375F","#4D0717"],["#0A84FF","#06224D"],["#30B07A","#073B2A"],["#AF52DE","#2E0C47"],["#E0A100","#5A2C00"]],()=>{ if(go) portalSheet(); });
   L.el.addEventListener("click",e=>{ if(e.target.closest("[data-portalgo]")){ go=true; popLayer(L); } }); }
-function portalSheet(){ const me=ME(); const st={name:"",desc:""};
-  const mine=()=>Object.entries(S.reads[me]?.ideas||{}).filter(([,x])=>x).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
-  const inbox=()=>Object.entries(S.reads[me]?.ideasInbox||{}).filter(([,x])=>x).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
-  const L=openSheet({title:"💡 Portal",left:"Fechar",body:()=>`<div class="ws-head"><div class="ws-emo">💡</div><h2>Portal da Criatividade</h2><p>Dá-lhe um nome (se rimar, melhor!) e explica como funcionaria. A ideia vai direta para o criador da app.</p></div>
+/* 💡 Ideias a votos (groups/{gid}.ideas.items, publicado pelo servidor): votos secretos até domingo às 21:00 */
+const IDEA_V={up:"👍",but:"👍 (mas…)",down:"👎"};
+function ideaItems(gid){ return Object.entries(S.groups[gid]?.ideas?.items||{}).map(([id,x])=>({id,...x})); }
+function ideaTodo(gid){ const me=ME(); if(!gid||!me) return 0; const my=S.reads[me]||{};
+  const open=earlyAccess(gid,me)?ideaItems(gid).filter(x=>x.st==="vote"&&!my.ideaVotes?.[x.id]).length:0;
+  const sign=Object.values(my.ideaRes||{}).filter(r=>r&&(r.st==="ok"||r.st==="done")&&my.ideaSign?.[r.pid]===undefined).length; return open+sign; }
+function portalSection(){ const g=curGroup(); const n=g?ideaItems(g.id).filter(x=>x.st==="vote").length:0; const t=g?ideaTodo(g.id):0;
+  return `<div class="section" style="margin-top:18px"><button class="portal" data-act="portal"><span class="portal-e" aria-hidden="true">💡</span><span class="grow"><b>Portal da Criatividade</b><small>${n?`🗳️ ${n} ${n===1?"ideia":"ideias"} em votação`:"Sugere uma rubrica nova para os Pês"}</small></span>${t?`<span class="dt-badge" style="position:static;margin-right:4px">${t}</span>`:""}${ic("right",'style="width:18px;height:18px;flex:none;opacity:.8"')}</button></div>`; }
+function portalSheet(){ const me=ME(); const st={name:"",desc:"",sel:{},but:{}}; const g=curGroup(); const gid=g?.id;
+  const my=()=>S.reads[me]||{};
+  const mine=()=>Object.entries(my().ideas||{}).filter(([,x])=>x).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
+  const inbox=()=>Object.entries(my().ideasInbox||{}).filter(([,x])=>x&&x.name).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
+  const items=()=>gid?ideaItems(gid):[]; const can=()=>!!gid&&earlyAccess(gid,me);
+  const closeTxt=x=>{ const d=new Date(x.closeAt); return `${["domingo","segunda","terça","quarta","quinta","sexta","sábado"][d.getDay()]}, ${shortDate(lisbonYMD(d))} às ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; };
+  const tally=x=>`${(x.up||0)+(x.but||0)} 👍${x.but?` (${x.but} com «mas…»)`:""} · ${x.down||0} 👎`;
+  const desc=x=>x.desc?`<div class="rowsub" style="white-space:normal;margin-top:2px">${esc(x.desc)}</div>`:"";
+  const voteCard=x=>{ const mv=my().ideaVotes?.[x.id]; const cur=st.sel[x.id]||mv?.v||null; const txt=st.but[x.id]??mv?.c??"";
+    const dirty=cur&&(cur!==mv?.v||(cur==="but"&&txt!==(mv?.c||"")));
+    const btn=(v,l)=>`<button class="btn ${cur===v?"":"alt"}" data-ivsel="${x.id}" data-v="${v}" style="flex:1;padding:10px 6px;font-size:15px">${l}</button>`;
+    return `<div class="card pad" style="margin-bottom:10px"><div class="rowtitle" style="white-space:normal;font-size:17px">💡 ${esc(x.name)}</div>${desc(x)}
+      <div class="rowsub" style="margin-top:8px;white-space:normal">🗳️ ${x.n||0} de ${(g.members||[]).length} já votaram · fecha ${esc(closeTxt(x))}</div>
+      ${can()?`<div style="display:flex;gap:6px;margin-top:12px">${btn("up","👍")}${btn("but","👍 (mas…)")}${btn("down","👎")}</div>
+        ${cur==="but"?`<textarea class="input" data-ivc="${x.id}" rows="3" maxlength="500" placeholder="Mas… o quê? Diz o que mudavas (obrigatório)" style="margin-top:10px">${esc(txt)}</textarea>`:""}
+        ${dirty?`<button class="btn block" data-ivsend="${x.id}" style="margin-top:10px">${mv?"Mudar o meu voto":"Votar"}</button>`:mv?`<div class="rowsub" style="margin-top:8px">O teu voto: <b>${IDEA_V[mv.v]}</b> ✓ · é secreto e podes mudar até fechar</div>`:`<div class="rowsub" style="margin-top:8px">Escolhe uma opção. O voto é secreto.</div>`}`
+      :`<div class="rowsub" style="margin-top:10px">🔒 Só vota quem está em dia com a votação semanal. Completa a desta semana e entras na hora.</div>`}</div>`; };
+  const decided=()=>items().filter(x=>x.st==="ok"||x.st==="done").sort((a,b)=>(b.closedAt||0)-(a.closedAt||0));
+  const lost=()=>items().filter(x=>x.st==="no").sort((a,b)=>(b.closedAt||0)-(a.closedAt||0));
+  const notes=id=>S.isOwner?(my().ideaNotes?.[id]||[]):[];
+  const decRow=x=>`<div class="row" style="align-items:flex-start"><span style="font-size:20px">${x.st==="done"?"✅":"🏗️"}</span><div class="grow"><div class="rowtitle" style="white-space:normal">${esc(x.name)}</div>${desc(x)}
+    <div class="rowsub" style="margin-top:4px;white-space:normal">${x.st==="done"?"<b>Já está na app</b>":"Aprovada · em construção"} · ${tally(x)}</div>${x.by?`<div class="rowsub">💡 Ideia do <b>${esc(first(nm(x.by)))}</b></div>`:""}
+    ${notes(x.id).length?`<div class="rowsub" style="white-space:normal;margin-top:6px">💬 Os «mas…» (só tu vês, sem nomes):<br>${notes(x.id).map(c=>"• "+esc(c)).join("<br>")}</div>`:""}
+    ${S.isOwner&&x.st==="ok"?`<button class="linkbtn" data-ivdone="${x.id}" style="margin-top:6px">✅ Marcar como «já está na app»</button>`:""}</div></div>`;
+  const signCards=()=>Object.entries(my().ideaRes||{}).filter(([,r])=>r&&(r.st==="ok"||r.st==="done")&&my().ideaSign?.[r.pid]===undefined).map(([id,r])=>{ const x=items().find(i=>i.id===r.pid)||my().ideas?.[id]||{};
+    return `<div class="card pad" style="margin-bottom:12px;text-align:center"><div style="font-size:34px">🎉</div><b>A tua ideia «${esc(x.name||"")}» foi aprovada pelo povo!</b><p class="muted" style="margin:6px 0 12px">Queres assinar a ideia? Todos ficam a saber que foi tua e, quando estiver na app, o anúncio agradece-te pelo nome. Se preferires, ficas anónimo para sempre.</p>
+      <button class="btn block" data-ivsign="${r.pid}" data-v="1">💡 Assinar a ideia</button><button class="btn alt block" data-ivsign="${r.pid}" data-v="0" style="margin-top:8px">🤫 Ficar anónimo</button></div>`; }).join("");
+  const resTxt=id=>{ const r=my().ideaRes?.[id]; if(!r) return "enviada ✓ · à espera do criador";
+    return {vote:"🗳️ em votação",ok:"✅ aprovada pelo povo",done:"✅ já está na app",no:"❌ chumbada pelo povo",arch:"📁 arquivada pelo criador"}[r.st]||"enviada ✓"; };
+  const signLater=id=>{ const r=my().ideaRes?.[id]; return r&&(r.st==="ok"||r.st==="done")&&my().ideaSign?.[r.pid]===false?`<button class="linkbtn" data-ivsign="${r.pid}" data-v="1" style="margin-top:4px">💡 Afinal quero assinar</button>`:""; };
+  const boxSt=(k,x)=>x.pid?`<div class="rowsub">${{vote:"🗳️ em votação",ok:"✅ aprovada",done:"✅ já na app",no:"❌ chumbada"}[items().find(i=>i.id===x.pid)?.st]||"🗳️ a ir a votos…"}</div>`
+    :x.st==="vote"?`<div class="rowsub">🗳️ a ir a votos… (até 10 min)</div>`
+    :x.st==="arch"?`<div class="rowsub">📁 arquivada · <button class="linkbtn" data-ivbox="" data-k="${esc(k)}">desfazer</button></div>`
+    :`<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" data-ivbox="vote" data-k="${esc(k)}" style="flex:1;padding:8px">🗳️ Levar a votos</button><button class="btn alt" data-ivbox="arch" data-k="${esc(k)}" style="flex:1;padding:8px">Arquivar</button></div>`;
+  const L=openSheet({title:"💡 Portal",left:"Fechar",live:true,body:()=>{ const open=items().filter(x=>x.st==="vote").sort((a,b)=>a.closeAt-b.closeAt);
+    return `${signCards()}<div class="ws-head"><div class="ws-emo">💡</div><h2>Portal da Criatividade</h2><p>Sugere uma rubrica. O criador escolhe quais vão a votos e o povo decide: passa com maioria de 👍 e pelo menos 7 👍.</p></div>
+    ${open.length?`<div class="label">🗳️ Em votação</div>${open.map(voteCard).join("")}`:""}
+    <div class="label" style="margin-top:${open.length?20:0}px">Sugerir uma rubrica</div>
     <div class="card pad"><label class="flabel" for="pnm">Nome da rubrica</label><input id="pnm" class="input" maxlength="80" placeholder="Ex.: Café com Zé" value="${esc(st.name)}">
       <label class="flabel" for="pds" style="margin-top:12px">Como funciona?</label><textarea id="pds" class="input" rows="5" maxlength="2000" placeholder="Quem participa, quando acontece, o que se vota ou escreve…">${esc(st.desc)}</textarea>
-      <button class="btn block" data-psend style="margin-top:14px">Enviar ideia 🚀</button></div>
+      <button class="btn block" data-psend style="margin-top:14px">Enviar ideia 🚀</button><div class="rowsub" style="margin-top:8px;text-align:center">Se for a votos, vai sem o teu nome.</div></div>
     <button class="linkbtn" data-pintro style="margin:12px auto 0;display:block">Ver outra vez a apresentação</button>
-    ${mine().length?`<div class="label" style="margin-top:20px">As tuas ideias</div><div class="card list">${mine().map(([,x])=>`<div class="row" style="align-items:flex-start"><span style="font-size:20px">💡</span><div class="grow"><div class="rowtitle" style="white-space:normal">${esc(x.name)}</div>${x.desc?`<div class="rowsub" style="white-space:normal">${esc(x.desc)}</div>`:""}<div class="rowsub">${esc(shortDate(lisbonYMD(new Date(x.at))))} · enviada ✓</div></div></div>`).join("")}</div>`:""}
-    ${S.isOwner?`<div class="label" style="margin-top:20px">Ideias do grupo · só tu vês</div>`+(inbox().length?"":`<div class="card pad" style="text-align:center"><span class="muted">Ainda ninguém enviou ideias. Quando chegar uma, recebes uma notificação e ela aparece aqui 💡</span></div>`):""}${S.isOwner&&inbox().length?`<div class="card list">${inbox().map(([,x])=>`<div class="row" style="align-items:flex-start">${avatar(x.from,32)}<div class="grow"><div class="rowtitle" style="white-space:normal">${esc(x.name)}</div>${x.desc?`<div class="rowsub" style="white-space:normal">${esc(x.desc)}</div>`:""}<div class="rowsub">${esc(first(nm(x.from)))} · ${esc(shortDate(lisbonYMD(new Date(x.at))))}</div></div></div>`).join("")}</div>`:""}`,
-    onMount:L=>{ L.body.addEventListener("input",e=>{ if(e.target.id==="pnm") st.name=e.target.value; if(e.target.id==="pds") st.desc=e.target.value; });
-      L.body.addEventListener("click",async e=>{ if(e.target.closest("[data-pintro]")){ popLayer(L); portalStories(); return; }
+    ${decided().length?`<div class="label" style="margin-top:20px">📢 Aprovadas pelo povo</div><div class="card list">${decided().map(decRow).join("")}</div>`:""}
+    ${lost().length?`<div class="csgrp" style="margin-top:12px"><button class="csg-h" aria-expanded="false"><span style="font-size:18px">❌</span><div class="grow" style="flex:1"><div class="rowtitle">Chumbadas</div><div class="rowsub">${lost().length} ${lost().length===1?"ideia":"ideias"}</div></div>${ic("right")}</button><div class="csg-body"><div class="list">${lost().map(x=>`<div class="row" style="align-items:flex-start"><div class="grow"><div class="rowtitle" style="white-space:normal">${esc(x.name)}</div><div class="rowsub" style="white-space:normal">${tally(x)}</div>${notes(x.id).length?`<div class="rowsub" style="white-space:normal">💬 ${notes(x.id).map(esc).join(" · ")}</div>`:""}</div></div>`).join("")}</div></div></div>`:""}
+    ${mine().length?`<div class="label" style="margin-top:20px">As tuas ideias</div><div class="card list">${mine().map(([id,x])=>`<div class="row" style="align-items:flex-start"><span style="font-size:20px">💡</span><div class="grow"><div class="rowtitle" style="white-space:normal">${esc(x.name)}</div>${x.desc?`<div class="rowsub" style="white-space:normal">${esc(x.desc)}</div>`:""}<div class="rowsub">${esc(shortDate(lisbonYMD(new Date(x.at))))} · ${resTxt(id)}</div>${signLater(id)}</div></div>`).join("")}</div>`:""}
+    ${S.isOwner?`<div class="label" style="margin-top:20px">Ideias do grupo · só tu vês</div>`+(inbox().length?`<div class="card list">${inbox().map(([k,x])=>`<div class="row" style="align-items:flex-start">${avatar(x.from,32)}<div class="grow"><div class="rowtitle" style="white-space:normal">${esc(x.name)}</div>${x.desc?`<div class="rowsub" style="white-space:normal">${esc(x.desc)}</div>`:""}<div class="rowsub">${esc(first(nm(x.from)))} · ${esc(shortDate(lisbonYMD(new Date(x.at))))}</div>${boxSt(k,x)}</div></div>`).join("")}</div>`:`<div class="card pad" style="text-align:center"><span class="muted">Ainda ninguém enviou ideias. Quando chegar uma, recebes uma notificação e ela aparece aqui 💡</span></div>`):""}`; },
+    onMount:L=>{ L.body.addEventListener("input",e=>{ if(e.target.id==="pnm") st.name=e.target.value; if(e.target.id==="pds") st.desc=e.target.value;
+        const c=e.target.dataset.ivc; if(c===undefined) return; const had=st.but[c]!==undefined; st.but[c]=e.target.value;
+        const mv=my().ideaVotes?.[c]; const needBtn=!L.body.querySelector(`[data-ivsend="${c}"]`); if(!had||needBtn){ const pos=e.target.selectionStart; L.render(); const t=L.body.querySelector(`[data-ivc="${c}"]`); if(t){ t.focus(); try{ t.setSelectionRange(pos,pos); }catch{} } } });
+      L.body.addEventListener("click",async e=>{ const h=e.target.closest(".csg-h"); if(h){ const o=h.parentElement.classList.toggle("open"); h.setAttribute("aria-expanded",o); return; }
+        if(e.target.closest("[data-pintro]")){ popLayer(L); portalStories(); return; }
+        const sb=e.target.closest("[data-ivsel]"); if(sb){ st.sel[sb.dataset.ivsel]=sb.dataset.v; L.render(); return; }
+        const vs=e.target.closest("[data-ivsend]"); if(vs){ const id=vs.dataset.ivsend; const mv=my().ideaVotes?.[id]; const v=st.sel[id]||mv?.v; const c=String(st.but[id]??mv?.c??"").trim();
+          if(v==="but"&&c.length<3){ toast("Escreve o teu «mas…» 🙂"); return; }
+          const ok=await write(()=>readsMerge({ideaVotes:{[id]:{v,c:v==="but"?c.slice(0,500):"",at:Date.now()}}}),"Voto registado 🗳️ É secreto até fechar");
+          if(ok){ delete st.sel[id]; delete st.but[id]; L.render(); } return; }
+        const sg=e.target.closest("[data-ivsign]"); if(sg){ const yes=sg.dataset.v==="1";
+          if(!(await confirmD(yes?"Assinar a ideia?":"Ficar anónimo?",yes?"Todos vão saber que a ideia foi tua.":"Ninguém vai saber que foi tua. Podes assinar mais tarde, se mudares de ideias.",yes?"Assinar":"Ficar anónimo"))) return;
+          await write(()=>readsMerge({ideaSign:{[sg.dataset.ivsign]:yes}}),yes?"Assinada 💡 Em breve todos vão saber":"Ficas anónimo 🤫"); L.render(); return; }
+        const bx=e.target.closest("[data-ivbox]"); if(bx){ const k=bx.dataset.k, v=bx.dataset.ivbox||null;
+          if(v==="vote"&&!(await confirmD("Levar esta ideia a votos?","Todos recebem uma notificação, sem o nome do autor. A votação fecha no domingo às 21:00 (ou no seguinte, se faltarem menos de 24 horas).","Levar a votos"))) return;
+          await write(()=>readsMerge({ideasInbox:{[k]:{st:v}}}),v==="vote"?"Vai a votos 🗳️ (em menos de 10 min)":v==="arch"?"Arquivada":"Desfeito"); L.render(); return; }
+        const dn=e.target.closest("[data-ivdone]"); if(dn){ if(!(await confirmD("Já está na app?","Todos recebem uma notificação a dizer que a ideia já está na app.","Marcar"))) return;
+          await write(()=>readsMerge({ideaDone:{[dn.dataset.ivdone]:true}}),"Marcada ✅ (anúncio em menos de 10 min)"); L.render(); return; }
         if(!e.target.closest("[data-psend]")) return; const n=st.name.trim(), d=st.desc.trim(); if(n.length<3){ toast("Dá um nome à rubrica"); return; }
         const id="i"+Date.now().toString(36); const ok=await write(()=>readsMerge({ideas:{[id]:{name:n.slice(0,80),desc:d.slice(0,2000),gid:curGroup()?.id||null,at:Date.now()}}}),"Ideia enviada 🚀 Obrigado!");
         if(ok){ st.name=""; st.desc=""; L.render(); } }); }}); }
-
 function cantHubSheet(){ const g=curGroup(); if(!g) return; const c=cantinhoOf(g.id); if(c){ A.openChat(c.id); return; } if(pastCantinhos(g.id).length){ A.cantPast(g.id); return; }
   openSheet({title:"🛋️ Cantinho",left:"Fechar",live:true,body:()=>{ const h=cantinhoCard(g).trim().replace(/^<div class="section" style="margin-top:\d+px">([\s\S]*)<\/div>$/,"$1"); return (h||`<div class="empty"><p>O cantinho ainda não começou.</p></div>`)+`<p class="info">De 2 em 2 dias, às 20:00, é sorteada uma pessoa para o cantinho. Ninguém repete até passarem todos.</p>`; }}); }
 function questArchSheet(){ const g=curGroup(); if(!g) return; if(rankLocked(g.id)&&!firstWeekReveal(g.id)){ teaseSheet(); return; } { const lw=lastClosedWeek(); if(lw) lsSet("qaseen:"+g.id,lw); setTimeout(()=>{ try{ if(S.tab==="rubricas") render(); }catch{} },0); }
