@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1796929541">
+<meta name="pes-version" content="1796929844">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1975,7 +1975,6 @@ function portalSheet(){ const me=ME(); const st={name:"",desc:"",sel:{},but:{}};
     <div class="card pad"><label class="flabel" for="pnm">Nome da rubrica</label><input id="pnm" class="input" maxlength="80" placeholder="Ex.: Café com Zé" value="${esc(st.name)}">
       <label class="flabel" for="pds" style="margin-top:12px">Como funciona?</label><textarea id="pds" class="input" rows="5" maxlength="2000" placeholder="Quem participa, quando acontece, o que se vota ou escreve…">${esc(st.desc)}</textarea>
       <button class="btn block" data-psend style="margin-top:14px">Enviar ideia 🚀</button><div class="rowsub" style="margin-top:8px;text-align:center">Se for a votos, vai sem o teu nome.</div></div>
-    <button class="linkbtn" data-pintro style="margin:12px auto 0;display:block">Ver outra vez a apresentação</button>
     ${decided().length?`<div class="label" style="margin-top:20px">📢 Aprovadas pelo povo</div><div class="card list">${decided().map(decRow).join("")}</div>`:""}
     ${lost().length?`<div class="csgrp" style="margin-top:12px"><button class="csg-h" aria-expanded="false"><span style="font-size:18px">❌</span><div class="grow" style="flex:1"><div class="rowtitle">Chumbadas</div><div class="rowsub">${lost().length} ${lost().length===1?"ideia":"ideias"}</div></div>${ic("right")}</button><div class="csg-body"><div class="list">${lost().map(x=>`<div class="row" style="align-items:flex-start"><div class="grow"><div class="rowtitle" style="white-space:normal">${esc(x.name)}</div><div class="rowsub" style="white-space:normal">${tally(x)}</div>${notes(x.id).length?`<div class="rowsub" style="white-space:normal">💬 ${notes(x.id).map(esc).join(" · ")}</div>`:""}</div></div>`).join("")}</div></div></div>`:""}
     ${mine().length?`<div class="label" style="margin-top:20px">As tuas ideias</div><div class="card list">${mine().map(([id,x])=>`<div class="row" style="align-items:flex-start"><span style="font-size:20px">💡</span><div class="grow"><div class="rowtitle" style="white-space:normal">${esc(x.name)}</div>${x.desc?`<div class="rowsub" style="white-space:normal">${esc(x.desc)}</div>`:""}<div class="rowsub">${esc(shortDate(lisbonYMD(new Date(x.at))))} · ${resTxt(id)}</div>${signLater(id)}</div></div>`).join("")}</div>`:""}
