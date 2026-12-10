@@ -486,9 +486,9 @@ if (!DRY) { const ownerKey = (await db.doc("config/app").get()).data()?.ownerKey
     if (it.st === "vote") { for (const k of mem) { const v = reads[k]?.ideaVotes?.[pid]; if (!v || !["up", "but", "down"].includes(v.v)) continue;
         if (!iv.votes[k] && !elig(gid, k)) continue; const nv = { v: v.v, c: v.v === "but" ? String(v.c || "").slice(0, 500) : "" }; if (JSON.stringify(iv.votes[k]) !== JSON.stringify(nv)) iv.votes[k] = nv; }
       const n = Object.keys(iv.votes).length; if (it.n !== n) { it.n = n; P.ch = true; }
-      // 3) fecho: passa com maioria de 👍 (👍 mas… conta) e pelo menos 7 👍
+      // 3) fecho: passa com pelo menos 7 votos 👍 (👍 mas… conta)
       if (now >= it.closeAt) { const vs = Object.values(iv.votes); const up = vs.filter(v => v.v === "up").length, but = vs.filter(v => v.v === "but").length, down = vs.filter(v => v.v === "down").length; const yes = up + but;
-        Object.assign(it, { st: yes >= 7 && yes > down ? "ok" : "no", up, but, down, n: vs.length, closedAt: now }); P.ch = true;
+        Object.assign(it, { st: yes >= 7 ? "ok" : "no", up, but, down, n: vs.length, closedAt: now }); P.ch = true;
         const notes = vs.filter(v => v.v === "but" && v.c).map(v => v.c); if (ownerKey) await db.doc("reads/" + ownerKey).set({ ideaNotes: { [pid]: notes } }, { merge: true });
         await res(iv.src, { st: it.st, pid });
         const tally = `${yes} 👍 · ${down} 👎`;

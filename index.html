@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1796930578">
+<meta name="pes-version" content="1796931146">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1295,7 +1295,7 @@ function ivStories(){ const g=curGroup(); lsSet(IV_NEWS,true); let go=false;
     {emo:"🔍",title:"Uma boa ideia tem de ser…",html:()=>li([["🛠️","Fazível","dá para construir na app sem a transformar noutra coisa"],["⏳","Duradoura","não é moda de uma semana: daqui a meses ainda faz sentido"],["🙋","Com adesão","o grupo vai mesmo participar, e não só dois ou três"],["🧩","Complementar","acrescenta algo novo, sem repetir nem atropelar o que já existe"]])},
     {emo:"💡",title:"1. Sugere",html:()=>p("No <b>💡 Portal da Criatividade</b>, nas Rubricas, dá um nome à rubrica e explica como funciona.")+p("As ideias passam primeiro pelo crivo do criador da app, que escolhe quais vão a votos.")},
     {emo:"👍",title:"2. Vota",sub:"até domingo às 21:00",html:()=>li([["👍","Sim","gosto e quero"],["👍","Sim, mas…","gosto, mas mudava uma coisa (escreves o quê)"],["👎","Não","não acrescenta ao Pês"]])+p("O voto é <b>secreto</b> e só vota quem está em dia com a votação semanal.")},
-    {emo:"⚖️",title:"3. O povo decide",html:()=>p("Uma ideia passa com <b>maioria de 👍</b> e <b>pelo menos 7 👍</b> (o «mas…» conta como 👍).")+p("O resultado chega a todos e aparece no resumo da semana 📢")},
+    {emo:"⚖️",title:"3. O povo decide",html:()=>p("Uma ideia passa com <b>pelo menos 7 votos 👍</b> (o «mas…» conta como 👍).")+p("O resultado chega a todos e aparece no resumo da semana 📢")},
     {emo:"🤫",title:"E o autor?",html:()=>p("As ideias vão a votos <b>sem o nome</b> de quem as sugeriu.")+p("Se a tua for aprovada, és tu que decides: <b>assinas</b> e ficas com os louros, ou ficas <b>anónimo para sempre</b>.")},
     {emo:"🔥",title:"O Pês és tu",html:()=>p("<b>Uma app feita por todos, para todos.</b> ❤️")+p("Mas só com o melhor do melhor.")+`<button class="btn block" data-ivgo style="margin-top:14px">💡 Abrir o Portal</button>`},
   ];
@@ -1973,7 +1973,7 @@ function portalSheet(){ const me=ME(); const st={name:"",desc:"",sel:{},but:{},t
     const tabs=[["vote",`🗳️ A votação${open.length?` (${open.length})`:""}`],["sub","✍️ Submeter"],...(S.isOwner?[["box",`📥 Sugeridas${nBox?` (${nBox})`:""}`]]:[])];
     if(!tabs.some(t=>t[0]===st.tab)) st.tab="vote";
     const seg=`<div class="seg" style="margin:4px 0 18px">${tabs.map(([k,l])=>`<button class="${st.tab===k?"on":""}" data-ptab="${k}" style="font-size:13px;padding:0 4px">${l}</button>`).join("")}</div>`;
-    const head=`${signCards()}<div class="ws-head"><div class="ws-emo">💡</div><h2>Portal da Criatividade</h2><p>Os Pês são um canto sagrado: só entram as melhores das melhores ideias. Uma boa ideia é <b>fazível</b>, <b>duradoura</b>, <b>com adesão</b> e <b>complementa</b> o que já existe.</p><p>O criador escolhe quais vão a votos e o povo decide: passa com maioria de 👍 e pelo menos 7 👍.</p><button class="linkbtn" data-ivnews style="margin-top:4px">Como funciona a votação?</button></div>`;
+    const head=`${signCards()}<div class="ws-head"><div class="ws-emo">💡</div><h2>Portal da Criatividade</h2><p>Os Pês são um canto sagrado: só entram as melhores das melhores ideias. Uma boa ideia é <b>fazível</b>, <b>duradoura</b>, <b>com adesão</b> e <b>complementa</b> o que já existe.</p><p>O criador escolhe quais vão a votos e o povo decide: passa com pelo menos 7 votos 👍.</p><button class="linkbtn" data-ivnews style="margin-top:4px">Como funciona a votação?</button></div>`;
     const tVote=`${open.length?`<div class="label">🗳️ Em votação</div>${open.map(voteCard).join("")}`:`<div class="card pad" style="text-align:center"><div style="font-size:30px">🗳️</div><b>Não há nenhuma sugestão a votos</b><p class="muted" style="margin:6px 0 0">Quando houver, recebes uma notificação e ela aparece aqui.</p></div>`}
     ${decided().length?`<div class="label" style="margin-top:20px">📢 Aprovadas pelo povo</div><div class="card list">${decided().map(decRow).join("")}</div>`:""}
     ${lost().length?`<div class="csgrp" style="margin-top:12px"><button class="csg-h" aria-expanded="false"><span style="font-size:18px">❌</span><div class="grow" style="flex:1"><div class="rowtitle">Chumbadas</div><div class="rowsub">${lost().length} ${lost().length===1?"ideia":"ideias"}</div></div>${ic("right")}</button><div class="csg-body"><div class="list">${lost().map(x=>`<div class="row" style="align-items:flex-start"><div class="grow"><div class="rowtitle" style="white-space:normal">${esc(x.name)}</div><div class="rowsub" style="white-space:normal">${tally(x)}</div>${notes(x.id).length?`<div class="rowsub" style="white-space:normal">💬 ${notes(x.id).map(esc).join(" · ")}</div>`:""}</div></div>`).join("")}</div></div></div>`:""}`;
