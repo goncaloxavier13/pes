@@ -38,7 +38,7 @@ const lxHM = () => new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon",
 // Tribunal (e Preferias/Adivinha): quando alguém mexe no que é do tribunal no seu reads/{key} (acusar, levar a julgamento,
 // veredicto, reação, recurso, pena cumprida), corre o cantinho.mjs no minuto seguinte. Só lê os documentos que mudam.
 const tribSig = {}; let tribDirty = false, tribReady = false;
-const unsubReads = db.collection("reads").onSnapshot(snap => { for (const d of snap.docs) { const sig = JSON.stringify(d.data()?.trib || null);
+const unsubReads = db.collection("reads").onSnapshot(snap => { for (const d of snap.docs) { const x = d.data() || {}; const sig = JSON.stringify([x.trib || null, x.ideas || null, x.ideaVotes || null, x.ideaSign || null, x.ideaDone || null, Object.fromEntries(Object.entries(x.ideasInbox || {}).map(([k, v]) => [k, v?.st || null]))]); // tribunal + 💡 ideias a votos
   if (tribReady && tribSig[d.id] !== sig) tribDirty = true; tribSig[d.id] = sig; } tribReady = true; }, e => console.warn("vigia do tribunal:", e.message));
 let cantPending = false, lastCantRun = 0;
 const MARKS = ["10:00", "15:00", "17:00", "20:00", "20:30", "21:00", "21:30"]; let lastMark = null;
