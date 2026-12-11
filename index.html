@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797019388">
+<meta name="pes-version" content="1797019434">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -3054,7 +3054,7 @@ function trCaseCard(gid,c,me){ const acc=c.accused;
     ${c.appeal?.decision==="none"?`<div class="trsent"><p class="muted">O recurso caducou: o ${MER} não se pronunciou. A sentença mantém-se, sem finos.</p></div>`:""}</div>`; }
 function trSidVotes(gid,c){ const v=S.reads[ME()]?.trib?.rxLive?.[gid+"_"+c.w]||{jf:0,rec:0,jfWho:[],recWho:[]};
   const col=(e,l,n,who)=>`<div class="trsv"><div class="trsv-h"><span>${e}</span><b>${l}</b><span class="trsv-n">${n}</span></div>${who.length?who.map(k=>`<div class="trsv-p">${avatar(k,22)}${esc(first(nm(k)))}</div>`).join(""):`<div class="muted" style="font-size:13px">Ninguém</div>`}</div>`;
-  return `<div class="card pad" style="margin-top:10px"><div class="rowsub" style="margin-bottom:8px;white-space:normal">🔒 Só o ${MER} vê isto${c.status==="appeal"?" · os votos saem com a decisão do recurso":" · fica público às 20:00 de sexta, se não houver recurso"}</div><div class="trsvs">${col("👏","Justiça feita",v.jf||0,v.jfWho||[])}${col("🔁","Recurso",v.rec||0,v.recWho||[])}</div></div>`; }
+  return `<div class="card pad" style="margin-top:10px"><div class="rowsub" style="margin-bottom:8px;white-space:normal">${c.status==="appeal"?"📢 Os votos já são públicos":`🔒 Só o ${MER} vê isto · fica público às 20:00 de sexta`}</div><div class="trsvs">${col("👏","Justiça feita",v.jf||0,v.jfWho||[])}${col("🔁","Recurso",v.rec||0,v.recWho||[])}</div></div>`; }
 function TR_DISC_WRAP(f){ return ()=>{ const h=f(); return h+`<p class="trdisc">⚠️ <b>Aviso legal:</b> as acusações, sentenças e penas do Tribunal do Sr. Sid são da exclusiva responsabilidade do ${MER} e de quem as submete. O Cláudio e o criador da app não se responsabilizam por nada do que aqui se decide.</p>`; }; }
 function tribSheet(){ const g=curGroup(); if(!g) return; const gid=g.id; const me=ME(); if(trLocked(gid)){ teaseSheet(); return; } lsSet("trseen:"+gid,trTok(trCur(gid))); setTimeout(()=>{ try{ if(S.tab==="rubricas") render(); }catch{} },0);
   const st={accused:null,pick:null,res:null,dec:null,tab:"now"};
