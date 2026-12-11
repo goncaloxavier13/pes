@@ -418,15 +418,15 @@ if (!DRY) { const TR = newSt.trib = newSt.trib || {};
         if (JSON.stringify(sidRd.rxLive?.[key] || null) !== JSON.stringify(live)) await db.doc("reads/" + sid).set({ trib: { rxLive: { [key]: live } } }, { merge: true });
         if (cur.rx && Object.keys(cur.rx).length) { cur.rx = {}; changed = true; }
         if (lxNow >= rxEnd) { tw.rxFinal = live;
-          if (rec.length >= 3 && rec.length > jf) { cur.status = "appeal"; changed = true; // os números ficam secretos até à decisão do recurso
-            await allSend({ title: `⚖️ Processo n.º ${cur.no} vai a recurso!`, body: `O ${MER} decide até domingo às 21:00. Os votos só são revelados com a decisão. Quem pediu recurso arrisca um fino 🍺`, tag: "trib-" + W, url });
+          if (rec.length >= 3 && rec.length > jf) { cur.status = "appeal"; cur.rxFinal = live; changed = true; // o resultado da sondagem é público logo à sexta às 20:00, mesmo com recurso
+            await allSend({ title: `⚖️ Processo n.º ${cur.no} vai a recurso!`, body: `O ${MER} decide até domingo às 21:00. Os votos já são públicos. Quem pediu recurso arrisca um fino 🍺`, tag: "trib-" + W, url });
             await send(sid, { title: "⚖️ Recurso aceite, Meritíssimo", body: "Mantém a sentença (e cobra finos) ou revê-a? Decida até domingo às 21:00.", tag: "trib-sid-" + W, url }); }
           else { cur.rxFinal = live; cur.status = "final"; cur.final = cur.result; changed = true;
             await allSend({ title: `⚖️ Processo n.º ${cur.no}: transitou em julgado`, body: (cur.result === "cond" ? "Sem recurso. A pena fica no registo até ser cumprida." : "Sem recurso. O réu sai em liberdade.") + " Os votos já são públicos.", tag: "trib-" + W, url }); }
         }
       }
       // 4) recurso: novo veredicto até domingo 21:00; os votos saem com a decisão
-      if (cur.status === "appeal") { const a = sidRd.appeal?.[gid]?.[W]; const fin = tw.rxFinal || sidRd.rxLive?.[key] || null;
+      if (cur.status === "appeal") { const a = sidRd.appeal?.[gid]?.[W]; const fin = tw.rxFinal || sidRd.rxLive?.[key] || null; if (fin && !cur.rxFinal) { cur.rxFinal = fin; changed = true; }
         if (a && loc(a.at || 0) <= appEnd + 60e3 && (a.decision === "keep" || a.decision === "revise")) {
           cur.appeal = { decision: a.decision, text: String(a.text || "").slice(0, 8000), at: Date.now() };
           cur.final = a.decision === "keep" ? cur.result : (cur.result === "cond" ? "abs" : "cond");
