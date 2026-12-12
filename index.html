@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797069288">
+<meta name="pes-version" content="1797070090">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -3399,7 +3399,8 @@ const A = {
   eventPhotos:id=>eventPhotosSheet(id), gala:gid=>galaInfoSheet(gid||curGroup()?.id), galaInfo:gid=>galaInfoSheet(gid), galaDate:gid=>galaDateSheet(gid),
   openGala:a=>{ const [gid,si,mode]=a.split("|"); const s=seasonsOf(gid)[+si];
     if(!s) return; if(!galaOpen(gid,s)&&!(mode==="preview"&&S.preview)){ galaLockedSheet(gid,s); return; } openGala(gid,+si); },
-  startGala:async a=>{ const [gid,d]=a.split("|"); if(!S.isOwner){ toast("Só o Gonçalo pode começar a Gala"); return; } if(galaHeld(d)){ toast("Os prémios não são revelados hoje 🤫"); return; } if(!await confirmD("Começar a Gala?","A Gala fica aberta para todos os membros do grupo. Faz isto no jantar, quando estiverem todos juntos.","Começar")) return;
+  galaOwner:a=>{ const [gid,d]=a.split("|"); if(S.isOwner) galaOwnerSheet(gid,d); }, galaVote:a=>{ const [gid,d]=a.split("|"); galaVoteSheet(gid,d); },
+  startGala:async a=>{ const [gid,d]=a.split("|"); if(S.isOwner){ galaOwnerSheet(gid,d); return; } if(!S.isOwner){ toast("Só o Gonçalo pode começar a Gala"); return; } if(galaHeld(d)){ toast("Os prémios não são revelados hoje 🤫"); return; } if(!await confirmD("Começar a Gala?","A Gala fica aberta para todos os membros do grupo. Faz isto no jantar, quando estiverem todos juntos.","Começar")) return;
     const g=S.groups[gid]; if(await write(()=>D("groups/"+gid).update({galaStarted:{...(g.galaStarted||{}),[d]:Date.now()}}),"A Gala começou! 🎉")){ if(layers.length) popLayer(); const s=seasonsOf(gid).find(x=>x.gala===d); if(s) setTimeout(()=>openGala(gid,s.i),400); } },
   pushOn:()=>enablePush(), pushOff:()=>disablePush(),
   pushTest:async()=>{ if(!pushSupported()||Notification.permission!=="granted"){ toast("Ativa primeiro as notificações"); return; }
@@ -3666,13 +3667,79 @@ function seasonBanner(g){
 const GALA_HOLD={};
 const galaHeld=d=>!!GALA_HOLD[d]&&lisbonYMD()<=GALA_HOLD[d];
 function galaOpen(gid,s){ if(!s?.gala) return false; const t=lisbonYMD(); if(galaHeld(s.gala)) return false; return s.gala<=t && galaStartedFor(gid,s.gala); }
+/* ───────── Votação final da Gala ─────────
+   O criador abre a votação (ninguém vê nada antes). Cada membro vota uma vez em cada prémio (não pode votar em si).
+   O criador fecha; nos empates escolhe ele o vencedor (só vê os nomes empatados). Os vencedores ficam guardados na caixa privada
+   do criador e só são publicados no grupo quando ele começa a Gala. */
+function gvState(gid,d){ return S.groups[gid]?.galaVote?.[d]||null; }
+function gvIsOpen(gid,d){ const v=gvState(gid,d); return !!v?.open&&!v?.closedAt; }
+function gvMine(d){ return S.reads[ME()]?.galaVote?.[d]||null; }
+async function gvFetchAll(gid,d){ const out={}; await Promise.all((S.groups[gid]?.members||[]).map(async k=>{ try{ const sn=await D("reads/"+k).get(); const v=sn.exists?sn.data()?.galaVote?.[d]:null; if(v) out[k]=v; }catch{} })); return out; }
+function gvTally(gid,all){ const mem=S.groups[gid]?.members||[]; const res={};
+  groupAwards(gid).forEach(a=>{ const c={}; Object.entries(all).forEach(([v,x])=>{ const k=x?.[a.id]; if(k&&k!==v&&mem.includes(k)) c[k]=(c[k]||0)+1; });
+    const mx=Math.max(0,...Object.values(c)); res[a.id]={c,top:mx?Object.keys(c).filter(k=>c[k]===mx):[]}; }); return res; }
+function gvWinners(gid,d,tally){ const ties=S.reads[ME()]?.galaTie?.[d]||{}; const out={}; let missing=[];
+  groupAwards(gid).forEach(a=>{ const t=tally[a.id]||{c:{},top:[]}; let w=null, tie=false;
+    if(t.top.length===1) w=t.top[0]; else if(t.top.length>1){ tie=true; w=t.top.includes(ties[a.id])?ties[a.id]:null; if(!w) missing.push(a.id); }
+    out[a.id]={w,c:t.c,tie}; }); return {awards:out,missing}; }
+
+function galaVoteSheet(gid,d){ const me=ME(); const sel={...(gvMine(d)||{})}; delete sel.at;
+  const L=openSheet({title:"🏆 Votação final",left:"Fechar",live:true,body:()=>{ const g=S.groups[gid]; const aw=groupAwards(gid); const mine=gvMine(d);
+    if(mine) return `<div class="card pad" style="text-align:center"><div style="font-size:40px">✅</div><b>Já votaste nos ${aw.length} prémios</b><p class="muted" style="margin:6px 0 0">Os vencedores são revelados na Gala. Até lá, segredo 🤫</p></div>`;
+    if(!gvIsOpen(gid,d)) return `<div class="card pad" style="text-align:center"><div style="font-size:40px">🔒</div><b>A votação final está fechada</b><p class="muted" style="margin:6px 0 0">Os vencedores são revelados na Gala.</p></div>`;
+    const done=aw.filter(a=>sel[a.id]).length;
+    return `<p class="muted" style="text-align:center;margin:-4px 0 14px">Escolhe uma pessoa para cada prémio. O voto é secreto e só podes votar uma vez.</p>
+      ${aw.map(a=>`<div class="label" style="margin-top:14px">${esc(a.emoji||"🏆")} ${esc(a.label)}</div>${a.desc?`<p class="muted small" style="margin:-2px 4px 8px">${esc(a.desc)}</p>`:""}
+        <div class="card list">${(g.members||[]).filter(k=>k!==me).sort((x,y)=>nm(x).localeCompare(nm(y))).map(k=>{ const on=sel[a.id]===k; return `<button class="row" data-gvpick="${a.id}" data-k="${k}">${avatar(k,34)}<span class="grow rowtitle" style="font-weight:${on?600:400}">${esc(nm(k))}</span><span class="check ${on?"on":""}">${on?ic("check"):""}</span></button>`; }).join("")}</div>`).join("")}
+      <button class="btn block" data-gvsend ${done===aw.length?"":"disabled"} style="margin-top:18px">${done===aw.length?"Submeter os meus votos 🏆":`Faltam ${aw.length-done} ${aw.length-done===1?"prémio":"prémios"}`}</button>`; },
+    onMount:L=>L.body.addEventListener("click",async e=>{ const p=e.target.closest("[data-gvpick]"); if(p){ sel[p.dataset.gvpick]=p.dataset.k; const y=L.body.scrollTop; L.render(); L.body.scrollTop=y; return; }
+      if(!e.target.closest("[data-gvsend]")) return; if(!gvIsOpen(gid,d)){ toast("A votação já fechou"); L.render(); return; }
+      if(!(await confirmD("Submeter os teus votos?","Depois de submetidos, não podes mudar.","Submeter"))) return;
+      const v={}; groupAwards(gid).forEach(a=>{ if(sel[a.id]) v[a.id]=sel[a.id]; }); v.at=Date.now();
+      if(await write(()=>readsMerge({galaVote:{[d]:v}}),"Votos submetidos 🏆")) L.render(); })});
+}
+
+function galaOwnerSheet(gid,d){ const st={all:null,loading:false};
+  const load=async()=>{ st.loading=true; L.render(); st.all=await gvFetchAll(gid,d); st.loading=false; L.render(); };
+  const L=openSheet({title:"🏆 Gala · só tu vês",left:"Fechar",live:true,body:()=>{ const g=S.groups[gid]; const v=gvState(gid,d); const mem=g.members||[];
+    const voted=st.all?Object.keys(st.all):[]; const miss=mem.filter(k=>!voted.includes(k));
+    const count=st.all?`<div class="card pad"><b>🗳️ ${voted.length} de ${mem.length} já votaram</b>${miss.length?`<div class="rowsub" style="white-space:normal;margin-top:6px">Faltam: ${miss.map(k=>esc(first(nm(k)))).join(", ")}</div>`:`<div class="rowsub" style="margin-top:6px">Já votaram todos 🎉</div>`}<button class="linkbtn" data-gvload style="margin-top:8px">↻ Atualizar</button></div>`
+      :`<div class="card pad" style="text-align:center"><span class="muted">${st.loading?"A contar…":""}</span><button class="linkbtn" data-gvload>${st.loading?"":"Ver quantos já votaram"}</button></div>`;
+    if(!v?.open) return `<div class="card pad" style="text-align:center"><div style="font-size:40px">🗳️</div><b>Votação final dos prémios</b><p class="muted" style="margin:6px 0 14px">Ninguém sabe disto até abrires. Quando abrires, todos podem votar uma vez em cada um dos ${groupAwards(gid).length} prémios.</p><button class="btn block" data-gvopen>Abrir a votação final</button></div>`;
+    if(!v.closedAt) return `<div class="label">Votação aberta</div>${count}<button class="btn block" data-gvclose style="margin-top:14px">Fechar a votação</button><p class="small muted" style="text-align:center;margin-top:8px">Depois de fechar, ninguém pode votar.</p>`;
+    if(!st.all) return `<div class="label">Votação fechada</div>${count}`;
+    const tally=gvTally(gid,st.all); const W=gvWinners(gid,d,tally);
+    const rows=groupAwards(gid).map(a=>{ const r=W.awards[a.id]; const t=tally[a.id];
+      if(!t.top.length) return `<div class="row"><span style="font-size:20px">${esc(a.emoji||"🏆")}</span><div class="grow"><div class="rowtitle">${esc(a.label)}</div><div class="rowsub">Sem votos</div></div></div>`;
+      if(r.tie) return `<div class="row" style="align-items:flex-start"><span style="font-size:20px">${esc(a.emoji||"🏆")}</span><div class="grow"><div class="rowtitle">${esc(a.label)}</div><div class="rowsub" style="white-space:normal">⚖️ Empate (${t.c[t.top[0]]} votos cada). Escolhe o vencedor:</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${t.top.map(k=>`<button class="btn ${r.w===k?"":"alt"}" data-gvtie="${a.id}" data-k="${k}" style="height:auto;padding:8px 12px;font-size:15px">${r.w===k?"✓ ":""}${esc(first(nm(k)))}</button>`).join("")}</div></div></div>`;
+      return `<div class="row"><span style="font-size:20px">${esc(a.emoji||"🏆")}</span><div class="grow"><div class="rowtitle">${esc(a.label)}</div><div class="rowsub">✓ Vencedor definido (secreto)</div></div></div>`; }).join("");
+    return `<div class="label">Votação fechada · ${voted.length} de ${mem.length} votaram</div><div class="card list">${rows}</div>
+      ${W.missing.length?`<p class="small muted" style="text-align:center;margin-top:10px">Resolve ${W.missing.length===1?"o empate":"os empates"} para poderes começar a Gala.</p>`:`<button class="btn block" data-gvstart style="margin-top:16px">${ic("trophy")}Começar a Gala</button><p class="small muted" style="text-align:center;margin-top:8px">Abre a Gala para todos, com o resumo do ano e os vencedores.</p>`}
+      <button class="linkbtn" data-gvreopen style="margin:14px auto 0;display:block">Reabrir a votação</button>`; },
+    onMount:L=>{ if(gvState(gid,d)?.open) setTimeout(load,0);
+      L.body.addEventListener("click",async e=>{ const b=e.target.closest("button"); if(!b) return;
+        if(b.dataset.gvload!==undefined){ load(); return; }
+        if(b.dataset.gvopen!==undefined){ if(!(await confirmD("Abrir a votação final?","Todos passam a poder votar nos prémios.","Abrir"))) return;
+          if(await write(()=>D("groups/"+gid).update({["galaVote."+d]:{open:true,openedAt:Date.now(),closedAt:null}}),"Votação aberta 🗳️")) load(); return; }
+        if(b.dataset.gvclose!==undefined){ if(!(await confirmD("Fechar a votação?","Ninguém mais pode votar.","Fechar"))) return;
+          if(await write(()=>D("groups/"+gid).update({["galaVote."+d+".closedAt"]:Date.now()}),"Votação fechada")) load(); return; }
+        if(b.dataset.gvreopen!==undefined){ if(!(await confirmD("Reabrir a votação?","Quem ainda não votou pode votar.","Reabrir"))) return;
+          await write(()=>D("groups/"+gid).update({["galaVote."+d+".closedAt"]:null}),"Votação reaberta"); load(); return; }
+        if(b.dataset.gvtie){ await write(()=>readsMerge({galaTie:{[d]:{[b.dataset.gvtie]:b.dataset.k}}}),"Vencedor escolhido ✓"); L.render(); return; }
+        if(b.dataset.gvstart!==undefined){ if(!(await confirmD("Começar a Gala?","A Gala abre para todos, com os vencedores. Faz isto quando estiverem todos juntos.","Começar"))) return;
+          const all=await gvFetchAll(gid,d); const W=gvWinners(gid,d,gvTally(gid,all)); if(W.missing.length){ st.all=all; L.render(); toast("Há um empate por resolver"); return; }
+          const res={awards:W.awards,n:Object.keys(all).length,at:Date.now()}; await write(()=>readsMerge({galaWin:{[d]:res}}),null);
+          const g=S.groups[gid]; if(await write(()=>D("groups/"+gid).update({["galaRes."+d]:res,galaStarted:{...(g.galaStarted||{}),[d]:Date.now()}}),"A Gala começou! 🎉")){ popLayer(L); const s=seasonsOf(gid).find(x=>x.gala===d); if(s) setTimeout(()=>openGala(gid,s.i),400); } return; } }); }});
+}
 function galaLockedSheet(gid,s){ openSheet({title:"Gala",left:"Fechar",short:true,body:()=>`<div class="card lockcard">${ic("lock")}<b>Ainda é segredo 🤫</b><span>A informação só vai ser disponibilizada no jantar de Natal${s?.gala?`, na Gala ${esc(s.year)} (${esc(fmtDate(s.gala))})`:""}.</span></div>`}); }
 function galaBanner(g){
   const s=currentSeason(g.id); const admin=isAdmin(g); const last=pastGalas(g.id).pop(); const t=lisbonYMD();
   const b=(act,arg,emo,title,sub)=>`<button class="galabanner" data-act="${act}" data-arg="${arg}"><span class="ge">${emo}</span><span style="flex:1;text-align:left"><b>${title}</b><small>${sub}</small></span>${ic("right")}</button>`;
   if(galaToday(g.id,s)&&galaHeld(s.gala)) return b("galaInfo",g.id,"🤫",`Os prémios da Gala ${esc(s.year)} não são revelados hoje`,"Continuam secretos. Fica atento às novidades.");
   if(galaToday(g.id,s)) return galaOpen(g.id,s) ? b("openGala",`${g.id}|${s.i}`,"🏆",`A Gala ${esc(s.year)} começou!`,"Toca para ver a revelação dos vencedores.")
-    : S.isOwner ? b("startGala",`${g.id}|${s.gala}`,"🏆",(s.gala===lisbonYMD()?`A Gala ${esc(s.year)} é hoje!`:`A Gala ${esc(s.year)} está à espera de começar`),"No jantar, toca aqui para começar a Gala para todos.")
+    : S.isOwner ? b("galaOwner",`${g.id}|${s.gala}`,"🏆",(s.gala===lisbonYMD()?`A Gala ${esc(s.year)} é hoje!`:`A Gala ${esc(s.year)} está à espera de começar`),!gvState(g.id,s.gala)?.open?"Só tu vês: abre aqui a votação final, no jantar.":gvIsOpen(g.id,s.gala)?"🗳️ Votação final aberta · toca para ver quem já votou":"Votação fechada · toca para começar a Gala")
+    : gvIsOpen(g.id,s.gala) ? b("galaVote",`${g.id}|${s.gala}`,"🗳️","Votação final da Gala",gvMine(s.gala)?"Já votaste ✓ · os vencedores são revelados no jantar":"Vota agora nos prémios do ano. Só podes votar uma vez.")
     : b("galaInfo",g.id,"🏆",(s.gala===lisbonYMD()?`A Gala ${esc(s.year)} é hoje!`:`A Gala ${esc(s.year)} está à espera de começar`),"Começa no jantar, quando o Gonçalo a abrir.");
   if(s.gala){ const n=daysUntil(s.gala); return b("galaInfo",g.id,"🏆",`Gala ${esc(s.year)} · ${esc(shortDate(s.gala))}`,`${n===1?"Falta 1 dia":`Faltam ${n} dias`} · prémios revelados no jantar`); }
   if(last&&daysUntil(last.gala)>=-30) return b("openGala",`${g.id}|${last.i}`,"🎞️",`Rever a Gala ${esc(last.year)}`,"Já começou uma época nova.");
@@ -3684,7 +3751,7 @@ function galaInfoSheet(gid){
     const hideFrom=s.gala?addDays(s.gala,-HIDE_DAYS):null;
     const top=s.gala?`<div class="card pad galainfo"><div class="gi-emo">🏆</div><h2>Gala ${esc(s.year)}</h2><p class="gi-date">${esc(fmtDate(s.gala))}</p>
         <p class="gi-count num">${galaToday(gid,s)?"É hoje!":daysUntil(s.gala)===1?"Falta 1 dia":`Faltam ${daysUntil(s.gala)} dias`}</p>
-        ${galaToday(gid,s)&&galaHeld(s.gala)?`<p class="small muted" style="margin:0">🤫 Os prémios não são revelados hoje. Continuam secretos.</p>`:galaToday(gid,s)?(galaOpen(gid,s)?`<button class="btn block" data-act="openGala" data-arg="${gid}|${s.i}">${ic("trophy")}Abrir a Gala</button>`:S.isOwner?`<button class="btn block" data-act="startGala" data-arg="${gid}|${s.gala}">${ic("trophy")}Começar a Gala</button><p class="small muted" style="margin:6px 0 0">Carrega só no jantar: abre a Gala para todos.</p>`:`<p class="small muted" style="margin:0">A Gala começa no jantar, quando o Gonçalo a abrir.</p>`):""}
+        ${galaToday(gid,s)&&galaHeld(s.gala)?`<p class="small muted" style="margin:0">🤫 Os prémios não são revelados hoje. Continuam secretos.</p>`:galaToday(gid,s)?(galaOpen(gid,s)?`<button class="btn block" data-act="openGala" data-arg="${gid}|${s.i}">${ic("trophy")}Abrir a Gala</button>`:S.isOwner?`<button class="btn block" data-act="galaOwner" data-arg="${gid}|${s.gala}">${ic("trophy")}Gerir a Gala</button><p class="small muted" style="margin:6px 0 0">Só tu vês: votação final, desempates e começar a Gala.</p>`:gvIsOpen(gid,s.gala)?`<button class="btn block" data-act="galaVote" data-arg="${gid}|${s.gala}">${gvMine(s.gala)?"✅ Já votaste":"🗳️ Votar nos prémios"}</button>`:`<p class="small muted" style="margin:0">A Gala começa no jantar, quando o Gonçalo a abrir.</p>`):""}
         ${admin&&s.gala>t?`<button class="btn ghost block" data-act="galaDate" data-arg="${gid}">${ic("cal")}Alterar data</button>`:""}</div>
       <p class="info">A Gala fecha a época. Os resultados dos prémios ficam secretos durante toda a época e só são revelados no jantar, quando o Gonçalo começa a Gala. No dia seguinte começa uma época nova, com tudo a zero.</p>`
     : `<div class="card pad galainfo"><div class="gi-emo">🗓️</div><h2>Próxima gala</h2><p class="gi-date">Data por definir</p>
@@ -3723,12 +3790,20 @@ function galaData(gid,s=currentSeason(gid)){
   let ranks=0; members.forEach(k=>Object.entries(S.rankings[k]?.weeks||{}).forEach(([w,v])=>{ if(wset.has(w)&&v[gid]) ranks++; }));
   const best=[...pres].sort((a,b)=>b.p.length-a.p.length)[0];
   const upto=[weeks[weeks.length-1]||curWeek(),lastClosedWeek()].sort()[0]; const final=averages(gid,upto,s);
-  const st=(aid)=>standings(gid,aid,upto,s);
-  return {s,weeks,st,g,year,evs,pres,attendance,organizers,loyalty,climb,awards,votes,ranks,best,final,
+  const fr=s.gala?g.galaRes?.[s.gala]:null; /* votação final da Gala: os prémios saem daqui, com o desempate do criador */
+  const st=fr?(aid=>{ const r=fr.awards?.[aid]; if(!r) return {list:[],total:0}; const total=Object.values(r.c||{}).reduce((x,y)=>x+y,0);
+      const list=Object.entries(r.c||{}).map(([k,v])=>({k,votes:v,p:pct(v,total)})).sort((x,y)=>(y.k===r.w)-(x.k===r.w)||y.votes-x.votes||nm(x.k).localeCompare(nm(y.k))); return {list,total,tie:!!r.tie}; })
+    :(aid)=>standings(gid,aid,upto,s);
+  const yr=String(year); const inYr=ts=>ts&&lisbonYMD(new Date(ts)).slice(0,4)===yr;
+  const cants=Object.values(S.chats).filter(c=>c.type==="cantinho"&&c.groupId===gid&&inYr(c.createdAt||c.endsAt));
+  const tr=g.trib||{}; const trH=[...(tr.hist||[]),...(tr.cur?.no&&tr.cur.status==="final"&&!(tr.hist||[]).some(h=>h.no===tr.cur.no)?[tr.cur]:[])];
+  const ideas=Object.values(g.ideas?.items||{});
+  const pes={cants:cants.length,hosts:new Set(cants.map(c=>c.host)).size,trib:trH.length,cond:trH.filter(h=>(h.final||h.result)==="cond").length,abs:trH.filter(h=>(h.final||h.result)&&(h.final||h.result)!=="cond").length,ideas:ideas.length,ideasOk:ideas.filter(x=>x.st==="ok"||x.st==="done").length};
+  return {s,weeks,st,fr,pes,g,year,evs,pres,attendance,organizers,loyalty,climb,awards,votes,ranks,best,final,
     groupEvents:pres.filter(x=>x.p.length>=4).length, presences:pres.reduce((s,x)=>s+x.p.length,0), weeksActive:hist.length};
 }
 function galaSteps(d){
-  const st=[{t:"intro"},{t:"numbers"}];
+  const st=[{t:"intro"},{t:"numbers"}]; if(d.pes&&(d.pes.cants||d.pes.trib||d.pes.ideas)) st.push({t:"pes"});
   if(d.best&&d.best.p.length) st.push({t:"bestEvent"});
   if(d.attendance[0]) st.push({t:"auto",title:"Rei das presenças",emoji:"🎟️",list:d.attendance,unit:v=>`${v} ${v===1?"evento":"eventos"}`,line:"Esteve em mais eventos do que qualquer outro."});
   if(d.organizers[0]) st.push({t:"auto",title:"Organizador do ano",emoji:"📣",list:d.organizers,unit:v=>`${v} ${v===1?"evento criado":"eventos criados"}`,line:"Sem esta pessoa, metade dos planos não tinha acontecido."});
@@ -3770,14 +3845,15 @@ function galaStep(s,d){
       ${[[d.evs.length,"eventos"],[d.groupEvents,"eventos de grupo"],[d.presences,"presenças"],[d.votes,"votos nos prémios"],[d.ranks,"rankings de amizade"],[g.members.length,"membros"]].map(([v,l])=>`<div><b class="num">${v}</b><span>${l}</span></div>`).join("")}</div>`;
   if(s.t==="bestEvent"){ const b=d.best; return `<div class="gkicker">Evento do ano</div><div class="gemoji">🥂</div><h2 class="gname">${esc(b.e.title)}</h2><p class="glead">${esc(fmtDate(b.e.date))}${b.e.place?` · ${esc(b.e.place)}`:""}</p><div class="gbig num">${b.p.length} presentes</div><div class="gmembers">${stack(b.p,36,12)}</div>`; }
   if(s.t==="auto"){ const w=s.list[0]; return `<div class="gkicker">Prémio da casa</div><div class="gemoji">${s.emoji}</div><h2 class="gaward">${esc(s.title)}</h2><div class="gwinner">${avatar(w.k,96)}<b>${esc(nm(w.k))}</b><span>${esc(s.unit(w.v))}${s.sub?` · ${esc(s.sub(w))}`:""}</span></div><p class="glead">${esc(s.line)}</p>${s.list.length>1?`<p class="gnext">Seguem-se: ${s.list.slice(1,3).map(x=>`${esc(first(nm(x.k)))} (${esc(s.unit(x.v))})`).join(" · ")}</p>`:""}`; }
-  if(s.t==="awardsIntro") return `<div class="gkicker">E agora…</div><div class="gemoji">🏆</div><h1 class="gtitle">Os prémios ${y}</h1><p class="glead">${d.awards.length} ${d.awards.length===1?"prémio votado":"prémios votados"} pelo grupo, semana após semana. ${d.votes} votos no total.</p><div class="gchips">${d.awards.map(a=>`<span>${esc(a.emoji||"🏆")} ${esc(a.label)}</span>`).join("")}</div>`;
+  if(s.t==="pes"){ const p=d.pes; return `<div class="gkicker">Os Pês em ${y}</div><div class="gnums">${[[p.cants,"cantinhos"],[p.hosts,"anfitriões"],[p.trib,"processos julgados"],[p.cond,"condenações"],[p.abs,"absolvições"],[p.ideas,"ideias a votos"]].map(([v,l])=>`<div><b class="num">${v}</b><span>${l}</span></div>`).join("")}</div><p class="glead" style="margin-top:14px">Cantinhos, tribunal do Sid, Preferias, perguntas da semana e um Portal de ideias. Uma app feita por todos, para todos.</p>`; }
+  if(s.t==="awardsIntro") return `<div class="gkicker">E agora…</div><div class="gemoji">🏆</div><h1 class="gtitle">Os prémios ${y}</h1><p class="glead">${d.awards.length} ${d.awards.length===1?"prémio votado":"prémios votados"} pelo grupo${d.fr?` na votação final da Gala. ${d.fr.n} ${d.fr.n===1?"pessoa votou":"pessoas votaram"}.`:`, semana após semana. ${d.votes} votos no total.`}</p><div class="gchips">${d.awards.map(a=>`<span>${esc(a.emoji||"🏆")} ${esc(a.label)}</span>`).join("")}</div>`;
   if(s.t==="suspense"){ const a=s.a; const {list}=d.st(a.id); return `<div class="gkicker">Prémio</div><div class="gemoji pulse">${esc(a.emoji||"🏆")}</div><h2 class="gaward">${esc(a.label)}</h2>${a.desc?`<p class="glead">${esc(a.desc)}</p>`:""}
       ${list.length?`<p class="gnominees">Os nomeados são…</p><div class="gmembers">${stack(list.slice(0,5).map(x=>x.k),44,5)}</div><p class="gdrum">E o prémio vai para…</p>`:`<p class="glead">Este prémio ainda não recebeu votos.</p>`}`; }
   if(s.t==="reveal"){ const a=s.a; const {list,total}=d.st(a.id); if(!list.length) return `<h2 class="gaward">${esc(a.label)}</h2><p class="glead">Sem votos este ano.</p>`;
     const w=list[0]; const top=list.slice(0,3).map((e,i)=>({key:e.k,name:first(nm(e.k)),color:["#FFD60A","#C7C7D1","#D08C4B"][i]}));
-    const pts=d.weeks.map(wk=>({wk,s:standings(g.id,a.id,wk,d.s)})).filter(p=>p.s.total>0);
+    const pts=d.fr?[]:d.weeks.map(wk=>({wk,s:standings(g.id,a.id,wk,d.s)})).filter(p=>p.s.total>0);
     const sw=d.weeks; const chart=pts.length>=2?`<div class="gchart">${chartBox({from:sw[0],to:sw[sw.length-1],points:pts.map(p=>({w:p.wk,label:weekShort(p.wk),values:Object.fromEntries(top.map(t=>[t.key,p.s.list.find(x=>x.k===t.key)?.p??0]))})),series:top,min:0,max:(()=>{ const m=Math.max(...pts.flatMap(p=>top.map(t=>p.s.list.find(x=>x.k===t.key)?.p||0))); return Math.min(100,Math.max(20,Math.ceil(m/10)*10)); })(),ticks:null,fmt:v=>Math.round(v)+"%",h:150,aria:"Evolução ao longo do ano"})}${legend(top)}</div>`:"";
-    return `<div class="gkicker">${esc(a.emoji||"🏆")} ${esc(a.label)}</div><div class="gwinner big">${avatar(w.k,110)}<b>${esc(nm(w.k))}</b><span>${w.p}% dos votos · ${w.votes} de ${total}</span></div>${podium(list,v=>"")}${chart}`; }
+    return `<div class="gkicker">${esc(a.emoji||"🏆")} ${esc(a.label)}</div><div class="gwinner big">${avatar(w.k,110)}<b>${esc(nm(w.k))}</b><span>${w.p}% dos votos · ${w.votes} de ${total}</span></div>${d.st(a.id).tie?`<p class="glead">⚖️ Houve empate. O desempate foi decidido pelo Gonçalo.</p>`:""}${podium(list,v=>"")}${chart}`; }
   if(s.t==="final") return `<div class="gkicker">O grande final</div><h2 class="gaward">Ranking de amizade ${y}</h2>${podium(d.final.map(x=>({k:x.k,v:x.avg})),v=>`média ${v.toFixed(1)}`)}
       <div class="glist">${d.final.slice(3,12).map((x,i)=>`<div><span class="num">${i+4}</span>${avatar(x.k,26)}<span>${esc(nm(x.k))}</span><b class="num">${x.avg.toFixed(1)}</b></div>`).join("")}</div>`;
   if(s.t==="end") return `<div class="gemoji">🎉</div><h1 class="gtitle">Obrigado, ${esc(g.name)}!</h1><p class="glead">Até à Gala ${+y+1}. Amanhã começa uma época nova, com tudo a zero.</p>`;
