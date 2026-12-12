@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797086948">
+<meta name="pes-version" content="1797108777">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -3708,7 +3708,7 @@ function galaOwnerSheet(gid,d){ const st={all:null,loading:false};
     const count=st.all?`<div class="card pad"><b>🗳️ ${voted.length} de ${mem.length} já votaram</b>${miss.length?`<div class="rowsub" style="white-space:normal;margin-top:6px">Faltam: ${miss.map(k=>esc(first(nm(k)))).join(", ")}</div>`:`<div class="rowsub" style="margin-top:6px">Já votaram todos 🎉</div>`}<button class="linkbtn" data-gvload style="margin-top:8px">↻ Atualizar</button></div>`
       :`<div class="card pad" style="text-align:center"><span class="muted">${st.loading?"A contar…":""}</span><button class="linkbtn" data-gvload>${st.loading?"":"Ver quantos já votaram"}</button></div>`;
     if(!v?.open) return `<div class="card pad" style="text-align:center"><div style="font-size:40px">🗳️</div><b>Votação final dos prémios</b><p class="muted" style="margin:6px 0 14px">Ninguém sabe disto até abrires. Quando abrires, todos podem votar uma vez em cada um dos ${groupAwards(gid).length} prémios.</p><button class="btn block" data-gvopen>Abrir a votação final</button></div>`;
-    if(!v.closedAt) return `<div class="label">Votação aberta</div>${count}<button class="btn block" data-gvclose style="margin-top:14px">Fechar a votação</button><p class="small muted" style="text-align:center;margin-top:8px">Depois de fechar, ninguém pode votar.</p>`;
+    if(!v.closedAt) return `<button class="btn block" data-gvme style="margin-bottom:16px">${gvMine(d)?"✅ Já votaste":"🗳️ Votar nos prémios (o teu voto)"}</button><div class="label">Votação aberta</div>${count}<button class="btn alt block" data-gvclose style="margin-top:14px">Fechar a votação</button><p class="small muted" style="text-align:center;margin-top:8px">Depois de fechar, ninguém pode votar.</p>`;
     if(!st.all) return `<div class="label">Votação fechada</div>${count}`;
     const tally=gvTally(gid,st.all); const W=gvWinners(gid,d,tally);
     const rows=groupAwards(gid).map(a=>{ const r=W.awards[a.id]; const t=tally[a.id];
@@ -3721,7 +3721,7 @@ function galaOwnerSheet(gid,d){ const st={all:null,loading:false};
       <button class="linkbtn" data-gvreopen style="margin:14px auto 0;display:block">Reabrir a votação</button>`; },
     onMount:L=>{ if(gvState(gid,d)?.open) setTimeout(load,0);
       L.body.addEventListener("click",async e=>{ const b=e.target.closest("button"); if(!b) return;
-        if(b.dataset.gvload!==undefined){ load(); return; }
+        if(b.dataset.gvload!==undefined){ load(); return; } if(b.dataset.gvme!==undefined){ galaVoteSheet(gid,d); return; }
         if(b.dataset.gvopen!==undefined){ if(!(await confirmD("Abrir a votação final?","Todos passam a poder votar nos prémios.","Abrir"))) return;
           if(await write(()=>D("groups/"+gid).update({["galaVote."+d]:{open:true,openedAt:Date.now(),closedAt:null}}),"Votação aberta 🗳️")) load(); return; }
         if(b.dataset.gvclose!==undefined){ if(!(await confirmD("Fechar a votação?","Ninguém mais pode votar.","Fechar"))) return;
