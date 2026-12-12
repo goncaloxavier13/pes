@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797069149">
+<meta name="pes-version" content="1797069288">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1380,7 +1380,7 @@ function achievements(gid,k=ME()){
     const rankers=mem.filter(r=>r!==k&&S.rankings[r]?.weeks?.[w]?.[gid]); if(rankers.length>=3&&rankers.every(r=>S.rankings[r].weeks[w][gid][k]===1)) unanimous++; });
   let rx=0; Object.values(S.chats).filter(c=>c.groupId===gid).forEach(c=>Object.values(c.rx||{}).forEach(m=>{ if(m[k]) rx++; }));
   const hasPhoto=!!S.people[k]?.photo, hasBday=!!S.people[k]?.birthday;
-  const past=seasonsOf(gid).filter(x=>x.gala&&x.gala<lisbonYMD());
+  const past=seasonsOf(gid).filter(x=>galaPast(gid,x));
   let titles=0, veteran=0; past.forEach(x=>{ groupAwards(gid).forEach(a=>{ const st=standings(gid,a.id,x.endW,x); if(st.list[0]?.k===k&&st.total>0) titles++; });
     if(myWeeks.some(w=>inSeasonW(x,w))) veteran++; });
   // new: full votes, weekly questions, cantinho, busy weeks, chats
@@ -1498,6 +1498,10 @@ function activityScore(gid,k){ const p=activityParts(gid,k); const W=p.reduce((a
 function addDays(ymd,n){ const d=ymdToUTC(ymd); d.setUTCDate(d.getUTCDate()+n); return utcToYmd(d); }
 function nextWeekKey(w){ const m=weekMonday(w); m.setUTCDate(m.getUTCDate()+7); return weekOf(utcToYmd(m)); }
 function groupGalas(g){ return [...new Set((g?.galas||[]).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x||"")))].sort(); }
+/* Gala: só começa quando o criador carrega em "Começar a Gala" (nunca abre sozinha). Galas antigas, antes de 2026-12-12, contam como feitas */
+function galaStartedFor(gid,d){ return !!S.groups[gid]?.galaStarted?.[d] || d<"2026-12-12"; }
+function galaPast(gid,x){ return !!x?.gala && x.gala<lisbonYMD() && galaStartedFor(gid,x.gala); }
+function galaToday(gid,s){ const t=lisbonYMD(); return !!s?.gala && (s.gala===t || (s.gala<t && !galaStartedFor(gid,s.gala))); }
 function seasonsOf(gid){
   const g=S.groups[gid]; if(!g) return [];
   const first=g.seasonStart||(g.createdAt?lisbonYMD(new Date(g.createdAt)):null);
@@ -1507,14 +1511,14 @@ function seasonsOf(gid){
   out.push({gid,i:out.length,startD,startW,endD:null,endW:null,gala:null,year:null,open:true});
   return out;
 }
-function currentSeason(gid){ const t=lisbonYMD(); const ss=seasonsOf(gid); return ss.find(x=>x.gala&&x.gala>=t)||ss[ss.length-1]||{startW:null,endW:null}; }
+function currentSeason(gid){ const t=lisbonYMD(); const ss=seasonsOf(gid); return ss.find(x=>x.gala&&!galaPast(gid,x))||ss[ss.length-1]||{startW:null,endW:null}; }
 const inSeasonW=(s,w)=>(!s.startW||w>=s.startW)&&(!s.endW||w<=s.endW);
 const inSeasonD=(s,d)=>(!s.startD||d>=s.startD)&&(!s.endD||d<=s.endD);
-function pastGalas(gid){ const t=lisbonYMD(); return seasonsOf(gid).filter(x=>x.gala&&x.gala<t); }
+function pastGalas(gid){ const t=lisbonYMD(); return seasonsOf(gid).filter(x=>galaPast(gid,x)); }
 /* After the gala, until Monday: the old season is closed and the new one has not started */
 function votingClosed(gid){ const t=lisbonYMD(), w=curWeek(); return pastGalas(gid).find(x=>x.endW===w)||null; }
 /* Which season the screens show: the current one, or a past one picked with the season selector */
-function viewSeason(gid){ const i=S.seasonSel?.[gid]; if(i!=null){ const x=seasonsOf(gid)[i]; if(x&&x.gala&&x.gala<lisbonYMD()) return x; } return currentSeason(gid); }
+function viewSeason(gid){ const i=S.seasonSel?.[gid]; if(i!=null){ const x=seasonsOf(gid)[i]; if(x&&galaPast(gid,x)) return x; } return currentSeason(gid); }
 const viewingPast = gid => { const i=S.seasonSel?.[gid]; return i!=null && viewSeason(gid).i===i && currentSeason(gid).i!==i; };
 function seasonName(gid,x){ if(x.gala) return `Época ${x.year}`; const prev=seasonsOf(gid)[x.i-1]; return prev?.year?`Época ${+prev.year+1}`:`Época ${(x.startD&&x.startD>lisbonYMD().slice(0,4)+"-12-01"?+x.startD.slice(0,4)+1:lisbonYMD().slice(0,4))}`; }
 function seasonChoices(gid){ const t=lisbonYMD(); const cur=currentSeason(gid); return seasonsOf(gid).filter(x=>x.i<=cur.i&&(!x.startD||x.startD<=t)||x.i===cur.i).reverse(); }
@@ -3661,15 +3665,15 @@ function seasonBanner(g){
 /* Gala adiada: os prémios não são divulgados até ao fim do dia indicado (pedido do criador) */
 const GALA_HOLD={};
 const galaHeld=d=>!!GALA_HOLD[d]&&lisbonYMD()<=GALA_HOLD[d];
-function galaOpen(gid,s){ if(!s?.gala) return false; const t=lisbonYMD(); if(galaHeld(s.gala)) return false; if(s.gala<t) return true; return s.gala===t && !!S.groups[gid]?.galaStarted?.[s.gala]; }
+function galaOpen(gid,s){ if(!s?.gala) return false; const t=lisbonYMD(); if(galaHeld(s.gala)) return false; return s.gala<=t && galaStartedFor(gid,s.gala); }
 function galaLockedSheet(gid,s){ openSheet({title:"Gala",left:"Fechar",short:true,body:()=>`<div class="card lockcard">${ic("lock")}<b>Ainda é segredo 🤫</b><span>A informação só vai ser disponibilizada no jantar de Natal${s?.gala?`, na Gala ${esc(s.year)} (${esc(fmtDate(s.gala))})`:""}.</span></div>`}); }
 function galaBanner(g){
   const s=currentSeason(g.id); const admin=isAdmin(g); const last=pastGalas(g.id).pop(); const t=lisbonYMD();
   const b=(act,arg,emo,title,sub)=>`<button class="galabanner" data-act="${act}" data-arg="${arg}"><span class="ge">${emo}</span><span style="flex:1;text-align:left"><b>${title}</b><small>${sub}</small></span>${ic("right")}</button>`;
-  if(s.gala===t&&galaHeld(s.gala)) return b("galaInfo",g.id,"🤫",`Os prémios da Gala ${esc(s.year)} não são revelados hoje`,"Continuam secretos. Fica atento às novidades.");
-  if(s.gala===t) return galaOpen(g.id,s) ? b("openGala",`${g.id}|${s.i}`,"🏆",`A Gala ${esc(s.year)} começou!`,"Toca para ver a revelação dos vencedores.")
-    : S.isOwner ? b("startGala",`${g.id}|${s.gala}`,"🏆",`A Gala ${esc(s.year)} é hoje!`,"No jantar, toca aqui para começar a Gala para todos.")
-    : b("galaInfo",g.id,"🏆",`A Gala ${esc(s.year)} é hoje!`,"Começa no jantar, quando o Gonçalo a abrir.");
+  if(galaToday(g.id,s)&&galaHeld(s.gala)) return b("galaInfo",g.id,"🤫",`Os prémios da Gala ${esc(s.year)} não são revelados hoje`,"Continuam secretos. Fica atento às novidades.");
+  if(galaToday(g.id,s)) return galaOpen(g.id,s) ? b("openGala",`${g.id}|${s.i}`,"🏆",`A Gala ${esc(s.year)} começou!`,"Toca para ver a revelação dos vencedores.")
+    : S.isOwner ? b("startGala",`${g.id}|${s.gala}`,"🏆",(s.gala===lisbonYMD()?`A Gala ${esc(s.year)} é hoje!`:`A Gala ${esc(s.year)} está à espera de começar`),"No jantar, toca aqui para começar a Gala para todos.")
+    : b("galaInfo",g.id,"🏆",(s.gala===lisbonYMD()?`A Gala ${esc(s.year)} é hoje!`:`A Gala ${esc(s.year)} está à espera de começar`),"Começa no jantar, quando o Gonçalo a abrir.");
   if(s.gala){ const n=daysUntil(s.gala); return b("galaInfo",g.id,"🏆",`Gala ${esc(s.year)} · ${esc(shortDate(s.gala))}`,`${n===1?"Falta 1 dia":`Faltam ${n} dias`} · prémios revelados no jantar`); }
   if(last&&daysUntil(last.gala)>=-30) return b("openGala",`${g.id}|${last.i}`,"🎞️",`Rever a Gala ${esc(last.year)}`,"Já começou uma época nova.");
   return b("galaInfo",g.id,"🏆","Próxima gala",admin?"Data por definir. Toca para escolher o dia.":"Data por definir pelos admins do grupo.");
@@ -3679,8 +3683,8 @@ function galaInfoSheet(gid){
     const g=S.groups[gid]; if(!g) return ""; const s=currentSeason(gid); const admin=isAdmin(g); const t=lisbonYMD(); const past=pastGalas(gid).reverse();
     const hideFrom=s.gala?addDays(s.gala,-HIDE_DAYS):null;
     const top=s.gala?`<div class="card pad galainfo"><div class="gi-emo">🏆</div><h2>Gala ${esc(s.year)}</h2><p class="gi-date">${esc(fmtDate(s.gala))}</p>
-        <p class="gi-count num">${s.gala===t?"É hoje!":daysUntil(s.gala)===1?"Falta 1 dia":`Faltam ${daysUntil(s.gala)} dias`}</p>
-        ${s.gala===t&&galaHeld(s.gala)?`<p class="small muted" style="margin:0">🤫 Os prémios não são revelados hoje. Continuam secretos.</p>`:s.gala===t?(galaOpen(gid,s)?`<button class="btn block" data-act="openGala" data-arg="${gid}|${s.i}">${ic("trophy")}Abrir a Gala</button>`:S.isOwner?`<button class="btn block" data-act="startGala" data-arg="${gid}|${s.gala}">${ic("trophy")}Começar a Gala</button><p class="small muted" style="margin:6px 0 0">Carrega só no jantar: abre a Gala para todos.</p>`:`<p class="small muted" style="margin:0">A Gala começa no jantar, quando o Gonçalo a abrir.</p>`):""}
+        <p class="gi-count num">${galaToday(gid,s)?"É hoje!":daysUntil(s.gala)===1?"Falta 1 dia":`Faltam ${daysUntil(s.gala)} dias`}</p>
+        ${galaToday(gid,s)&&galaHeld(s.gala)?`<p class="small muted" style="margin:0">🤫 Os prémios não são revelados hoje. Continuam secretos.</p>`:galaToday(gid,s)?(galaOpen(gid,s)?`<button class="btn block" data-act="openGala" data-arg="${gid}|${s.i}">${ic("trophy")}Abrir a Gala</button>`:S.isOwner?`<button class="btn block" data-act="startGala" data-arg="${gid}|${s.gala}">${ic("trophy")}Começar a Gala</button><p class="small muted" style="margin:6px 0 0">Carrega só no jantar: abre a Gala para todos.</p>`:`<p class="small muted" style="margin:0">A Gala começa no jantar, quando o Gonçalo a abrir.</p>`):""}
         ${admin&&s.gala>t?`<button class="btn ghost block" data-act="galaDate" data-arg="${gid}">${ic("cal")}Alterar data</button>`:""}</div>
       <p class="info">A Gala fecha a época. Os resultados dos prémios ficam secretos durante toda a época e só são revelados no jantar, quando o Gonçalo começa a Gala. No dia seguinte começa uma época nova, com tudo a zero.</p>`
     : `<div class="card pad galainfo"><div class="gi-emo">🗓️</div><h2>Próxima gala</h2><p class="gi-date">Data por definir</p>
