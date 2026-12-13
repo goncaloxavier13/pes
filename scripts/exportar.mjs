@@ -13,4 +13,4 @@ const payload = conv({ groups, awards, rankings, votes, events, people: ppl, cha
 const key = crypto.randomBytes(32), iv = crypto.randomBytes(12); const c = crypto.createCipheriv("aes-256-gcm", key, iv);
 const data = Buffer.concat([c.update(JSON.stringify(payload)), c.final()]);
 const ek = crypto.publicEncrypt({ key: Buffer.from(process.env.PUBKEY, "base64").toString(), oaepHash: "sha256" }, key);
-(await import("node:fs")).writeFileSync("export.enc", [ek, iv, c.getAuthTag(), data].map(b => b.toString("base64")).join(".")); console.log("Ficheiro cifrado:", data.length, "bytes");
+const all64 = [ek, iv, c.getAuthTag(), data].map(b => b.toString("base64")).join("."); for (let i = 0; i < all64.length; i += 3000) console.log("P" + String(i / 3000).padStart(4, "0") + ":" + all64.slice(i, i + 3000)); console.log("FIM");

@@ -14,5 +14,3 @@ jobs:
       - run: npm install --no-audit --no-fund firebase-admin@12
       - run: node scripts/exportar.mjs
         env: { FIREBASE_SERVICE_ACCOUNT: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}", PUBKEY: "${{ inputs.pubkey }}" }
-      - uses: actions/upload-artifact@v4
-        with: { name: export, path: export.enc, retention-days: 1 }
