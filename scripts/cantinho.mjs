@@ -104,9 +104,12 @@ if (!DRY) { const ownerKey = (await db.doc("config/app").get()).data()?.ownerKey
 const rnd = n => Math.floor(Math.random() * n);
 const pick = (n, used) => { const free = [...Array(n).keys()].filter(i => !used.includes(i)); const pool = free.length ? free : [...Array(n).keys()]; return pool[rnd(pool.length)]; };
 const QTYPES = [["P", PHILO.map(t => t[0])], ["R", ROUTINE.map(t => t[0])], ["F", PREF], ["M", PROV]];
-function nextQ(gs, n) { const [k, arr] = QTYPES[n % QTYPES.length]; const key = "used" + k; let used = gs[key] || []; if (used.length >= arr.length) used = [];
-  const i = pick(arr.length, used); gs[key] = [...used, i]; return { qk: k + i, text: arr[i] }; }
-function nextQuiz(gs) { let used = gs.usedQuiz || []; if (used.length >= QUIZ.length) used = []; const i = pick(QUIZ.length, used); gs.usedQuiz = [...used, i]; return i; }
+// sem repetir: a mesma pessoa nunca recebe a mesma pergunta duas vezes (até esgotar o banco) e, no grupo, evita-se repetir até passarem todas
+function freshIdx(len, used, mine) { let c = [...Array(len).keys()].filter(i => !mine.includes(i) && !used.includes(i)); if (!c.length) c = [...Array(len).keys()].filter(i => !mine.includes(i)); return c[rnd(c.length)]; }
+function hostUsed(gs, host, k, len) { const H = (gs.qh = gs.qh || {})[host] = gs.qh[host] || {}; let m = H[k] || []; if (m.length >= len) m = []; H[k] = m; return H; }
+function nextQ(gs, n, host) { const [k, arr] = QTYPES[n % QTYPES.length]; const key = "used" + k; let used = gs[key] || []; if (used.length >= arr.length) used = [];
+  const H = hostUsed(gs, host || "?", k, arr.length); const i = freshIdx(arr.length, used, H[k]); gs[key] = [...used, i]; H[k] = [...H[k], i]; return { qk: k + i, text: arr[i] }; }
+function nextQuiz(gs, host) { let used = gs.usedQuiz || []; if (used.length >= QUIZ.length) used = []; const H = hostUsed(gs, host || "?", "Z", QUIZ.length); const i = freshIdx(QUIZ.length, used, H.Z); gs.usedQuiz = [...used, i]; H.Z = [...H.Z, i]; return i; }
 async function say(cid, msg, last) { const at = Date.now(); if (DRY) { console.log("[simulação] mensagem", msg.sec, msg.kind || ""); return; }
   await db.collection(`chats/${cid}/msgs`).add({ from: BOT, at, ...msg }); if (last) await db.doc("chats/" + cid).update({ lastAt: at, lastText: last.slice(0, 140), lastFrom: BOT }); }
 const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = rnd(i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -159,6 +162,11 @@ for (const [gid, g0] of Object.entries(groups)) {
     gs.closed = [...(gs.closed || []).slice(-30), prevCid];
   }
 
+  // (uma vez) histórico: o que cada anfitrião já respondeu nos cantinhos anteriores, para nunca lhe repetir perguntas
+  if (!DRY && !gs.qhSeeded) { gs.qh = gs.qh || {}; const cs = (await db.collection("chats").where("groupId", "==", gid).get()).docs.filter(d => d.data().type === "cantinho");
+    for (const d of cs) { const host = d.data().host; if (!host) continue; const ms = (await db.collection(`chats/${d.id}/msgs`).where("from", "==", BOT).get()).docs.map(x => x.data());
+      const H = gs.qh[host] = gs.qh[host] || {}; for (const m of ms) { if (m.q && /^[PRFM]\d+$/.test(m.qk || "")) { const k = m.qk[0], i = +m.qk.slice(1); H[k] = [...new Set([...(H[k] || []), i])]; } if (m.kind === "ask" && Number.isInteger(m.qi)) H.Z = [...new Set([...(H.Z || []), m.qi])]; } }
+    gs.qhSeeded = Date.now(); console.log(`Histórico de perguntas: ${cs.length} cantinhos.`); }
   // 2) abrir o cantinho deste período
   const cid = cidOf(period); const ref = db.doc("chats/" + cid); let chat = (await ref.get()).data();
   if (!chat) {
@@ -170,7 +178,7 @@ for (const [gid, g0] of Object.entries(groups)) {
     chat = { groupId: gid, type: "cantinho", host, period, week: wkV, endsAt: periodEndMs(period), name: `Cantinho do ${first(host)}`, members, createdBy: BOT, createdAt: Date.now(), lastAt: null, lastText: "", lastFrom: null };
     console.log(`${g.name}: cantinho aberto (período ${period}, ${members.length} com acesso).`);
     if (!DRY) await ref.set(chat);
-    const q0 = nextQ(gs, 0); const z = nextQuiz(gs);
+    const q0 = nextQ(gs, 0, host); const z = nextQuiz(gs, host);
     await say(cid, { sec: "q", q: true, qk: q0.qk, text: `Bem-vindo ao cantinho, ${first(host)} 🛋️ Durante 2 dias o espaço é teu. Primeira pergunta: ${q0.text}` });
     await say(cid, { sec: "quiz", kind: "ask", qi: z, text: QUIZ[z][0], choices: QUIZ[z][1] }, `🛋️ É a vez do ${first(host)} no cantinho!`);
     for (const k of members) await send(k, k === host
@@ -232,14 +240,14 @@ for (const [gid, g0] of Object.entries(groups)) {
   // 4) ❓ perguntas: a cada resposta, uma pergunta nova (tipo diferente)
   const qMsgs = msgs.filter(m => sec(m) === "q"); const lastQ = qMsgs[qMsgs.length - 1];
   if (!cqPosted && lastQ && lastQ.from === host && Date.now() < chat.endsAt - 15 * 60e3) {
-    const n = qMsgs.filter(m => m.from === BOT && m.q).length; const q = nextQ(gs, n);
+    const n = qMsgs.filter(m => m.from === BOT && m.q).length; const q = nextQ(gs, n, host);
     await say(cid, { sec: "q", q: true, qk: q.qk, text: q.text });
     await send(host, { title: "🛋️ Nova pergunta no teu cantinho", body: q.text.slice(0, 140), tag: "cant-host-" + cid, url: url(cid) });
   }
 
   // 5) 🎯 quanto conheces: pergunta → resposta secreta → 4 opções → votos; tudo se revela no fim do cantinho
   const z = msgs.filter(m => sec(m) === "quiz"); const asks = z.filter(m => m.kind === "ask"); const cur = asks[asks.length - 1];
-  if (!cur && Date.now() < chat.endsAt - 2 * 3600e3) { const n0 = nextQuiz(gs); // cantinhos antigos sem 🎯: arranca agora
+  if (!cur && Date.now() < chat.endsAt - 2 * 3600e3) { const n0 = nextQuiz(gs, host); // cantinhos antigos sem 🎯: arranca agora
     await say(cid, { sec: "quiz", kind: "ask", qi: n0, text: QUIZ[n0][0], choices: QUIZ[n0][1] });
     await send(host, { title: "🎯 Novo no teu cantinho: quanto te conhecem?", body: `${QUIZ[n0][0]} Responde em segredo, o grupo vai tentar adivinhar.`, tag: "cant-host-" + cid, url: url(cid) }); }
   if (cur) {
@@ -257,7 +265,7 @@ for (const [gid, g0] of Object.entries(groups)) {
     }
     // próxima pergunta logo a seguir (as revelações ficam todas para o fim do cantinho)
     const nAsks = asks.length;
-    if (vote && nAsks < 15 && Date.now() < chat.endsAt - 2 * 3600e3) { const n = nextQuiz(gs); await say(cid, { sec: "quiz", kind: "ask", qi: n, text: QUIZ[n][0], choices: QUIZ[n][1] });
+    if (vote && nAsks < 15 && Date.now() < chat.endsAt - 2 * 3600e3) { const n = nextQuiz(gs, host); await say(cid, { sec: "quiz", kind: "ask", qi: n, text: QUIZ[n][0], choices: QUIZ[n][1] });
       await send(host, { title: "🎯 Nova pergunta: quanto te conhecem?", body: `${QUIZ[n][0]} Responde em segredo, o grupo vai tentar adivinhar.`, tag: "cant-host-" + cid, url: url(cid) }); }
   }
   // 5b) 🥶 quem está no cantinho parado há 24 h (sem escrever, responder nem jogar nada) → notificação com piada para todos
