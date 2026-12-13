@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797187447">
+<meta name="pes-version" content="1797188034">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1509,12 +1509,14 @@ function groupGalas(g){ return [...new Set((g?.galas||[]).filter(x=>/^\d{4}-\d{2
 function galaStartedFor(gid,d){ return !!S.groups[gid]?.galaStarted?.[d] || d<"2026-12-12"; }
 function galaPast(gid,x){ return !!x?.gala && x.gala<lisbonYMD() && galaStartedFor(gid,x.gala); }
 function galaToday(gid,s){ const t=lisbonYMD(); return !!s?.gala && (s.gala===t || (s.gala<t && !galaStartedFor(gid,s.gala))); }
+/* Época nova logo a seguir a uma Gala: por defeito começa na semana seguinte; aqui, a votação da semana da Gala 2026 (que fecha domingo 13 às 21:00) já conta para a época 2027 */
+const SEASON_START_W={"2026-12-12":"2026-W50"};
 function seasonsOf(gid){
   const g=S.groups[gid]; if(!g) return [];
   const first=g.seasonStart||(g.createdAt?lisbonYMD(new Date(g.createdAt)):null);
   // The first season has no start date for events (events added after creating the group, with earlier dates, still count)
   const out=[]; let startD=null, startW=first?weekOf(first):null;
-  groupGalas(g).forEach((d,i)=>{ out.push({gid,i,startD,startW,endD:d,endW:weekOf(d),gala:d,year:d.slice(0,4)}); startD=addDays(d,1); startW=nextWeekKey(weekOf(d)); });
+  groupGalas(g).forEach((d,i)=>{ out.push({gid,i,startD,startW,endD:d,endW:weekOf(d),gala:d,year:d.slice(0,4)}); startD=addDays(d,1); startW=SEASON_START_W[d]||nextWeekKey(weekOf(d)); });
   out.push({gid,i:out.length,startD,startW,endD:null,endW:null,gala:null,year:null,open:true});
   return out;
 }
@@ -1523,7 +1525,7 @@ const inSeasonW=(s,w)=>(!s.startW||w>=s.startW)&&(!s.endW||w<=s.endW);
 const inSeasonD=(s,d)=>(!s.startD||d>=s.startD)&&(!s.endD||d<=s.endD);
 function pastGalas(gid){ const t=lisbonYMD(); return seasonsOf(gid).filter(x=>galaPast(gid,x)); }
 /* After the gala, until Monday: the old season is closed and the new one has not started */
-function votingClosed(gid){ const t=lisbonYMD(), w=curWeek(); return pastGalas(gid).find(x=>x.endW===w)||null; }
+function votingClosed(gid){ const t=lisbonYMD(), w=curWeek(); return pastGalas(gid).find(x=>x.endW===w&&!(SEASON_START_W[x.gala]&&SEASON_START_W[x.gala]<=w))||null; }
 /* Which season the screens show: the current one, or a past one picked with the season selector */
 function viewSeason(gid){ const i=S.seasonSel?.[gid]; if(i!=null){ const x=seasonsOf(gid)[i]; if(x&&galaPast(gid,x)) return x; } return currentSeason(gid); }
 const viewingPast = gid => { const i=S.seasonSel?.[gid]; return i!=null && viewSeason(gid).i===i && currentSeason(gid).i!==i; };

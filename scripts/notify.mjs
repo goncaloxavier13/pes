@@ -3,6 +3,7 @@
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore, FieldValue, FieldPath } from "firebase-admin/firestore";
 import webpush from "web-push";
+const SEASON_START_W = { "2026-12-12": "2026-W50" }; // a votação da semana da Gala 2026 já conta para a época 2027
 
 const VAPID_PUBLIC = process.env.VAPID_PUBLIC_KEY;
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT, VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY;
@@ -122,7 +123,7 @@ const stage = weekdayLx() === "Sun" && hourLx() < 21 ? (hourLx() >= 20 ? "22" : 
 if (stage && st.weekly !== wk + ":" + stage && !(stage === "18" && st.weekly === wk + ":22")) {
   const vr = await loadVR();
   for (const [gid, g] of Object.entries(groups)) {
-    if ((g.galas || []).some(d => d < ymd() && weekOf(d) === wk)) continue; // época fechada depois da Gala
+    if ((g.galas || []).some(d => d < ymd() && weekOf(d) === wk && !(SEASON_START_W[d] && SEASON_START_W[d] <= wk))) continue; // época fechada depois da Gala
     const mem = g.members || []; if (mem.length < 2) continue;
     const done = mem.filter(k => complete(vr, gid, k, wk)); const miss = mem.filter(k => !done.includes(k));
     for (const k of miss) {
@@ -287,7 +288,7 @@ if (nudges.length) {
   const done = st.nudged && st.nudged.day === today ? st.nudged.list || [] : [];
   for (const { from, gid } of nudges) {
     const g = groups[gid]; if (!g) continue;
-    if ((g.galas || []).some(d => d < today && weekOf(d) === wk)) continue;
+    if ((g.galas || []).some(d => d < today && weekOf(d) === wk && !(SEASON_START_W[d] && SEASON_START_W[d] <= wk))) continue;
     const aw = [...Object.entries(awards).filter(([, a]) => a.groupId === gid).map(([id]) => id), ...weekQuestions(gid, wk).map(q => q.id)];
     for (const k of g.members || []) {
       if (k === from || done.includes(k + "|" + gid)) continue;

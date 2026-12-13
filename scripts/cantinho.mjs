@@ -7,6 +7,7 @@ import { getFirestore, FieldValue, FieldPath } from "firebase-admin/firestore";
 import webpush from "web-push";
 import { PHILO, ROUTINE, PREF, PROV } from "./cantinho-temas.mjs";
 import { QUIZ } from "./cantinho-quiz.mjs";
+const SEASON_START_W = { "2026-12-12": "2026-W50" }; // a votação da semana da Gala 2026 já conta para a época 2027
 
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT, VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY, VAPID_PUBLIC = process.env.VAPID_PUBLIC_KEY;
 const DRY = !!(process.env.DRY_WEEK || process.env.DRY_DAY); // test: simulate a week without writing anything
@@ -302,7 +303,7 @@ if (!DRY) { const EA = newSt.early = newSt.early || {};
   const pf = newSt.pf || {};
   if (ed >= PF_DAY0 && pf.launched !== ed && mins >= 21 * 60 + 30 && mins < 23 * 60 + 59) {
     for (const [gid, g] of Object.entries(groups)) { const mem = g.members || []; if (mem.length < 2) continue;
-      if ((g.galas || []).some(d => d < today && weekOf(d) === wk)) continue;
+      if ((g.galas || []).some(d => d < today && weekOf(d) === wk && !(SEASON_START_W[d] && SEASON_START_W[d] <= wk))) continue;
       const pv = prevWeek(wkV); const url = `./?g=${gid}&t=rubricas`;
       for (const k of mem) { const can = weekComplete(gid, k, pv) || weekComplete(gid, k, wkV); const hadPrev = prevEd >= PF_DAY0;
         await send(k, !can ? { title: "⚡ Saiu o Preferias Flash de hoje", body: "Toda a gente já está a escolher… menos tu 🔒 Quem não completou a votação não joga.", tag: "pf-" + ed, url }
