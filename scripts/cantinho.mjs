@@ -340,6 +340,10 @@ if (!DRY) { const TR = newSt.trib = newSt.trib || {};
     if (pub.cur?.caseId && !pub.tried.includes(pub.cur.caseId) && pub.cur.status !== "none") { pub.tried.push(pub.cur.caseId); changed = true; } // casos já levados a julgamento
     const ts = TR[gid] = TR[gid] || {};
     const sidRd = reads[sid]?.trib || {};
+    // arquivo: completa os processos antigos (antes de o arquivo existir) com a acusação, a sentença, a defesa e o recurso, a partir da caixa do Meritíssimo
+    pub.hist = pub.hist.map(h => { if (h.desc !== undefined) return h; const ib = Object.values(sidRd.inbox || {}).find(x => x && x.gid === gid && x.title === h.title && x.accused === h.accused);
+      const v = sidRd.verdict?.[gid]?.[h.w]; const dfs = sidRd.defense?.[gid + "_" + h.w]; const ap = sidRd.appeal?.[gid]?.[h.w]; changed = true;
+      return { ...h, desc: ib?.desc || "", text: v?.text || "", defense: dfs ? (dfs.text || "") : null, first: v?.result || null, appeal: ap ? { decision: ap.decision, text: ap.text || "" } : null }; });
     // caixa do Meritíssimo: nunca mostra quem acusou; se o autor retirar um caso ainda por julgar, sai da caixa
     // anonimato total: na caixa do Meritíssimo os casos têm um código ao calhas (sem hora, sem autor); a ligação ao caso original só existe aqui, no estado do servidor
     ts.map = ts.map || {}; const rid = () => "k" + Math.random().toString(36).slice(2, 12);
@@ -448,7 +452,8 @@ if (!DRY) { const TR = newSt.trib = newSt.trib || {};
           caseAcc: byAcc[cur.accused] || 1, elig: elig.length, reacted: jfN + recN, jf: jfN, rec: recN,
           trialH: cur.trialAt ? Math.max(0, Math.round((loc(cur.trialAt) - subEnd) / 36e5)) : null, verdLeftH: cur.at ? Math.max(0, Math.round((verdEnd - loc(cur.at)) / 36e5)) : null,
           words: (cur.text || "").split(/\s+/).filter(Boolean).length, appealWords: (cur.appeal?.text || "").split(/\s+/).filter(Boolean).length, defWords: (cur.defense || "").split(/\s+/).filter(Boolean).length, fines, at: Date.now() };
-        pub.hist = [...pub.hist.filter(h => h.no !== cur.no), { no: cur.no, w: W, title: cur.title, accused: cur.accused, result: cur.final, penalty: cur.final === "cond" ? cur.penalty || null : null, jf: jfN, rec: recN }];
+        pub.hist = [...pub.hist.filter(h => h.no !== cur.no), { no: cur.no, w: W, title: cur.title, accused: cur.accused, result: cur.final, penalty: cur.final === "cond" ? cur.penalty || null : null, jf: jfN, rec: recN,
+          /* arquivo: o processo completo, para consulta */ desc: cur.desc || "", text: cur.text || "", defense: "defense" in cur ? (cur.defense || "") : null, first: cur.result || null, appeal: cur.appeal || null, rxFinal: cur.rxFinal || null, at: cur.at || null }];
         await allSend({ title: `📜 O resumo do Processo n.º ${cur.no} já saiu`, body: "Acusações, defesa, veredicto, votos e recurso: a semana do tribunal toda, com números 🍿", tag: "trib-sum-" + W, url: url + "&tsum=1" },
           { title: `📜 Saiu o resumo do Processo n.º ${cur.no}`, body: "Toda a gente já está a rir-se… menos tu, que não votaste 🔒", tag: "trib-sum-" + W, url }); }
     };
