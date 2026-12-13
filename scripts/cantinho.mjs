@@ -504,5 +504,11 @@ if (!DRY) { const ownerKey = (await db.doc("config/app").get()).data()?.ownerKey
       for (const k of mem) await send(k, { title: `✅ «${it.name}» já está na app!`, body: it.by ? `Ideia do ${first(it.by)}, aprovada pelo povo. Obrigado, ${first(it.by)} 🙌` : "Ideia aprovada pelo povo. Uma app feita por todos, para todos 🙌", tag: "idea-" + pid, url: `./?g=${gid}&t=rubricas&portal=1` }); } }
   for (const [gid, P] of Object.entries(pubs)) if (P.ch) await db.doc("groups/" + gid).set({ ideas: { items: P.items } }, { merge: true });
 }
+
+// ── 🏆 Votação final da Gala: avisa o criador quando já votaram todos (só contagens) ──
+if (!DRY) { const ownerKey = (await db.doc("config/app").get()).data()?.ownerKey; const GN = newSt.gvAll = newSt.gvAll || {};
+  if (ownerKey) for (const [gid, g] of Object.entries(groups)) for (const [d, v] of Object.entries(g.galaVote || {})) {
+    if (!v?.open || v.closedAt || GN[gid + d]) continue; const mem = g.members || []; const n = mem.filter(k => reads[k]?.galaVote?.[d]).length;
+    if (mem.length && n >= mem.length) { GN[gid + d] = Date.now(); await send(ownerKey, { title: "🗳️ Já votaram todos nos prémios!", body: "Vai a Prémios e Gala: fecha a votação, confirma e resolve os empates, se houver.", tag: "gala-all-" + d, url: `./?g=${gid}&t=premios` }); console.log("Votação final: todos votaram."); } } }
 if (!DRY) await stRef.set(newSt);
 console.log(`Feito: ${sent} notificações.`);
