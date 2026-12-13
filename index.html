@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797186623">
+<meta name="pes-version" content="1797187447">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1717,12 +1717,12 @@ function back(){ S.route.pop(); render(); }
 function setTab(t){ S.tab=t; S.route=[]; render(); }
 function enterGroup(gid,tab="dash"){ if(S.groupId!==gid) S.localVotes={}; S.groupId=gid; lsSet("group",gid); setTab(tab); }
 /* Deep links from push notifications: ?g=<group>&t=<tab>&c=<chat> */
-function parseLink(u){ try{ const q=new URL(u,location.href).searchParams; const g=q.get("g"); if(!g) return null; return {g,t:q.get("t")||"dash",c:q.get("c"),sum:q.get("sum")==="1",news:q.get("news")==="1",portal:q.get("portal")==="1",trib:q.get("trib")==="1",tstory:q.get("tstory")==="1",tsum:q.get("tsum")==="1"}; }catch{ return null; } }
+function parseLink(u){ try{ const q=new URL(u,location.href).searchParams; const g=q.get("g"); if(!g) return null; return {g,t:q.get("t")||"dash",c:q.get("c"),sum:q.get("sum")==="1",news:q.get("news")==="1",portal:q.get("portal")==="1",trib:q.get("trib")==="1",tstory:q.get("tstory")==="1",tsum:q.get("tsum")==="1",gala:q.get("gala")==="1"}; }catch{ return null; } }
 S.pendingLink=parseLink(location.href); if(S.pendingLink){ try{ history.replaceState(null,"",location.pathname); }catch{} }
 navigator.serviceWorker?.addEventListener?.("message",e=>{ if(e.data?.type==="open"){ const l=parseLink(e.data.url); if(l){ S.pendingLink=l; render(); } } });
 function applyLink(){ const l=S.pendingLink; if(!l||!S.loaded.has("ready")||!ME()) return; S.pendingLink=null;
   if(!myGroups().some(g=>g.id===l.g)) return; if(S.groupId!==l.g) S.localVotes={}; S.groupId=l.g; lsSet("group",l.g);
-  S.tab=normTab(l.t||"epoca"); S.route=[]; if(l.c&&S.chats[l.c]) S.route=[{name:"chat",arg:l.c}]; if(l.sum&&l.c&&S.chats[l.c]) setTimeout(()=>cantSummarySheet(l.c),400); if(l.tstory){ S.wsChecked=true; lsSet(NEWS_ID,true); setTimeout(()=>{ while(layers.length) popLayer(); tribStories(); },500); } if(l.trib){ S.wsChecked=true; setTimeout(()=>{ while(layers.length) popLayer(); tribSheet(); if(l.tsum&&!trLocked(l.g)) setTimeout(()=>tribSummary(l.g),400); },500); } if(l.portal){ S.wsChecked=true; setTimeout(()=>{ while(layers.length) popLayer(); portalSheet(); },500); } if(l.news){ S.wsChecked=true; setTimeout(()=>{ while(layers.length) popLayer(); newsStories(); },500); } }
+  S.tab=normTab(l.t||"epoca"); S.route=[]; if(l.c&&S.chats[l.c]) S.route=[{name:"chat",arg:l.c}]; if(l.sum&&l.c&&S.chats[l.c]) setTimeout(()=>cantSummarySheet(l.c),400); if(l.tstory){ S.wsChecked=true; lsSet(NEWS_ID,true); setTimeout(()=>{ while(layers.length) popLayer(); tribStories(); },500); } if(l.trib){ S.wsChecked=true; setTimeout(()=>{ while(layers.length) popLayer(); tribSheet(); if(l.tsum&&!trLocked(l.g)) setTimeout(()=>tribSummary(l.g),400); },500); } if(l.gala){ S.wsChecked=true; setTimeout(()=>{ while(layers.length) popLayer(); const lg=pastGalas(l.g).pop(); if(lg) openGala(l.g,lg.i); },600); } if(l.portal){ S.wsChecked=true; setTimeout(()=>{ while(layers.length) popLayer(); portalSheet(); },500); } if(l.news){ S.wsChecked=true; setTimeout(()=>{ while(layers.length) popLayer(); newsStories(); },500); } }
 let scrollMem={}; let lastKey=""; let renderQueued=false;
 function scheduleRender(){ if(renderQueued) return; renderQueued=true; requestAnimationFrame(()=>{ renderQueued=false; if(S.fb&&S.uid&&fbSubs.length) fbScope(); render(); layers.forEach(L=>L.live&&L.render()); }); }
 
@@ -2096,7 +2096,7 @@ function dashScreen(){
     :awards.map(a=>awardBlock(g,a,true)).join(`<div style="height:12px"></div>`);
   S.dashParts={rankHtml,prizeHtml,achHtml};
   return `<div class="scroll pad-tabs" data-key="dash">${head}${previewBanner()}${past?"":bdayBanner(g)+nudgedBanner(g)}${past?pastSeasonBanner(g):seasonBanner(g)}${past?"":votedCard(g)}
-    ${past?`<div class="section" style="margin-top:14px"><div class="stats">${ctaBtn}</div></div>`:nb?`<div class="section" style="margin-top:14px">${nb}</div>`:""}
+    ${past?"":nb?`<div class="section" style="margin-top:14px">${nb}</div>`:""}
     ${dsec("📈","Resumo da época",`<div class="stats">
         ${stat(st.created,"Eventos criados","nesta época")}
         ${stat(st.attended,"Presenças",`em ${st.invited} ${st.invited===1?"evento":"eventos"}`)}
@@ -2191,7 +2191,7 @@ function eventCard(e,me){
 /* ───────────────────────── screens: journey ───────────────────────── */
 function journeyScreen(route){
   const g=curGroup(); const me=ME();
-  const head=g=>navhead("Prémios e Gala",g?seasonName(g.id,viewSeason(g.id)):"",g?`<div style="display:flex;gap:8px"><button class="roundbtn" data-act="galaInfo" data-arg="${g.id}" aria-label="Gala de fim de ano" style="color:var(--gold)">${ic("trophy")}</button>${isAdmin(g)?`<button class="roundbtn" data-act="newAward" aria-label="Novo prémio">${ic("plus")}</button>`:""}</div>`:"");
+  const head=g=>navhead("Prémios e Gala",g?seasonName(g.id,viewSeason(g.id)):"",g?`<div style="display:flex;gap:8px">${isAdmin(g)?`<button class="roundbtn" data-act="newAward" aria-label="Novo prémio">${ic("plus")}</button>`:""}</div>`:"");
   if(!g) return `${head(null)}<div class="scroll pad-bottom" data-key="journey">${noGroup()}</div>`;
   const aw=groupAwards(g.id); const past=viewingPast(g.id); const closed=past?null:votingClosed(g.id); const hid=resultsHidden(g.id);
   const w=curWeek(); const v=S.votes[me]?.weeks?.[w]||{}; const qs=weekQuestions(g.id);
@@ -2201,10 +2201,7 @@ function journeyScreen(route){
       <div class="jvtop"><span class="jvico">${ic(done?"check":"edit")}</span><span style="flex:1;text-align:left"><b>${done?"Votação da semana feita":"Votação da semana"}</b><small>${done?"Podes alterar até domingo, 21:00":`Semana de ${esc(weekRange(w))} · até domingo, 21:00`}</small></span>${ic("right")}</div>
       <div class="jvpills">${pill(rOk,"Ranking")}${aw.length?pill(aN===aw.length,`Prémios ${aN}/${aw.length}`):""}${qs.length?pill(qN===qs.length,`Perguntas ${qN}/${qs.length}`):""}</div></button></div>`;
   const awardsSec=aw.length?`<div class="section"><div class="label">Prémios da época</div>
-      ${(()=>{ const cs=currentSeason(g.id); const lg=pastGalas(g.id).pop(); const sx=cs.gala&&galaOpen(g.id,cs)?cs:lg&&galaOpen(g.id,lg)?lg:null;
-        if(sx) return `<button class="galabanner" data-act="openGala" data-arg="${g.id}|${sx.i}" style="margin-bottom:12px"><span class="ge">🎬</span><span style="flex:1;text-align:left"><b>O resumo do ano ${esc(sx.year)}</b><small>Revê a Gala: estatísticas, evolução dos prémios e os vencedores</small></span>${ic("right")}</button>`;
-        if(S.isOwner&&cs.gala) return `<button class="galabanner" data-act="openGala" data-arg="${g.id}|${cs.i}|preview" style="margin-bottom:12px"><span class="ge">🎬</span><span style="flex:1;text-align:left"><b>O resumo do ano ${esc(cs.year)}</b><small>Pré-visualização · só tu vês</small></span>${ic("right")}</button>`;
-        return ""; })()}
+
       ${hid?`<div class="card list">${aw.map(a=>`<div class="row" style="align-items:flex-start"><span style="font-size:24px;width:32px;text-align:center">${esc(a.emoji||"🏆")}</span><div class="grow"><div class="rowtitle">${esc(a.label)}</div></div>${isAdmin(g)?`<button class="iconbtn" data-act="delAward" data-arg="${a.id}" aria-label="Apagar prémio" style="color:var(--red)">${ic("trash")}</button>`:""}</div>`).join("")}</div>`
       : aw.map(a=>`<div style="margin-bottom:16px"><div class="award" style="margin-bottom:10px"><span class="emo">${esc(a.emoji||"🏆")}</span><h3>${esc(a.label)}</h3><button class="minibtn" data-act="evolution" data-arg="${a.id}">${ic("trend")}Evolução</button>${isAdmin(g)&&!past?`<button class="iconbtn" data-act="delAward" data-arg="${a.id}" aria-label="Apagar prémio" style="color:var(--red)">${ic("trash")}</button>`:""}</div>${awardBlock(g,a,false)}</div>`).join("")}</div>`
     : `<div class="section"><div class="label">Prémios da época</div><div class="card"><div class="empty"><div class="ico">${ic("trophy")}</div><h3>Ainda não há prémios</h3><p>${isAdmin(g)?"Cria o primeiro prémio com + ou começa com os sugeridos.":"Os admins do grupo ainda não criaram prémios."}</p>${isAdmin(g)?`<button class="btn ghost" style="margin-top:8px" data-act="suggestAwards" data-arg="${g.id}">${ic("trophy")}Adicionar prémios sugeridos</button>`:""}</div></div></div>`;
@@ -3086,19 +3083,27 @@ function trSidVotes(gid,c){ const v=S.reads[ME()]?.trib?.rxLive?.[gid+"_"+c.w]||
   return `<div class="card pad" style="margin-top:10px"><div class="rowsub" style="margin-bottom:8px;white-space:normal">${c.status==="appeal"?"📢 Os votos já são públicos":`🔒 Só o ${MER} vê isto · fica público às 20:00 de sexta`}</div><div class="trsvs">${col("👏","Justiça feita",v.jf||0,v.jfWho||[])}${col("🔁","Recurso",v.rec||0,v.recWho||[])}</div></div>`; }
 function TR_DISC_WRAP(f){ return ()=>{ const h=f(); return h+`<p class="trdisc">⚠️ <b>Aviso legal:</b> as acusações, sentenças e penas do Tribunal do Sr. Sid são da exclusiva responsabilidade do ${MER} e de quem as submete. O Cláudio e o criador da app não se responsabilizam por nada do que aqui se decide.</p>`; }; }
 function tribSheet(){ const g=curGroup(); if(!g) return; const gid=g.id; const me=ME(); if(trLocked(gid)){ teaseSheet(); return; } lsSet("trseen:"+gid,trTok(trCur(gid))); setTimeout(()=>{ try{ if(S.tab==="rubricas") render(); }catch{} },0);
-  const st={accused:null,pick:null,res:null,dec:null,tab:"now"};
+  const st={accused:null,pick:null,res:null,dec:null,tab:"now",who:null};
   const L=openSheet({title:"⚖️ Tribunal do Sr. Sid",left:"Fechar",live:true,body:TR_DISC_WRAP(()=>{ const c=trCur(gid); const m=trMins(); const sid=isSid(gid); const T=S.groups[gid]?.trib||{}; const my=S.reads[me]?.trib||{};
-    const only=trOnlyCase(gid); if(only) st.tab="now"; const tabs=only?`<p class="info" style="text-align:center;margin:0 0 12px">Não completaste a votação da semana passada, mas és o acusado: podes ver o teu processo e reagir ao veredicto.</p>`:`<div class="seg" style="margin-bottom:14px">${[["now","Esta semana"],["arch","Processos"],["pens","Penas"],["cad","Cadastro"]].map(([k,l])=>`<button data-trtab="${k}" class="${st.tab===k?"on":""}" style="font-size:13px;padding:0 4px">${l}</button>`).join("")}</div>`;
+    const only=trOnlyCase(gid); if(only) st.tab="now"; const tabs=only?`<p class="info" style="text-align:center;margin:0 0 12px">Não completaste a votação da semana passada, mas és o acusado: podes ver o teu processo e reagir ao veredicto.</p>`:`<div class="seg" style="margin-bottom:14px">${[["now","Esta semana"],["arch","Arquivo"]].map(([k,l])=>`<button data-trtab="${k}" class="${st.tab===k?"on":""}">${l}</button>`).join("")}</div>`;
     let out=`<div class="trhead"><div class="trgavel">⚖️</div><h2>Tribunal do Sr. Sid</h2><p>Aqui ele é sempre tratado por <b>${MER}</b>.</p><button class="linkbtn" data-trhow style="margin-top:6px;color:var(--accent);font-weight:600">Como funciona?</button></div>`+tabs;
-    if(st.tab==="pens"){ const pens=(T.pens||[]); const open=pens.filter(p=>!p.done), done=pens.filter(p=>p.done);
+    if(st.tab==="pens"||st.tab==="cad") st.tab="arch";
+    if(false){ const pens=(T.pens||[]); const open=pens.filter(p=>!p.done), done=pens.filter(p=>p.done);
       const row=p=>`<div class="row" style="align-items:flex-start">${avatar(p.k,34)}<div class="grow"><div class="rowtitle" style="white-space:normal">${esc(nm(p.k))}</div><div class="rowsub" style="white-space:normal">${p.kind==="fino"?"🍺 Fino":"🔨 Pena"} · Processo n.º ${esc(p.no)} · ${esc(p.text)}</div></div>${sid?`<button class="btn sm ${p.done?"ghost":""}" data-trdone="${p.id}|${p.done?0:1}">${p.done?"Reabrir":"Cumprida"}</button>`:(p.done?`<span class="chip">Cumprida ✓</span>`:"")}</div>`;
       out+=`<div class="label">Por cumprir (${open.length})</div>${open.length?`<div class="card list">${open.map(row).join("")}</div>`:`<p class="info">Nenhuma pena por cumprir. A justiça descansa 😇</p>`}`;
       if(done.length) out+=`<div class="label" style="margin-top:16px">Cumpridas (${done.length})</div><div class="card list">${done.map(row).join("")}</div>`;
       out+=`<p class="info">Só o ${MER} pode dar uma pena ou um fino como cumprido.</p>`; return out; }
-    if(st.tab==="arch"){ const hist=(T.hist||[]).slice().sort((a,b)=>String(b.no).localeCompare(String(a.no)));
-      out+=hist.length?`<p class="info" style="margin-top:0">Todos os processos já julgados. Toca num para ler a acusação, a defesa e a sentença.</p><div class="card list">${hist.map((h,i)=>`<button class="row" data-trarch="${esc(h.no)}" style="align-items:flex-start"><span style="font-size:22px;width:30px;text-align:center">${h.result==="cond"?"🔨":"🕊️"}</span><div class="grow"><div class="rowsub">Processo n.º ${esc(h.no)}${h.w?` · ${esc(weekRange(h.w))}`:""}</div><div class="rowtitle" style="white-space:normal">${esc(h.title)}</div><div class="rowsub">${esc(nm(h.accused))} · ${h.result==="cond"?"Condenado":"Absolvido"}${h.appeal&&h.appeal.decision&&h.appeal.decision!=="none"?" · com recurso":""}</div></div>${ic("right",'style="width:18px;height:18px;color:var(--muted);flex:none;margin-top:12px"')}</button>`).join("")}</div>`
-        :`<div class="empty" style="margin-top:20px"><div class="ico">🗄️</div><h3>Ainda não há processos</h3><p>Os processos julgados ficam aqui para consulta.</p></div>`; return out; }
-    if(st.tab==="cad"){ const hist=T.hist||[]; const mem=(g.members||[]).slice().sort((a,b)=>nm(a).localeCompare(nm(b)));
+    if(st.tab==="arch"){ const hist=(T.hist||[]).slice().sort((a,b)=>String(b.no).localeCompare(String(a.no))); const pens=(T.pens||[]); const open=pens.filter(p=>!p.done), done=pens.filter(p=>p.done);
+      const prow=p=>`<div class="row" style="align-items:flex-start">${avatar(p.k,34)}<div class="grow"><div class="rowtitle" style="white-space:normal">${esc(nm(p.k))}</div><div class="rowsub" style="white-space:normal">${p.kind==="fino"?"🍺 Fino":"🔨 Pena"} · Processo n.º ${esc(p.no)} · ${esc(p.text)}</div></div>${sid?`<button class="btn sm ${p.done?"ghost":""}" data-trdone="${p.id}|${p.done?0:1}">${p.done?"Reabrir":"Cumprida"}</button>`:(p.done?`<span class="chip">Cumprida ✓</span>`:"")}</div>`;
+      out+=`<div class="label">⚖️ Penas por cumprir (${open.length})</div>${open.length?`<div class="card list">${open.map(prow).join("")}</div>`:`<p class="info" style="margin-top:0">Nenhuma pena por cumprir. A justiça descansa 😇</p>`}`;
+      if(done.length) out+=`<div class="trfold" style="border:0;padding:0;margin:6px 4px 0"><button class="trfold-h" type="button"><small>Penas cumpridas (${done.length})</small><span class="trfold-i">${ic("right")}</span></button><div class="trfold-b"><div class="card list" style="margin-top:8px">${done.map(prow).join("")}</div></div></div>`;
+      const who=[...new Set(hist.map(h=>h.accused))].sort((a,b)=>nm(a).localeCompare(nm(b))); const f=st.who&&who.includes(st.who)?st.who:null; const list=f?hist.filter(h=>h.accused===f):hist;
+      out+=`<div class="label" style="margin-top:20px">🗄️ Processos (${hist.length})</div>`;
+      if(hist.length){ out+=`<div class="chips" style="margin:0 0 10px">${[`<button type="button" class="namechip ${!f?"sel":""}" data-trwho2="">Todos</button>`,...who.map(k=>{ const n=hist.filter(h=>h.accused===k).length; return `<button type="button" class="namechip ${f===k?"sel":""}" data-trwho2="${k}">${avatar(k,22)}${esc(first(nm(k)))} · ${n}</button>`; })].join("")}</div>`;
+        out+=`<div class="card list">${list.map(h=>`<button class="row" data-trarch="${esc(h.no)}" style="align-items:flex-start"><span style="font-size:22px;width:30px;text-align:center">${h.result==="cond"?"🔨":"🕊️"}</span><div class="grow"><div class="rowsub">Processo n.º ${esc(h.no)}${h.w?` · ${esc(weekRange(h.w))}`:""}</div><div class="rowtitle" style="white-space:normal">${esc(h.title)}</div><div class="rowsub">${esc(nm(h.accused))} · ${h.result==="cond"?"Condenado":"Absolvido"}${h.appeal&&h.appeal.decision&&h.appeal.decision!=="none"?" · com recurso":""}</div></div>${ic("right",'style="width:18px;height:18px;color:var(--muted);flex:none;margin-top:12px"')}</button>`).join("")}</div><p class="info">Toca num processo para ler a acusação, a defesa e a sentença.</p>`; }
+      else out+=`<p class="info" style="margin-top:0">Ainda não há processos julgados.</p>`;
+      return out; }
+    if(false){ const hist=T.hist||[]; const mem=(g.members||[]).slice().sort((a,b)=>nm(a).localeCompare(nm(b)));
       out+=`<p class="info" style="margin-top:0">Ficha de cadastro de cada membro: todos os casos em que foi acusado, com o resultado final.</p><div class="card list">${mem.map(k=>{ const h=hist.filter(x=>x.accused===k); const nc=h.filter(x=>x.result==="cond").length;
         return `<button class="row" data-trcad="${k}">${avatar(k,34)}<div class="grow"><div class="rowtitle">${esc(nm(k))}</div><div class="rowsub">${h.length?`${h.length} ${h.length===1?"processo":"processos"} · ${nc} ${nc===1?"condenação":"condenações"}`:"Cadastro limpo"}</div></div>${ic("right",'style="width:18px;height:18px;color:var(--muted);flex:none"')}</button>`; }).join("")}</div>`; return out; }
     // ── esta semana: 1) em que fase estamos, 2) o que podes fazer agora, 3) o processo, 4) os teus casos ──
@@ -3111,7 +3116,7 @@ function tribSheet(){ const g=curGroup(); if(!g) return; const gid=g.id; const m
             <div class="field"><label for="trdef">Defesa</label><textarea id="trdef" class="input" maxlength="8000" rows="5" placeholder="Meritíssimo, venho por este meio…"></textarea></div><button class="btn block" data-trdefsend>Enviar defesa</button></div>`;
         else act+=`<p class="info" style="margin-top:12px">O prazo para a tua defesa terminou. O ${MER} vai julgar sem a ouvir.</p>`; }
       if(sid) act+=`<div class="card pad trform" style="margin-top:12px"><b>🛡️ Defesa do arguido</b> <small class="muted">· só o ${MER} vê</small>${sidDef?`<p style="white-space:pre-wrap;margin-top:8px">${esc(sidDef.text)}</p>`:dOpen?`<p class="info" style="margin:6px 0 0">O arguido tem até ${trWhen(c.defEnd)} para se defender. A sentença só pode ser proferida depois de chegar a defesa ou de acabar o prazo.</p>`:`<p class="info" style="margin:6px 0 0">O arguido não apresentou defesa.</p>`}</div>`;
-      else if(!isAcc) act+=`<p class="info" style="margin-top:12px">${dOpen?`O arguido tem até ${trWhen(c.defEnd)} para apresentar a defesa. Só o ${MER} a lê; é publicada com o veredicto.`:`O ${MER} vai proferir sentença até ${vTxt}. A defesa é publicada junto com o veredicto. Quem acusou continua anónimo 🤫`}</p>`;
+
       if(sid&&!sent&&m<vEnd&&(!dOpen||sidDef)) act+=`<div class="card pad trform" style="margin-top:12px"><b>Proferir sentença</b><p class="info" style="margin:4px 0 10px">Até ${vTxt} (faltam ${trLeft(vEnd)}).</p>
           <div class="seg" style="margin-bottom:10px"><button data-trres="cond" class="${st.res==="cond"?"on":""}">🔨 Condenado</button><button data-trres="abs" class="${st.res==="abs"?"on":""}">🕊️ Absolvido</button></div>
           <div class="field"><label for="trsent">Sentença</label><textarea id="trsent" class="input" maxlength="8000" rows="4" placeholder="Este tribunal, em nome do povo do El Calderón…"></textarea></div>
@@ -3123,13 +3128,13 @@ function tribSheet(){ const g=curGroup(); if(!g) return; const gid=g.id; const m
       act+=sid?trSidVotes(gid,c):`<p class="trcount">🤫 Os votos são secretos: só o ${MER} vê quantos há e quem votou em quê. Ficam públicos às 20:00 de sexta.</p>`;
       act+=`<p class="info">${sid?`O ${MER} não vota.`:mine?"Já votaste. Só podes votar uma vez.":"Só podes votar uma vez."} Vai a recurso com pelo menos 3 🔁 e mais 🔁 do que 👏. Se o recurso falhar, quem pediu recurso paga um fino ao ${MER} 🍺</p>`; }
     if(c.status==="appeal"){ const sent=S.reads[me]?.trib?.appeal?.[gid]?.[c.w];
-      act+=sid?trSidVotes(gid,c):`<p class="trcount">🔁 O caso vai a recurso. O ${MER} decide até domingo às 21:00.</p>`;
+      if(sid) act+=trSidVotes(gid,c);
       if(sid&&!sent&&m<TR_APP){ act+=`<div class="label" style="margin-top:14px">Decisão do recurso · até domingo às 21:00</div>
         <div class="card list">${[["keep","Mantém a sentença","Quem pediu recurso fica a dever-lhe um fino 🍺"],["revise","Revê a sentença",`O resultado inverte-se: passa a ${c.result==="cond"?"absolvido":"condenado"}`]].map(([k,t,d])=>`<button class="row" data-trdec="${k}"><span style="font-size:20px">${st.dec===k?"🔵":"⚪️"}</span><div class="grow"><div class="rowtitle">${t}</div><div class="rowsub" style="white-space:normal">${d}</div></div></button>`).join("")}</div>
         ${st.dec==="revise"&&c.result==="abs"?`<div class="field"><label for="trappen">Pena simbólica</label><input id="trappen" class="input" maxlength="300" placeholder="Ex.: paga os cafés da próxima vez"></div>`:""}
         <div class="field"><label for="trapptxt">Fundamentação</label><textarea id="trapptxt" class="input" maxlength="8000" rows="4" placeholder="O tribunal, depois de ponderar…"></textarea></div>
         <button class="btn block" data-trapp ${st.dec?"":"disabled"}>Publicar decisão do recurso</button>`; }
-      else act+=`<p class="info" style="margin-top:12px">${sent?"Decisão enviada. Está a ser publicada…":`O ${MER} vai decidir até domingo às 21:00: mantém a sentença (e quem pediu recurso paga um fino 🍺) ou revê-a.`}</p>`; }
+      else if(sid&&sent) act+=`<p class="info" style="margin-top:12px">Decisão enviada. Está a ser publicada…</p>`; }
     if(c.status==="none") act+=`<div class="empty" style="margin-top:20px"><div class="ico">🪑</div><h3>Semana sem julgamento</h3><p>O ${MER} não proferiu sentença esta semana. Na segunda abre um tribunal novo.</p></div>`;
     if(c.status==="sub"){
       if(m<TR_SUB&&!sid){
@@ -3148,7 +3153,7 @@ function tribSheet(){ const g=curGroup(); if(!g) return; const gid=g.id; const m
         else if(m>=trPickM()) act+=`<p class="info">A escolha fechou (${trPickTxt()}) sem nenhum caso escolhido: esta semana não há julgamento. Os casos ficam guardados para a próxima.</p>`;
         else if(all.length) act+=`<p class="info"><b>Escolha até ${trPickTxt()}</b> (faltam ${trLeft(trPickM())}). Escolha um caso e leve-o a julgamento: fica visível para todos (título, descrição e arguido). O arguido tem 24 horas para apresentar a defesa, e só depois pode proferir a sentença. Quem acusou continua anónimo.</p><button class="btn block" data-trtrial ${st.pick?"":"disabled"}>⚖️ Levar a julgamento</button>`; }
       else if(m>=trPickM()) act+=`<div class="empty" style="margin-top:20px"><div class="ico">🪑</div><h3>Semana sem julgamento</h3><p>O ${MER} não escolheu nenhum caso até ${trPickTxt()}. Os casos ficam guardados para a próxima semana.</p></div>`;
-      else if(m>=TR_SUB) act+=`<div class="empty" style="margin-top:20px"><div class="ico">🧑‍⚖️</div><h3>O ${MER} está a escolher o caso</h3><p>Até ${trPickTxt()}. Pode escolher um caso desta semana ou de semanas anteriores. Quando escolher, o caso aparece aqui e o arguido tem 24 horas para se defender.</p></div>`; }
+ }
     out+=trPhase(c,m)+act+caseH;
     // os meus casos ainda por julgar (de qualquer semana): posso retirá-los
     if(!sid&&st.tab==="now"){ const tried=trTried(gid); const subs=Object.entries(my.sub||{}).filter(([id,x])=>x&&x.gid===gid&&!tried.includes(id)).sort((a,b)=>b[1].at-a[1].at);
@@ -3156,6 +3161,7 @@ function tribSheet(){ const g=curGroup(); if(!g) return; const gid=g.id; const m
     return out; }),
   onMount:L=>{
     L.body.addEventListener("click",e=>{ const f=e.target.closest(".trfold-h,.trfold-p"); if(f){ f.closest(".trfold").classList.toggle("open"); return; }
+      const fw=e.target.closest("[data-trwho2]"); if(fw){ st.who=fw.dataset.trwho2||null; L.render(true); return; }
       const ar=e.target.closest("[data-trarch]"); if(ar){ const h=(S.groups[gid]?.trib?.hist||[]).find(x=>String(x.no)===ar.dataset.trarch); if(h) trArchSheet(gid,h); } });
     // nunca apagar o que se está a escrever: com um campo em foco, as atualizações ao vivo esperam; ao redesenhar, os textos ficam
     const base=L.render; let pending=false;
@@ -3689,7 +3695,7 @@ function photoViewer(eid,photos,i){
 /* ───────────────────────── Gala de fim de ano ───────────────────────── */
 function seasonBanner(g){
   const closed=votingClosed(g.id); const s=currentSeason(g.id); const last=pastGalas(g.id).pop();
-  if(closed) return `<div class="section" style="margin-top:12px"><button class="galabanner" data-act="openGala" data-arg="${g.id}|${closed.i}"><span class="ge">🎉</span><span style="flex:1;text-align:left"><b>A Gala ${esc(closed.year)} já foi</b><small>Começa uma época nova: tudo recomeça do zero segunda-feira. Toca para rever a gala.</small></span>${ic("right")}</button></div>`;
+  if(closed) return `<div class="banner" style="margin-top:12px">${ic("star")}<span>A Gala ${esc(closed.year)} já foi. Começa uma época nova, com tudo a zero. O resumo do ano está em Prémios e Gala.</span></div>`;
   if(last&&daysUntil(last.gala)>=-14&&s.open) return `<div class="banner" style="margin-top:12px">${ic("star")}<span>Época nova desde ${esc(shortDate(addDays(last.gala,1)))}. Os números recomeçaram do zero.</span></div>`;
   return "";
 }
@@ -3787,6 +3793,7 @@ function galaBanner(g){
     : S.isOwner ? b("galaOwner",`${g.id}|${s.gala}`,"🏆",(s.gala===lisbonYMD()?`A Gala ${esc(s.year)} é hoje!`:`A Gala ${esc(s.year)} está à espera de começar`),!gvState(g.id,s.gala)?.open?"Só tu vês: abre aqui a votação final, no jantar.":gvIsOpen(g.id,s.gala)?"🗳️ Votação final aberta · toca para ver quem já votou":"Votação fechada · toca para começar a Gala")
     : gvIsOpen(g.id,s.gala) ? b("galaVote",`${g.id}|${s.gala}`,"🗳️","Votação final da Gala",gvMine(s.gala)?"Já votaste ✓ · os vencedores são revelados no jantar":"Vota agora nos prémios do ano. Só podes votar uma vez.")
     : b("galaInfo",g.id,"🏆",(s.gala===lisbonYMD()?`A Gala ${esc(s.year)} é hoje!`:`A Gala ${esc(s.year)} está à espera de começar`),"Começa no jantar, quando o Gonçalo a abrir.");
+  if(last&&daysUntil(last.gala)>=-45&&galaOpen(g.id,last)) return b("openGala",`${g.id}|${last.i}`,"🎬",`O resumo do ano ${esc(last.year)}`,"Revê a Gala: estatísticas, evolução dos prémios e os vencedores.");
   if(s.gala){ const n=daysUntil(s.gala); return b("galaInfo",g.id,"🏆",`Gala ${esc(s.year)} · ${esc(shortDate(s.gala))}`,`${n===1?"Falta 1 dia":`Faltam ${n} dias`} · prémios revelados no jantar`); }
   if(last&&daysUntil(last.gala)>=-30) return b("openGala",`${g.id}|${last.i}`,"🎞️",`Rever a Gala ${esc(last.year)}`,"Já começou uma época nova.");
   return b("galaInfo",g.id,"🏆","Próxima gala",admin?"Data por definir. Toca para escolher o dia.":"Data por definir pelos admins do grupo.");
@@ -3803,8 +3810,8 @@ function galaInfoSheet(gid){
     : `<div class="card pad galainfo"><div class="gi-emo">🗓️</div><h2>Próxima gala</h2><p class="gi-date">Data por definir</p>
         ${admin?`<button class="btn block" data-act="galaDate" data-arg="${gid}">${ic("cal")}Definir data da gala</button>`:`<p class="small muted">Os admins do grupo escolhem o dia da gala.</p>`}</div>
       <p class="info">A Gala fecha a época: revela os prémios e o ranking de amizade. No dia seguinte começa uma época nova, com tudo a zero.</p>`;
-    const arch=past.length?`<div class="section" style="margin-top:22px"><div class="label">Galas anteriores</div><div class="card list">${past.map(x=>`<button class="row" data-act="openGala" data-arg="${gid}|${x.i}"><span style="font-size:22px">🎞️</span><div class="grow"><div class="rowtitle">Gala ${esc(x.year)}</div><div class="rowsub">${esc(fmtDate(x.gala))}</div></div><span class="muted">${ic("right",'style="width:18px;height:18px"')}</span></button>`).join("")}</div></div>`:"";
-    const prev=S.isOwner||S.preview?`<div class="section" style="margin-top:22px"><div class="label">Ferramentas do dono da app</div><div class="card list"><button class="row" data-act="openGala" data-arg="${gid}|${s.i}|preview"><div class="grow"><div class="rowtitle">Pré-visualizar a gala desta época</div><div class="rowsub">Só para testar. Mostra os resultados atuais.</div></div><span class="muted">${ic("right",'style="width:18px;height:18px"')}</span></button></div></div>`:"";
+    const arch=false&&past.length?`<div class="section" style="margin-top:22px"><div class="label">Galas anteriores</div><div class="card list">${past.map(x=>`<button class="row" data-act="openGala" data-arg="${gid}|${x.i}"><span style="font-size:22px">🎞️</span><div class="grow"><div class="rowtitle">Gala ${esc(x.year)}</div><div class="rowsub">${esc(fmtDate(x.gala))}</div></div><span class="muted">${ic("right",'style="width:18px;height:18px"')}</span></button>`).join("")}</div></div>`:"";
+    const prev=false&&(S.isOwner||S.preview)?`<div class="section" style="margin-top:22px"><div class="label">Ferramentas do dono da app</div><div class="card list"><button class="row" data-act="openGala" data-arg="${gid}|${s.i}|preview"><div class="grow"><div class="rowtitle">Pré-visualizar a gala desta época</div><div class="rowsub">Só para testar. Mostra os resultados atuais.</div></div><span class="muted">${ic("right",'style="width:18px;height:18px"')}</span></button></div></div>`:"";
     return top+arch+prev; }});
 }
 function galaDateSheet(gid){
