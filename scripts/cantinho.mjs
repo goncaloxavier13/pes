@@ -123,7 +123,7 @@ async function revealAll(cid, chat, gs, msgs) {
 const newSt = { ...st };
 for (const [gid, g0] of Object.entries(groups)) {
   const g = { id: gid, ...g0 }; const mem = g.members || []; if (mem.length < 2) continue;
-  if ((g.galas || []).some(d => d < today && weekOf(d) === wk)) continue; // época fechada depois da Gala
+  // (o cantinho, o tribunal e o resto continuam depois da Gala: a época só fecha para as votações)
   const gs = newSt[gid] = { round: [], ...(st[gid] || {}) }; gs.round = [...(gs.round || gs.cycle || [])];
   const url = c => `./?g=${gid}&t=gap&c=${c}`;
   const pv = prevWeek(wkV); const eligible = mem.filter(k => weekComplete(gid, k, pv) || weekComplete(gid, k, wkV)); // quem completou a última votação fechada, ou já completou a desta semana
