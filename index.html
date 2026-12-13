@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797182594">
+<meta name="pes-version" content="1797182874">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -591,6 +591,9 @@ textarea.input{height:auto;min-height:84px;padding:12px 14px;resize:vertical}
 .glist{width:100%;display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .glist div{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:14px;text-align:left}
 .glist div span:nth-child(3){flex:1}.glist div>span:first-child{width:20px;color:var(--muted)}
+.gstories .gtopbar{padding:calc(var(--st) + 10px) 10px 4px}.gsegs{flex:1;display:flex;gap:3px}.gsegs i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.28);overflow:hidden}.gsegs b{display:block;height:100%;width:0;background:#fff}
+.ghead{display:flex;align-items:center;gap:8px;padding:6px 12px 0;color:#fff;font-size:14px;position:relative;z-index:2}.gh-av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(45deg,#FFD60A,#FF375F 60%,#BF5AF2);font-size:16px;flex:none}.gh-t{opacity:.7}.gh-p{margin-left:auto;opacity:.6;font-size:12px;font-variant-numeric:tabular-nums}.gstories .gclose{margin-left:4px}
+.gstories{user-select:none;-webkit-user-select:none;touch-action:manipulation}.gstories .gstage{padding-bottom:calc(var(--sb) + 24px)}
 .gnav{display:flex;align-items:center;justify-content:space-between;padding:10px 16px calc(var(--sb) + 14px);gap:12px}
 .gnav button{font-size:15px;color:#D9D6F2;padding:10px 6px}.gnav .gbtn{background:#FFD60A;color:#1a1300;font-weight:700;padding:12px 20px;border-radius:24px}
 .gcount{font-size:12px;color:var(--muted)}
@@ -3822,7 +3825,7 @@ function galaData(gid,s=currentSeason(gid)){
     groupEvents:pres.filter(x=>x.p.length>=4).length, presences:pres.reduce((s,x)=>s+x.p.length,0), weeksActive:hist.length};
 }
 function galaSteps(d){
-  const st=[{t:"intro"},{t:"numbers"}]; if(d.pes&&(d.pes.cants||d.pes.trib||d.pes.ideas)) st.push({t:"pes"});
+  const st=[{t:"intro"},{t:"numbers"}]; if(d.pes&&(d.pes.cants||d.pes.trib||d.pes.ideas)) st.push({t:"pes"}); try{ galaFacts(d).forEach(f=>st.push({t:"fact",f})); }catch(e){ console.warn(e); }
   if(d.best&&d.best.p.length) st.push({t:"bestEvent"});
   if(d.attendance[0]) st.push({t:"auto",title:"Rei das presenças",emoji:"🎟️",list:d.attendance,unit:v=>`${v} ${v===1?"evento":"eventos"}`,line:"Esteve em mais eventos do que qualquer outro."});
   if(d.organizers[0]) st.push({t:"auto",title:"Organizador do ano",emoji:"📣",list:d.organizers,unit:v=>`${v} ${v===1?"evento criado":"eventos criados"}`,line:"Sem esta pessoa, metade dos planos não tinha acontecido."});
@@ -3833,25 +3836,75 @@ function galaSteps(d){
   st.push({t:"end"});
   return st;
 }
+/* Resumo do ano: estatísticas para as stories da Gala */
+function galaFacts(d){ const gid=d.g.id, mem=d.g.members||[], out=[]; const F=(emo,k,o)=>out.push({emo,k,...o});
+  const MES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"], DIA=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+  const top=(obj,n=1)=>Object.entries(obj).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,n);
+  const wset=new Set(d.weeks);
+  // eventos
+  if(d.evs.length){ const byM={}, byD={}; d.evs.forEach(e=>{ const dt=new Date((e.date||"")+"T12:00:00"); if(isNaN(dt)) return; byM[dt.getMonth()]=(byM[dt.getMonth()]||0)+1; byD[dt.getDay()]=(byD[dt.getDay()]||0)+1; });
+    const m=top(byM)[0]; if(m) F("🗓️","O mês mais animado",{big:MES[m[0]],line:`${m[1]} ${m[1]===1?"evento":"eventos"} num só mês.`});
+    const dd=top(byD)[0]; if(dd) F("📆","O dia preferido para combinar",{big:DIA[dd[0]],line:`${dd[1]} ${dd[1]===1?"evento":"eventos"} calharam a ${DIA[dd[0]]}.`});
+    if(d.presences) F("👥","Em média, por evento",{big:(d.presences/d.evs.length).toFixed(1).replace(".",","),line:"pessoas apareceram em cada plano."});
+    const pair={}; d.pres.forEach(x=>{ const p=[...x.p].sort(); for(let i=0;i<p.length;i++) for(let j=i+1;j<p.length;j++){ const key=p[i]+"|"+p[j]; pair[key]=(pair[key]||0)+1; } });
+    const pp=top(pair)[0]; if(pp&&pp[1]>=2) F("🤝","A dupla inseparável",{ppl:pp[0].split("|"),line:`Estiveram juntos em ${pp[1]} eventos.`}); }
+  // ranking de amizade
+  const recv={}, ones={}, lasts={}, mutual={}, streak={};
+  mem.forEach(r=>{ const ws=Object.keys(S.rankings[r]?.weeks||{}).filter(w=>wset.has(w)&&S.rankings[r].weeks[w]?.[gid]).sort(); let cur=0,best=0,prev=null;
+    ws.forEach(w=>{ cur=prev&&nextWeekKey(prev)===w?cur+1:1; best=Math.max(best,cur); prev=w; const rk=S.rankings[r].weeks[w][gid]; const mx=Math.max(...Object.entries(rk).filter(([t])=>mem.includes(t)&&t!==r).map(([,v])=>v));
+      Object.entries(rk).forEach(([t,v])=>{ if(!mem.includes(t)||t===r) return; if(v===1) ones[t]=(ones[t]||0)+1; if(v===mx) lasts[t]=(lasts[t]||0)+1; const key=[r,t].sort().join("|"); (mutual[key]=mutual[key]||{s:0,n:0,by:{}}); mutual[key].s+=v; mutual[key].n++; mutual[key].by[r]=1; }); });
+    streak[r]=best; });
+  const o1=top(ones)[0]; if(o1) F("🥇","Mais vezes em 1.º lugar",{ppl:[o1[0]],line:`Foi o n.º 1 de alguém ${o1[1]} vezes no ranking de amizade.`});
+  const bestPair=Object.entries(mutual).filter(([,x])=>Object.keys(x.by).length===2&&x.n>=4).map(([k,x])=>({k,a:x.s/x.n})).sort((a,b)=>a.a-b.a)[0];
+  if(bestPair) F("💞","A dupla do ano",{ppl:bestPair.k.split("|"),line:`Põem-se sempre lá em cima um ao outro: posição média ${bestPair.a.toFixed(1).replace(".",",")} no ranking.`});
+  const st=top(streak)[0]; if(st&&st[1]>=3) F("🔥","O mais constante",{ppl:[st[0]],line:`${st[1]} semanas seguidas a entregar o ranking, sem falhar uma.`});
+  const lw=top(lasts)[0]; if(lw&&lw[1]>=2) F("🔦","A lanterna vermelha",{ppl:[lw[0]],line:`Ficou em último no ranking de alguém ${lw[1]} vezes. Para o ano há mais 😅`});
+  const wk={}; mem.forEach(r=>Object.keys(S.rankings[r]?.weeks||{}).forEach(w=>{ if(wset.has(w)&&S.rankings[r].weeks[w]?.[gid]) wk[w]=(wk[w]||0)+1; }));
+  const bw=top(wk)[0]; if(bw) F("🗳️","A semana com mais participação",{big:weekShort(bw[0]),line:`${bw[1]} de ${mem.length} entregaram o ranking.`});
+  // prémios semanais, perguntas e Preferias
+  const aw=d.awards.map(a=>a.id); const named={}, qNamed={}, pfPlays={}; let qAns=0, pfN=0;
+  mem.forEach(k=>Object.entries(S.votes[k]?.weeks||{}).forEach(([w,v])=>{ if(!wset.has(w)) return; Object.entries(v||{}).forEach(([key,t])=>{
+    if(aw.includes(key)&&mem.includes(t)) named[t]=(named[t]||0)+1;
+    else if(key.startsWith("q:")){ qAns++; if(mem.includes(t)) qNamed[t]=(qNamed[t]||0)+1; }
+    else if(key.startsWith("pf:")){ pfN++; pfPlays[k]=(pfPlays[k]||0)+1; } }); }));
+  const nm1=top(named)[0]; if(nm1) F("🗣️","O nome mais votado da época",{ppl:[nm1[0]],line:`Recebeu ${nm1[1]} votos nos prémios semanais, somando todos os prémios.`});
+  if(qAns) F("❓","Perguntas da semana",{big:String(qAns),line:"respostas dadas às perguntas da semana."});
+  const q1=top(qNamed)[0]; if(q1) F("🎯","A cara das perguntas da semana",{ppl:[q1[0]],line:`Foi a resposta ${q1[1]} vezes. O grupo pensa muito nele…`});
+  if(pfN){ const p1=top(pfPlays)[0]; F("⚡","Preferias Flash",{big:String(pfN),line:`escolhas feitas.${p1?` Quem mais jogou: ${esc(first(nm(p1[0])))} (${p1[1]}).`:""}`}); }
+  // cantinhos, tribunal e portal
+  const yr=String(d.year); const cants=Object.values(S.chats).filter(c=>c.type==="cantinho"&&c.groupId===gid&&(lisbonYMD(new Date(c.createdAt||c.endsAt||0)).slice(0,4)===yr));
+  if(cants.length){ const h={}; cants.forEach(c=>h[c.host]=(h[c.host]||0)+1); F("🛋️","Cantinhos",{big:String(cants.length),line:`cantinhos, com ${Object.keys(h).length} anfitriões diferentes.`}); }
+  const tr=d.g.trib||{}; const trH=[...(tr.hist||[]),...(tr.cur?.no&&tr.cur.status==="final"&&!(tr.hist||[]).some(h=>h.no===tr.cur.no)?[tr.cur]:[])];
+  if(trH.length){ const acc={}; trH.forEach(h=>{ if(h.accused) acc[h.accused]=(acc[h.accused]||0)+1; }); const a1=top(acc)[0]; const cond=trH.filter(h=>(h.final||h.result)==="cond").length;
+    F("⚖️","O tribunal do Sid",{big:String(trH.length),line:`${trH.length===1?"processo julgado":"processos julgados"}: ${cond} ${cond===1?"condenação":"condenações"} e ${trH.length-cond} ${trH.length-cond===1?"absolvição":"absolvições"}.`});
+    if(a1&&a1[1]>=2) F("🔨","O cliente habitual do tribunal",{ppl:[a1[0]],line:`Sentou-se no banco dos réus ${a1[1]} vezes.`}); }
+  const ideas=Object.values(d.g.ideas?.items||{});
+  if(ideas.length) F("💡","Portal da Criatividade",{big:String(ideas.length),line:`${ideas.length===1?"ideia foi":"ideias foram"} a votos. Uma app feita por todos, para todos.`});
+  return out;
+}
 function openGala(gid,si){
-  if(!S.groups[gid]) return; const ss=seasonsOf(gid); const d=galaData(gid,ss[si]??currentSeason(gid)); const steps=galaSteps(d); let i=0;
-  const L=pushLayer(`<div class="gala" role="dialog" aria-modal="true" aria-label="Gala de fim de ano"><canvas class="confetti"></canvas>
-    <div class="gtopbar"><div class="gprog"><i></i></div><button class="gclose" data-gx aria-label="Fechar a gala">${ic("close")}</button></div>
-    <div class="gstage" data-gnext></div>
-    <div class="gnav"><button data-gprev>‹ Voltar</button><span class="gcount num"></span><button data-gnext class="gbtn">Seguinte ›</button></div></div>`);
-  const stage=L.el.querySelector(".gstage"); const canvas=L.el.querySelector(".confetti");
-  const show=()=>{ const s=steps[i]; chartSpecs=new Map(); stage.innerHTML=`<div class="gstep">${galaStep(s,d)}</div>`; drawCharts(stage);
-    L.el.querySelector(".gprog i").style.width=`${(i+1)/steps.length*100}%`; L.el.querySelector(".gcount").textContent=`${i+1} / ${steps.length}`;
-    L.el.querySelector("[data-gprev]").style.visibility=i?"visible":"hidden";
-    L.el.querySelector(".gbtn").textContent= s.t==="suspense"?"Revelar ✨": i===steps.length-1?"Ver outra vez":"Seguinte ›";
+  if(!S.groups[gid]) return; const ss=seasonsOf(gid); const d=galaData(gid,ss[si]??currentSeason(gid)); const steps=galaSteps(d); let i=0, t0=0, el=0, paused=false, raf=0;
+  const dur=s=>({intro:5,numbers:7,pes:7,fact:6,bestEvent:7,auto:6,awardsIntro:6,evo:9,suspense:4,reveal:8,winners:9,final:10,end:7}[s.t]||6)*1000;
+  const L=pushLayer(`<div class="gala gstories" role="dialog" aria-modal="true" aria-label="Gala de fim de ano"><canvas class="confetti"></canvas>
+    <div class="gtopbar"><div class="gsegs">${steps.map(()=>`<i><b></b></i>`).join("")}</div></div>
+    <div class="ghead"><span class="gh-av">🏆</span><b>${esc(d.g.name||"Pês")}</b><span class="gh-t">Gala ${esc(String(d.year))}</span><span class="gh-p" aria-hidden="true"></span><button class="gclose" data-gx aria-label="Fechar a gala">${ic("close")}</button></div>
+    <div class="gstage"></div></div>`);
+  const stage=L.el.querySelector(".gstage"); const canvas=L.el.querySelector(".confetti"); const segs=[...L.el.querySelectorAll(".gsegs b")];
+  const paint=()=>{ segs.forEach((b,j)=>b.style.width=j<i?"100%":j>i?"0%":Math.min(100,el/dur(steps[i])*100)+"%"); };
+  const loop=ts=>{ if(!L.el.isConnected) return; if(!paused){ el+=ts-(t0||ts); } t0=ts; paint(); if(el>=dur(steps[i])){ if(i<steps.length-1){ i++; show(); } else { el=dur(steps[i]); paint(); return; } } raf=requestAnimationFrame(loop); };
+  const show=()=>{ const s=steps[i]; chartSpecs=new Map(); stage.innerHTML=`<div class="gstep">${galaStep(s,d)}</div>`; drawCharts(stage); el=0; t0=0; paint();
+    L.el.querySelector(".gh-p").textContent=`${i+1}/${steps.length}`;
     cancelAnimationFrame(canvas._raf); canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);
-    if(s.t==="reveal"||s.t==="end"||(s.t==="auto")) confetti(canvas, s.t==="reveal"?160:70); };
-  const next=()=>{ i= i===steps.length-1 ? 0 : i+1; show(); };
-  L.el.addEventListener("click",ev=>{ if(ev.target.closest("[data-gx]")){ popLayer(L); return; }
-    if(ev.target.closest("[data-gprev]")){ if(i>0){ i--; show(); } return; }
-    if(ev.target.closest("a,button:not([data-gnext])")) return;
-    if(ev.target.closest("[data-gnext]")) next(); });
-  L.key=ev=>{ if(ev.key==="ArrowRight"||ev.key===" ") next(); if(ev.key==="ArrowLeft"&&i>0){ i--; show(); } };
+    if(s.t==="reveal"||s.t==="end"||s.t==="auto"||s.t==="winners") confetti(canvas, s.t==="reveal"?160:70);
+    cancelAnimationFrame(raf); raf=requestAnimationFrame(loop); };
+  const go=n=>{ i=Math.max(0,Math.min(steps.length-1,n)); show(); };
+  let downAt=0;
+  L.el.addEventListener("pointerdown",ev=>{ if(ev.target.closest("[data-gx],a,button")) return; downAt=Date.now(); paused=true; });
+  L.el.addEventListener("pointerup",ev=>{ paused=false; if(ev.target.closest("[data-gx],a,button")) return; if(Date.now()-downAt>350) return; // segurar = pausa, como no Instagram
+    const x=ev.clientX/innerWidth; if(x<0.3) go(i-1); else if(i===steps.length-1) go(0); else go(i+1); });
+  L.el.addEventListener("pointercancel",()=>{ paused=false; });
+  L.el.addEventListener("click",ev=>{ if(ev.target.closest("[data-gx]")){ cancelAnimationFrame(raf); popLayer(L); } });
+  L.key=ev=>{ if(ev.key==="ArrowRight"||ev.key===" ") go(i+1); if(ev.key==="ArrowLeft") go(i-1); };
   show();
 }
 function podium(list,unit){ const t=list.slice(0,3); if(!t.length) return "";
@@ -3866,6 +3919,7 @@ function galaStep(s,d){
   if(s.t==="auto"){ const w=s.list[0]; return `<div class="gkicker">Prémio da casa</div><div class="gemoji">${s.emoji}</div><h2 class="gaward">${esc(s.title)}</h2><div class="gwinner">${avatar(w.k,96)}<b>${esc(nm(w.k))}</b><span>${esc(s.unit(w.v))}${s.sub?` · ${esc(s.sub(w))}`:""}</span></div><p class="glead">${esc(s.line)}</p>${s.list.length>1?`<p class="gnext">Seguem-se: ${s.list.slice(1,3).map(x=>`${esc(first(nm(x.k)))} (${esc(s.unit(x.v))})`).join(" · ")}</p>`:""}`; }
   if(s.t==="pes"){ const p=d.pes; return `<div class="gkicker">Os Pês em ${y}</div><div class="gnums">${[[p.cants,"cantinhos"],[p.hosts,"anfitriões"],[p.trib,"processos julgados"],[p.cond,"condenações"],[p.abs,"absolvições"],[p.ideas,"ideias a votos"]].map(([v,l])=>`<div><b class="num">${v}</b><span>${l}</span></div>`).join("")}</div><p class="glead" style="margin-top:14px">Cantinhos, tribunal do Sid, Preferias, perguntas da semana e um Portal de ideias. Uma app feita por todos, para todos.</p>`; }
   if(s.t==="awardsIntro") return `<div class="gkicker">E agora…</div><div class="gemoji">🏆</div><h1 class="gtitle">Os prémios ${y}</h1><p class="glead">${d.awards.length} ${d.fr?.manual?(d.awards.length===1?"prémio":"prémios"):(d.awards.length===1?"prémio votado pelo grupo":"prémios votados pelo grupo")}${d.fr?.manual?`. Vamos ver como foi a evolução de cada um ao longo do ano… e quem ganhou. O mais importante fica para o fim.`:d.fr?` na votação final da Gala. ${d.fr.n} ${d.fr.n===1?"pessoa votou":"pessoas votaram"}.`:`, semana após semana. ${d.votes} votos no total.`}</p><div class="gchips">${d.awards.map(a=>`<span>${esc(a.emoji||"🏆")} ${esc(a.label)}</span>`).join("")}</div>`;
+  if(s.t==="fact"){ const f=s.f; return `<div class="gkicker">${esc(f.k)}</div><div class="gemoji">${f.emo}</div>${f.big?`<div class="gbig num" style="font-size:56px;line-height:1.1;text-transform:capitalize">${esc(f.big)}</div>`:""}${f.ppl?`<div style="display:flex;justify-content:center;gap:22px;margin:8px 0 6px">${f.ppl.map(k=>`<div style="display:flex;flex-direction:column;align-items:center;gap:10px">${avatar(k,f.ppl.length>1?84:104)}<b style="font-size:22px">${esc(first(nm(k)))}</b></div>`).join("")}</div>`:""}<p class="glead">${f.line}</p>`; }
   if(s.t==="winners") return `<div class="gkicker">Os vencedores de ${y}</div><div class="gemoji">🏆</div><div class="glist" style="margin-top:10px">${[...d.awards].reverse().map(a=>{ const w=d.st(a.id).list[0]; return w?`<div>${avatar(w.k,34)}<span><b>${esc(a.emoji||"🏆")} ${esc(a.label)}</b><br>${esc(nm(w.k))}</span></div>`:""; }).join("")}</div>`;
   if(s.t==="evo"){ const a=s.a; const pts=d.weeks.map(wk=>({wk,s:standings(g.id,a.id,wk,d.s)})).filter(p=>p.s.total>0); const last=pts[pts.length-1].s.list;
     const cols=["#0A84FF","#FF9F0A","#30D158","#FF375F","#BF5AF2"]; const top=last.slice(0,4).map((e,i)=>({key:e.k,name:first(nm(e.k)),color:cols[i]})); const sw=d.weeks;
