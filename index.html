@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797163740">
+<meta name="pes-version" content="1797182594">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -3701,14 +3701,27 @@ function galaVoteSheet(gid,d){ const me=ME(); const sel={...(gvMine(d)||{})}; de
       if(await write(()=>readsMerge({galaVote:{[d]:v}}),"Votos submetidos 🏆")) L.render(); })});
 }
 
+function galaManualSheet(gid,d){ const me=ME(); const aw=groupAwards(gid); const prev=S.reads[me]?.galaManual?.[d]?.awards||{}; const sel=Object.fromEntries(Object.entries(prev).map(([k,x])=>[k,x.w]));
+  const L=openSheet({title:"Escolher os vencedores",left:"Cancelar",live:true,body:()=>{ const g=S.groups[gid]; const done=aw.filter(a=>sel[a.id]).length;
+    return `<p class="muted" style="text-align:center;margin:-4px 0 14px">Só tu vês. A votação final é ignorada e fecha. O The Best é revelado em último.</p>
+      ${aw.map(a=>`<div class="label" style="margin-top:14px">${esc(a.emoji||"🏆")} ${esc(a.label)}</div><div class="card list">${(g.members||[]).slice().sort((x,y)=>nm(x).localeCompare(nm(y))).map(k=>{ const on=sel[a.id]===k; return `<button class="row" data-gmpick="${a.id}" data-k="${k}">${avatar(k,34)}<span class="grow rowtitle" style="font-weight:${on?600:400}">${esc(nm(k))}</span><span class="check ${on?"on":""}">${on?ic("check"):""}</span></button>`; }).join("")}</div>`).join("")}
+      <button class="btn block" data-gmsave ${done===aw.length?"":"disabled"} style="margin-top:18px">${done===aw.length?"Guardar os vencedores 🏆":`Faltam ${aw.length-done}`}</button>`; },
+    onMount:L=>L.body.addEventListener("click",async e=>{ const p=e.target.closest("[data-gmpick]"); if(p){ sel[p.dataset.gmpick]=p.dataset.k; const y=L.body.scrollTop; L.render(); L.body.scrollTop=y; return; }
+      if(!e.target.closest("[data-gmsave]")) return; const best=aw.filter(a=>/best/i.test(a.label)); const order=[...aw.filter(a=>!best.includes(a)),...best].map(a=>a.id);
+      const ok=await write(()=>readsMerge({galaManual:{[d]:{awards:Object.fromEntries(aw.map(a=>[a.id,{w:sel[a.id]}])),order,at:Date.now()}}}),"Vencedores guardados 🏆");
+      if(ok){ try{ await D("groups/"+gid).update({["galaVote."+d+".closedAt"]:Date.now()}); }catch{} popLayer(L); } })});
+}
 function galaOwnerSheet(gid,d){ const st={all:null,loading:false};
   const load=async()=>{ st.loading=true; L.render(); st.all=await gvFetchAll(gid,d); st.loading=false; L.render(); };
   const L=openSheet({title:"🏆 Gala · só tu vês",left:"Fechar",live:true,body:()=>{ const g=S.groups[gid]; const v=gvState(gid,d); const mem=g.members||[];
     const voted=st.all?Object.keys(st.all):[]; const miss=mem.filter(k=>!voted.includes(k));
     const count=st.all?`<div class="card pad"><b>🗳️ ${voted.length} de ${mem.length} já votaram</b>${miss.length?`<div class="rowsub" style="white-space:normal;margin-top:6px">Faltam: ${miss.map(k=>esc(first(nm(k)))).join(", ")}</div>`:`<div class="rowsub" style="margin-top:6px">Já votaram todos 🎉</div>`}<button class="linkbtn" data-gvload style="margin-top:8px">↻ Atualizar</button></div>`
       :`<div class="card pad" style="text-align:center"><span class="muted">${st.loading?"A contar…":""}</span><button class="linkbtn" data-gvload>${st.loading?"":"Ver quantos já votaram"}</button></div>`;
+    const manBtn=`<button class="linkbtn" data-gman style="margin:16px auto 0;display:block">✍️ Escolher eu os vencedores (ignorar a votação)</button>`;
+    const man=S.reads[ME()]?.galaManual?.[d]; if(man) return `<div class="label">Vencedores (só tu vês)</div><div class="card list">${(man.order||Object.keys(man.awards)).map(aid=>{ const a=groupAwards(gid).find(x=>x.id===aid); const w=man.awards[aid]?.w; return a?`<div class="row">${w?avatar(w,32):""}<div class="grow"><div class="rowtitle">${esc(a.emoji||"🏆")} ${esc(a.label)}</div><div class="rowsub">${w?esc(nm(w)):"—"}</div></div></div>`:""; }).join("")}</div>
+      <button class="btn block" data-gvstart style="margin-top:16px">${ic("trophy")}Começar a Gala</button><p class="small muted" style="text-align:center;margin-top:8px">Abre a Gala para todos: resumo do ano, evolução de cada prémio e os vencedores. O The Best fica para o fim.</p><button class="linkbtn" data-gman style="margin:14px auto 0;display:block">Alterar os vencedores</button>`;
     if(!v?.open) return `<div class="card pad" style="text-align:center"><div style="font-size:40px">🗳️</div><b>Votação final dos prémios</b><p class="muted" style="margin:6px 0 14px">Ninguém sabe disto até abrires. Quando abrires, todos podem votar uma vez em cada um dos ${groupAwards(gid).length} prémios.</p><button class="btn block" data-gvopen>Abrir a votação final</button></div>`;
-    if(!v.closedAt) return `<button class="btn block" data-gvme style="margin-bottom:16px">${gvMine(d)?"✅ Já votaste":"🗳️ Votar nos prémios (o teu voto)"}</button><div class="label">Votação aberta</div>${count}<button class="btn alt block" data-gvclose style="margin-top:14px">Fechar a votação</button><p class="small muted" style="text-align:center;margin-top:8px">Depois de fechar, ninguém pode votar.</p>`;
+    if(!v.closedAt) return `<button class="btn block" data-gvme style="margin-bottom:16px">${gvMine(d)?"✅ Já votaste":"🗳️ Votar nos prémios (o teu voto)"}</button><div class="label">Votação aberta</div>${count}<button class="btn alt block" data-gvclose style="margin-top:14px">Fechar a votação</button><p class="small muted" style="text-align:center;margin-top:8px">Depois de fechar, ninguém pode votar.</p>${manBtn}`;
     if(!st.all) return `<div class="label">Votação fechada</div>${count}`;
     const tally=gvTally(gid,st.all); const W=gvWinners(gid,d,tally);
     const rows=groupAwards(gid).map(a=>{ const r=W.awards[a.id]; const t=tally[a.id];
@@ -3718,10 +3731,10 @@ function galaOwnerSheet(gid,d){ const st={all:null,loading:false};
       return `<div class="row"><span style="font-size:20px">${esc(a.emoji||"🏆")}</span><div class="grow"><div class="rowtitle">${esc(a.label)}</div><div class="rowsub">✓ Vencedor definido (secreto)</div></div></div>`; }).join("");
     return `<div class="label">Votação fechada · ${voted.length} de ${mem.length} votaram</div><div class="card list">${rows}</div>
       ${W.missing.length?`<p class="small muted" style="text-align:center;margin-top:10px">Resolve ${W.missing.length===1?"o empate":"os empates"} para poderes começar a Gala.</p>`:`<button class="btn block" data-gvstart style="margin-top:16px">${ic("trophy")}Começar a Gala</button><p class="small muted" style="text-align:center;margin-top:8px">Abre a Gala para todos, com o resumo do ano e os vencedores.</p>`}
-      <button class="linkbtn" data-gvreopen style="margin:14px auto 0;display:block">Reabrir a votação</button>`; },
+      <button class="linkbtn" data-gvreopen style="margin:14px auto 0;display:block">Reabrir a votação</button>${manBtn}`; },
     onMount:L=>{ if(gvState(gid,d)?.open) setTimeout(load,0);
       L.body.addEventListener("click",async e=>{ const b=e.target.closest("button"); if(!b) return;
-        if(b.dataset.gvload!==undefined){ load(); return; } if(b.dataset.gvme!==undefined){ galaVoteSheet(gid,d); return; }
+        if(b.dataset.gvload!==undefined){ load(); return; } if(b.dataset.gvme!==undefined){ galaVoteSheet(gid,d); return; } if(b.dataset.gman!==undefined){ galaManualSheet(gid,d); return; }
         if(b.dataset.gvopen!==undefined){ if(!(await confirmD("Abrir a votação final?","Todos passam a poder votar nos prémios.","Abrir"))) return;
           if(await write(()=>D("groups/"+gid).update({["galaVote."+d]:{open:true,openedAt:Date.now(),closedAt:null}}),"Votação aberta 🗳️")) load(); return; }
         if(b.dataset.gvclose!==undefined){ if(!(await confirmD("Fechar a votação?","Ninguém mais pode votar.","Fechar"))) return;
@@ -3730,6 +3743,8 @@ function galaOwnerSheet(gid,d){ const st={all:null,loading:false};
           await write(()=>D("groups/"+gid).update({["galaVote."+d+".closedAt"]:null}),"Votação reaberta"); load(); return; }
         if(b.dataset.gvtie){ await write(()=>readsMerge({galaTie:{[d]:{[b.dataset.gvtie]:b.dataset.k}}}),"Vencedor escolhido ✓"); L.render(); return; }
         if(b.dataset.gvstart!==undefined){ if(!(await confirmD("Começar a Gala?","A Gala abre para todos, com os vencedores. Faz isto quando estiverem todos juntos.","Começar"))) return;
+          const man=S.reads[ME()]?.galaManual?.[d]; if(man){ const res={manual:true,awards:Object.fromEntries(Object.entries(man.awards).map(([k,x])=>[k,{w:x.w,c:{},tie:false}])),order:man.order||[],n:0,at:Date.now()}; const g=S.groups[gid];
+            if(await write(()=>D("groups/"+gid).update({["galaRes."+d]:res,galaStarted:{...(g.galaStarted||{}),[d]:Date.now()}}),"A Gala começou! 🎉")){ popLayer(L); const s=seasonsOf(gid).find(x=>x.gala===d); if(s) setTimeout(()=>openGala(gid,s.i),400); } return; }
           const all=await gvFetchAll(gid,d); const W=gvWinners(gid,d,gvTally(gid,all)); if(W.missing.length){ st.all=all; L.render(); toast("Há um empate por resolver"); return; }
           const res={awards:W.awards,n:Object.keys(all).length,at:Date.now()}; await write(()=>readsMerge({galaWin:{[d]:res}}),null);
           const g=S.groups[gid]; if(await write(()=>D("groups/"+gid).update({["galaRes."+d]:res,galaStarted:{...(g.galaStarted||{}),[d]:Date.now()}}),"A Gala começou! 🎉")){ popLayer(L); const s=seasonsOf(gid).find(x=>x.gala===d); if(s) setTimeout(()=>openGala(gid,s.i),400); } return; } }); }});
@@ -3793,7 +3808,8 @@ function galaData(gid,s=currentSeason(gid)){
   const best=[...pres].sort((a,b)=>b.p.length-a.p.length)[0];
   const upto=[weeks[weeks.length-1]||curWeek(),lastClosedWeek()].sort()[0]; const final=averages(gid,upto,s);
   const fr=s.gala?g.galaRes?.[s.gala]:null; /* votação final da Gala: os prémios saem daqui, com o desempate do criador */
-  const st=fr?(aid=>{ const r=fr.awards?.[aid]; if(!r) return {list:[],total:0}; const total=Object.values(r.c||{}).reduce((x,y)=>x+y,0);
+  const st=fr?(aid=>{ const r=fr.awards?.[aid]; if(!r) return {list:[],total:0};
+      if(fr.manual){ if(!r.w) return {list:[],total:0}; const wk=standings(gid,aid,upto,s).list.filter(x=>x.k!==r.w).slice(0,4); return {list:[{k:r.w,votes:0,p:0},...wk.map(x=>({k:x.k,votes:0,p:0}))],total:0,manual:true}; } const total=Object.values(r.c||{}).reduce((x,y)=>x+y,0);
       const list=Object.entries(r.c||{}).map(([k,v])=>({k,votes:v,p:pct(v,total)})).sort((x,y)=>(y.k===r.w)-(x.k===r.w)||y.votes-x.votes||nm(x.k).localeCompare(nm(y.k))); return {list,total,tie:!!r.tie}; })
     :(aid)=>standings(gid,aid,upto,s);
   const yr=String(year); const inYr=ts=>ts&&lisbonYMD(new Date(ts)).slice(0,4)===yr;
@@ -3801,7 +3817,8 @@ function galaData(gid,s=currentSeason(gid)){
   const tr=g.trib||{}; const trH=[...(tr.hist||[]),...(tr.cur?.no&&tr.cur.status==="final"&&!(tr.hist||[]).some(h=>h.no===tr.cur.no)?[tr.cur]:[])];
   const ideas=Object.values(g.ideas?.items||{});
   const pes={cants:cants.length,hosts:new Set(cants.map(c=>c.host)).size,trib:trH.length,cond:trH.filter(h=>(h.final||h.result)==="cond").length,abs:trH.filter(h=>(h.final||h.result)&&(h.final||h.result)!=="cond").length,ideas:ideas.length,ideasOk:ideas.filter(x=>x.st==="ok"||x.st==="done").length};
-  return {s,weeks,st,fr,pes,g,year,evs,pres,attendance,organizers,loyalty,climb,awards,votes,ranks,best,final,
+  const awardsO=fr?.order?.length?[...awards].sort((x,y)=>{ const ix=fr.order.indexOf(x.id), iy=fr.order.indexOf(y.id); return (ix<0?99:ix)-(iy<0?99:iy); }):awards;
+  return {s,weeks,st,fr,pes,g,year,evs,pres,attendance,organizers,loyalty,climb,awards:awardsO,votes,ranks,best,final,
     groupEvents:pres.filter(x=>x.p.length>=4).length, presences:pres.reduce((s,x)=>s+x.p.length,0), weeksActive:hist.length};
 }
 function galaSteps(d){
@@ -3811,7 +3828,7 @@ function galaSteps(d){
   if(d.organizers[0]) st.push({t:"auto",title:"Organizador do ano",emoji:"📣",list:d.organizers,unit:v=>`${v} ${v===1?"evento criado":"eventos criados"}`,line:"Sem esta pessoa, metade dos planos não tinha acontecido."});
   if(d.loyalty[0]) st.push({t:"auto",title:"Mais fiel à Journey",emoji:"🗳️",list:d.loyalty,unit:v=>`${v} participações`,line:"Votou e fez o ranking semana após semana."});
   if(d.climb[0]) st.push({t:"auto",title:"Subida do ano",emoji:"🚀",list:d.climb,unit:v=>`subiu ${v.toFixed(1)} lugares`,line:"Quem mais subiu no ranking de amizade desde o início do ano.",sub:x=>`de #${x.from.toFixed(1)} para #${x.to.toFixed(1)}`});
-  if(d.awards.length){ st.push({t:"awardsIntro"}); d.awards.forEach(a=>{ if(d.weeks.filter(wk=>standings(d.g.id,a.id,wk,d.s).total>0).length>=2) st.push({t:"evo",a}); st.push({t:"suspense",a}); st.push({t:"reveal",a}); }); }
+  if(d.awards.length){ st.push({t:"awardsIntro"}); d.awards.forEach(a=>{ if(d.weeks.filter(wk=>standings(d.g.id,a.id,wk,d.s).total>0).length>=2) st.push({t:"evo",a}); st.push({t:"suspense",a}); st.push({t:"reveal",a}); }); if(d.fr) st.push({t:"winners"}); }
   if(d.final.length) st.push({t:"final"});
   st.push({t:"end"});
   return st;
@@ -3848,13 +3865,16 @@ function galaStep(s,d){
   if(s.t==="bestEvent"){ const b=d.best; return `<div class="gkicker">Evento do ano</div><div class="gemoji">🥂</div><h2 class="gname">${esc(b.e.title)}</h2><p class="glead">${esc(fmtDate(b.e.date))}${b.e.place?` · ${esc(b.e.place)}`:""}</p><div class="gbig num">${b.p.length} presentes</div><div class="gmembers">${stack(b.p,36,12)}</div>`; }
   if(s.t==="auto"){ const w=s.list[0]; return `<div class="gkicker">Prémio da casa</div><div class="gemoji">${s.emoji}</div><h2 class="gaward">${esc(s.title)}</h2><div class="gwinner">${avatar(w.k,96)}<b>${esc(nm(w.k))}</b><span>${esc(s.unit(w.v))}${s.sub?` · ${esc(s.sub(w))}`:""}</span></div><p class="glead">${esc(s.line)}</p>${s.list.length>1?`<p class="gnext">Seguem-se: ${s.list.slice(1,3).map(x=>`${esc(first(nm(x.k)))} (${esc(s.unit(x.v))})`).join(" · ")}</p>`:""}`; }
   if(s.t==="pes"){ const p=d.pes; return `<div class="gkicker">Os Pês em ${y}</div><div class="gnums">${[[p.cants,"cantinhos"],[p.hosts,"anfitriões"],[p.trib,"processos julgados"],[p.cond,"condenações"],[p.abs,"absolvições"],[p.ideas,"ideias a votos"]].map(([v,l])=>`<div><b class="num">${v}</b><span>${l}</span></div>`).join("")}</div><p class="glead" style="margin-top:14px">Cantinhos, tribunal do Sid, Preferias, perguntas da semana e um Portal de ideias. Uma app feita por todos, para todos.</p>`; }
-  if(s.t==="awardsIntro") return `<div class="gkicker">E agora…</div><div class="gemoji">🏆</div><h1 class="gtitle">Os prémios ${y}</h1><p class="glead">${d.awards.length} ${d.awards.length===1?"prémio votado":"prémios votados"} pelo grupo${d.fr?` na votação final da Gala. ${d.fr.n} ${d.fr.n===1?"pessoa votou":"pessoas votaram"}.`:`, semana após semana. ${d.votes} votos no total.`}</p><div class="gchips">${d.awards.map(a=>`<span>${esc(a.emoji||"🏆")} ${esc(a.label)}</span>`).join("")}</div>`;
+  if(s.t==="awardsIntro") return `<div class="gkicker">E agora…</div><div class="gemoji">🏆</div><h1 class="gtitle">Os prémios ${y}</h1><p class="glead">${d.awards.length} ${d.fr?.manual?(d.awards.length===1?"prémio":"prémios"):(d.awards.length===1?"prémio votado pelo grupo":"prémios votados pelo grupo")}${d.fr?.manual?`. Vamos ver como foi a evolução de cada um ao longo do ano… e quem ganhou. O mais importante fica para o fim.`:d.fr?` na votação final da Gala. ${d.fr.n} ${d.fr.n===1?"pessoa votou":"pessoas votaram"}.`:`, semana após semana. ${d.votes} votos no total.`}</p><div class="gchips">${d.awards.map(a=>`<span>${esc(a.emoji||"🏆")} ${esc(a.label)}</span>`).join("")}</div>`;
+  if(s.t==="winners") return `<div class="gkicker">Os vencedores de ${y}</div><div class="gemoji">🏆</div><div class="glist" style="margin-top:10px">${[...d.awards].reverse().map(a=>{ const w=d.st(a.id).list[0]; return w?`<div>${avatar(w.k,34)}<span><b>${esc(a.emoji||"🏆")} ${esc(a.label)}</b><br>${esc(nm(w.k))}</span></div>`:""; }).join("")}</div>`;
   if(s.t==="evo"){ const a=s.a; const pts=d.weeks.map(wk=>({wk,s:standings(g.id,a.id,wk,d.s)})).filter(p=>p.s.total>0); const last=pts[pts.length-1].s.list;
     const cols=["#0A84FF","#FF9F0A","#30D158","#FF375F","#BF5AF2"]; const top=last.slice(0,4).map((e,i)=>({key:e.k,name:first(nm(e.k)),color:cols[i]})); const sw=d.weeks;
     const ch=chartBox({from:sw[0],to:sw[sw.length-1],points:pts.map(p=>({w:p.wk,label:weekShort(p.wk),values:Object.fromEntries(top.map(t=>[t.key,p.s.list.find(x=>x.k===t.key)?.p??0]))})),series:top,min:0,max:(()=>{ const m=Math.max(...pts.flatMap(p=>top.map(t=>p.s.list.find(x=>x.k===t.key)?.p||0))); return Math.min(100,Math.max(20,Math.ceil(m/10)*10)); })(),ticks:null,fmt:v=>Math.round(v)+"%",h:170,aria:"Evolução ao longo do ano"});
     return `<div class="gkicker">${esc(a.emoji||"🏆")} ${esc(a.label)}</div><h2 class="gaward">A evolução ao longo do ano</h2><p class="glead">Percentagem de votos acumulada, semana após semana, nas votações da época.</p><div class="gchart">${ch}${legend(top)}</div><p class="gdrum">Mas quem decidiu foi a votação final…</p>`; }
   if(s.t==="suspense"){ const a=s.a; const {list}=d.st(a.id); return `<div class="gkicker">Prémio</div><div class="gemoji pulse">${esc(a.emoji||"🏆")}</div><h2 class="gaward">${esc(a.label)}</h2>
       ${list.length?`<p class="gnominees">Os nomeados são…</p><div class="gmembers">${stack(list.slice(0,5).map(x=>x.k),44,5)}</div><p class="gdrum">E o prémio vai para…</p>`:`<p class="glead">Este prémio ainda não recebeu votos.</p>`}`; }
+  if(s.t==="reveal"&&d.st(s.a.id).manual){ const a=s.a; const w=d.st(a.id).list[0]; const last=d.awards[d.awards.length-1]?.id===a.id;
+    return `<div class="gkicker">${esc(a.emoji||"🏆")} ${esc(a.label)}</div><div class="gwinner big">${avatar(w.k,last?130:110)}<b>${esc(nm(w.k))}</b><span>${last?`O prémio mais importante do ano`:`Vencedor de ${y}`}</span></div>${last?`<p class="glead">Parabéns, ${esc(first(nm(w.k)))}! 👑</p>`:""}`; }
   if(s.t==="reveal"){ const a=s.a; const {list,total}=d.st(a.id); if(!list.length) return `<h2 class="gaward">${esc(a.label)}</h2><p class="glead">Sem votos este ano.</p>`;
     const w=list[0]; const top=list.slice(0,3).map((e,i)=>({key:e.k,name:first(nm(e.k)),color:["#FFD60A","#C7C7D1","#D08C4B"][i]}));
     const pts=d.weeks.map(wk=>({wk,s:standings(g.id,a.id,wk,d.s)})).filter(p=>p.s.total>0);
