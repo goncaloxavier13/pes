@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797184750">
+<meta name="pes-version" content="1797185147">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -2197,7 +2197,10 @@ function journeyScreen(route){
       <div class="jvtop"><span class="jvico">${ic(done?"check":"edit")}</span><span style="flex:1;text-align:left"><b>${done?"Votação da semana feita":"Votação da semana"}</b><small>${done?"Podes alterar até domingo, 21:00":`Semana de ${esc(weekRange(w))} · até domingo, 21:00`}</small></span>${ic("right")}</div>
       <div class="jvpills">${pill(rOk,"Ranking")}${aw.length?pill(aN===aw.length,`Prémios ${aN}/${aw.length}`):""}${qs.length?pill(qN===qs.length,`Perguntas ${qN}/${qs.length}`):""}</div></button></div>`;
   const awardsSec=aw.length?`<div class="section"><div class="label">Prémios da época</div>
-      ${hid?`<div class="card"><div class="hiddenres">${ic("lock")}<div><b>Resultados secretos até à Gala 🤫</b><span>Ninguém vê votos nem resultados dos prémios até ao jantar${hid.gala?` da Gala ${esc(hid.year)} (${esc(fmtDate(hid.gala))})`:""}. Votas na "Votação da semana".</span></div></div></div><div style="height:10px"></div>`:""}
+      ${(()=>{ const cs=currentSeason(g.id); const lg=pastGalas(g.id).pop(); const sx=cs.gala&&galaOpen(g.id,cs)?cs:lg&&galaOpen(g.id,lg)?lg:null;
+        if(sx) return `<button class="galabanner" data-act="openGala" data-arg="${g.id}|${sx.i}" style="margin-bottom:12px"><span class="ge">🎬</span><span style="flex:1;text-align:left"><b>O resumo do ano ${esc(sx.year)}</b><small>Revê a Gala: estatísticas, evolução dos prémios e os vencedores</small></span>${ic("right")}</button>`;
+        if(S.isOwner&&cs.gala) return `<button class="galabanner" data-act="openGala" data-arg="${g.id}|${cs.i}|preview" style="margin-bottom:12px"><span class="ge">🎬</span><span style="flex:1;text-align:left"><b>O resumo do ano ${esc(cs.year)}</b><small>Pré-visualização · só tu vês</small></span>${ic("right")}</button>`;
+        return ""; })()}
       ${hid?`<div class="card list">${aw.map(a=>`<div class="row" style="align-items:flex-start"><span style="font-size:24px;width:32px;text-align:center">${esc(a.emoji||"🏆")}</span><div class="grow"><div class="rowtitle">${esc(a.label)}</div></div>${isAdmin(g)?`<button class="iconbtn" data-act="delAward" data-arg="${a.id}" aria-label="Apagar prémio" style="color:var(--red)">${ic("trash")}</button>`:""}</div>`).join("")}</div>`
       : aw.map(a=>`<div style="margin-bottom:16px"><div class="award" style="margin-bottom:10px"><span class="emo">${esc(a.emoji||"🏆")}</span><h3>${esc(a.label)}</h3><button class="minibtn" data-act="evolution" data-arg="${a.id}">${ic("trend")}Evolução</button>${isAdmin(g)&&!past?`<button class="iconbtn" data-act="delAward" data-arg="${a.id}" aria-label="Apagar prémio" style="color:var(--red)">${ic("trash")}</button>`:""}</div>${awardBlock(g,a,false)}</div>`).join("")}</div>`
     : `<div class="section"><div class="label">Prémios da época</div><div class="card"><div class="empty"><div class="ico">${ic("trophy")}</div><h3>Ainda não há prémios</h3><p>${isAdmin(g)?"Cria o primeiro prémio com + ou começa com os sugeridos.":"Os admins do grupo ainda não criaram prémios."}</p>${isAdmin(g)?`<button class="btn ghost" style="margin-top:8px" data-act="suggestAwards" data-arg="${g.id}">${ic("trophy")}Adicionar prémios sugeridos</button>`:""}</div></div></div>`;
