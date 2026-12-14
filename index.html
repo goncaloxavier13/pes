@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797288798">
+<meta name="pes-version" content="1797289226">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1969,13 +1969,22 @@ function escRulesSheet(){ const row=(e,t,d,v)=>`<div class="row" style="align-it
     ["🌍","Joga toda a gente","Não é preciso estar em dia com a votação semanal."]])}`}); }
 function escTeamCard(m,team,label,extra=""){ return `<div class="card list" style="margin-top:10px"><div class="row"><b class="grow" style="font-size:17px">${label}</b>${extra}</div>${(m.r||[]).map(([e,n],i)=>{ const k=team?.[i]; return `<div class="row"><span style="font-size:20px;flex:none">${e}</span><div class="grow"><div class="rowsub">${esc(n)}</div><div class="rowtitle">${k?esc(nm(k)):"—"}</div></div>${k?avatar(k,30):""}</div>`; }).join("")}</div>`; }
 function escMissionCard(m){ return `<div class="card pad" style="text-align:center"><div style="font-size:40px">${m.e}</div><div style="font-size:21px;font-weight:800;margin:4px 0">${esc(m.t)}</div><div class="rowsub" style="white-space:normal">${esc(m.d)}</div></div>`; }
+function escResult(h){ const other=x=>x==="A"?"B":"A"; return h.wo==="void"||(!h.win&&h.wo)?"Missão anulada: nenhum capitão entregou a equipa.":h.wo?`Só a Equipa ${h.wo} apareceu: ganhou por falta de comparência.`:h.win?`Ganhou a <b>Equipa ${h.win}</b>, por ${h.counts[h.win]}–${h.counts[other(h.win)]}.`:`Empate, ${h.counts.A}–${h.counts.B}. Ninguém pontua.`; }
+function escResultHTML(h){ let out=`<div class="card pad" style="text-align:center"><div style="font-size:32px">${h.m.e}</div><div style="font-size:18px;font-weight:800">${esc(h.m.t)}</div><div class="rowsub" style="white-space:normal;margin-top:4px">${esc(h.m.d||"")}</div><p class="muted" style="margin:8px 0 0">${escResult(h)}</p></div>`;
+  ["A","B"].forEach(t=>{ const k=h.caps?.[t]; out+=escTeamCard(h.m,h.teams?.[t],`${t==="A"?"🅰️":"🅱️"} Equipa ${t}${h.win===t?" 🏆":""}`,k?`<span class="rowsub">capitão: <b style="color:var(--text)">${esc(first(nm(k)))}</b></span>`:""); });
+  const vs=Object.entries(h.votes||{}); if(vs.length) out+=`<div class="label" style="margin-top:16px">Quem votou em quê</div><div class="card list">${vs.sort((a,b)=>a[1].localeCompare(b[1])||nm(a[0]).localeCompare(nm(b[0]))).map(([k,t])=>`<div class="row">${avatar(k,28)}<div class="grow rowtitle">${esc(first(nm(k)))}</div><span class="rowsub">Equipa ${t}${h.win===t?" 🏆":""}</span></div>`).join("")}</div>`;
+  return out; }
+function escPastSheet(gid,id){ const h=(escData(gid).hist||[]).find(x=>x.id===id); if(!h) return; openSheet({title:`${h.m.e} Missão ${h.n||""}`.trim(),left:"Fechar",body:()=>escResultHTML(h)}); }
 function escSheet(){ const g=curGroup(); if(!g) return; const gid=g.id, me=ME(); const st={tab:"now",team:null,vote:null};
   const L=openSheet({title:"⚔️ Pê de Escolha",left:"Fechar",live:true,body:()=>{ const D=escData(gid); const c=escCur(gid); const r=S.reads[me]||{}; const mem=[...(S.groups[gid]?.members||[])].sort((a,b)=>nm(a).localeCompare(nm(b)));
     let out=`<div class="ws-head" style="margin-bottom:8px"><div class="ws-emo">⚔️</div><h2>Pê de Escolha</h2><p>Dois capitães secretos, duas equipas, uma missão.</p><button class="linkbtn" data-escrules>Como funciona?</button></div>
-      <div class="seg" style="margin:6px 0 16px">${[["now","Missão"],["rank","Ranking de Capitães"]].map(([k,l])=>`<button class="${st.tab===k?"on":""}" data-esctab="${k}">${l}</button>`).join("")}</div>`;
+      <div class="seg" style="margin:6px 0 16px">${[["now","Missão"],["arch","Arquivo"],["rank","Ranking"]].map(([k,l])=>`<button class="${st.tab===k?"on":""}" data-esctab="${k}">${l}</button>`).join("")}</div>`;
     if(st.tab==="rank"){ const {list,n}=escRanking(gid); let pos=0,prev=null;
       return out+`<div class="label">🏆 Ranking de Capitães · ${n} ${n===1?"missão":"missões"}</div><div class="card list">${list.map((x,i)=>{ if(prev===null||x.pts!==prev) pos=i+1; prev=x.pts; return `<div class="row"><span class="num" style="width:22px;text-align:center;color:var(--muted);font-weight:700">${pos}.</span>${avatar(x.k,32)}<div class="grow"><div class="rowtitle">${esc(nm(x.k))}${x.k===me?" (tu)":""}</div><div class="rowsub">👑 ${x.caps}× capitão${x.caps?` · 🏆 ${x.wins} ${x.wins===1?"vitória":"vitórias"}`:""}</div></div><div style="text-align:right"><b class="num" style="font-size:18px">${String(x.pts).replace(".",",")}</b><div class="rowsub">${x.pts===1?"ponto":"pontos"}</div></div></div>`; }).join("")}</div>
         <p class="info">Todos vão ser capitães: o sorteio escolhe sempre entre quem foi capitão menos vezes. Só o capitão da equipa vencedora pontua (+1).</p>`; }
+    if(st.tab==="arch"){ const hs=[...(D.hist||[])].reverse(); const dt=t=>t?new Intl.DateTimeFormat("pt-PT",{timeZone:"Europe/Lisbon",day:"numeric",month:"short",year:"numeric"}).format(new Date(t)):"";
+      if(!hs.length) return out+`<div class="empty"><div class="ico">🗂️</div><h3>Ainda não há missões antigas</h3><p>Cada missão fica aqui depois da revelação, com as equipas, os capitães e os votos.</p></div>`;
+      return out+`<div class="label">🗂️ Missões antigas · ${hs.length}</div><div class="card list">${hs.map(h=>{ const wk=h.win?h.caps?.[h.win]:null; return `<button class="row" data-escpast="${esc(h.id)}"><span style="font-size:26px;flex:none">${h.m.e}</span><div class="grow"><div class="rowtitle">${esc(h.m.t)}</div><div class="rowsub" style="white-space:normal">${h.n?`Missão ${h.n} · `:""}${dt(h.at)} · ${h.wo==="void"||(!h.win&&h.wo)?"anulada":wk?`🏆 ${esc(first(nm(wk)))} (Equipa ${h.win})`:"empate"}</div></div><span class="rowsub" style="font-size:20px;flex:none">›</span></button>`; }).join("")}</div>`; }
     const T=c?.T||{};
     if(!c) out+=`<div class="empty"><div class="ico">⚔️</div><h3>Nova missão a caminho</h3><p>Os próximos capitães são sorteados em breve.</p></div>`;
     else if(c.phase==="pick"){ const cap=escMine(gid);
@@ -1989,13 +1998,11 @@ function escSheet(){ const g=curGroup(); if(!g) return; const gid=g.id, me=ME();
       ["A","B"].forEach(t=>{ out+=escTeamCard(c.m,c.teams?.[t],t==="A"?"🅰️ Equipa A":"🅱️ Equipa B",!cap?`<button class="btn ${sel===t?"":"secondary"}" data-escvote="${t}" style="padding:6px 14px;min-height:0">${sel===t?"✓ O teu voto":"Votar"}</button>`:""); });
       if(!cap) out+=`<div class="rowsub" style="margin-top:8px;text-align:center;white-space:normal">${saved?`Votaste na Equipa ${saved}. Podes mudar até ${trWhen(T.vote)}.`:"Toca em «Votar» na equipa que achas que ganharia."}</div>`; }
     const h=(D.hist||[]).slice(-1)[0];
-    if(h){ const other=x=>x==="A"?"B":"A"; const res=h.wo==="void"||(!h.win&&h.wo)?"Missão anulada: nenhum capitão entregou a equipa.":h.wo?`Só a Equipa ${h.wo} apareceu: ganhou por falta de comparência.`:h.win?`Ganhou a <b>Equipa ${h.win}</b>, por ${h.counts[h.win]}–${h.counts[other(h.win)]}.`:`Empate, ${h.counts.A}–${h.counts.B}. Ninguém pontua.`;
-      out+=`<div class="label" style="margin-top:22px">Última missão</div><div class="card pad" style="text-align:center"><div style="font-size:32px">${h.m.e}</div><div style="font-size:18px;font-weight:800">${esc(h.m.t)}</div><p class="muted" style="margin:6px 0 0">${res}</p></div>`;
-      ["A","B"].forEach(t=>{ const k=h.caps?.[t]; out+=escTeamCard(h.m,h.teams?.[t],`${t==="A"?"🅰️":"🅱️"} Equipa ${t}${h.win===t?" 🏆":""}`,k?`<span class="rowsub">capitão: <b style="color:var(--text)">${esc(first(nm(k)))}</b></span>`:""); });
-      const vs=Object.entries(h.votes||{}); if(vs.length) out+=`<div class="label" style="margin-top:16px">Quem votou em quê</div><div class="card list">${vs.sort((a,b)=>a[1].localeCompare(b[1])||nm(a[0]).localeCompare(nm(b[0]))).map(([k,t])=>`<div class="row">${avatar(k,28)}<div class="grow rowtitle">${esc(first(nm(k)))}</div><span class="rowsub">Equipa ${t}${h.win===t?" 🏆":""}</span></div>`).join("")}</div>`; }
+    if(h) out+=`<div class="label" style="margin-top:22px">Última missão</div>`+escResultHTML(h)+`<button class="linkbtn" data-esctab="arch" style="display:block;margin:12px auto 0">Ver todas as missões antigas ›</button>`;
     return out; },
     onMount:L=>{ L.body.addEventListener("change",e=>{ const s_=e.target.closest("[data-escpick]"); if(!s_) return; const c=escCur(gid); const saved=S.reads[me]?.escTeam?.[c?.id]; st.team=st.team||(saved?{...saved}:{}); st.team[s_.dataset.escpick]=s_.value||undefined; if(!s_.value) delete st.team[s_.dataset.escpick]; });
-      L.body.addEventListener("click",async e=>{ const b=e.target.closest("[data-esctab],[data-escrules],[data-escsave],[data-escvote]"); if(!b) return; const c=escCur(gid);
+      L.body.addEventListener("click",async e=>{ const b=e.target.closest("[data-esctab],[data-escrules],[data-escsave],[data-escvote],[data-escpast]"); if(!b) return; const c=escCur(gid);
+        if(b.dataset.escpast){ escPastSheet(gid,b.dataset.escpast); return; }
         if(b.dataset.esctab){ st.tab=b.dataset.esctab; L.render(); return; }
         if(b.dataset.escrules!==undefined){ escRulesSheet(); return; }
         if(b.dataset.escsave!==undefined){ const cap=escMine(gid); if(!c||c.phase!=="pick"||!cap){ toast("O prazo já fechou"); return; } const saved=S.reads[me]?.escTeam?.[c.id]; const tm=st.team||(saved?{...saved}:{});
