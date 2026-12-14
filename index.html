@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797188034">
+<meta name="pes-version" content="1797252936">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -82,7 +82,7 @@ p{margin:0}
 .nowcard{width:100%;display:flex;align-items:center;gap:12px;border:0;border-radius:18px;padding:16px;font:inherit;color:var(--text);text-align:left;cursor:pointer;background:var(--card)}
 .nowcard b{display:block;font-size:16.5px}.nowcard small{display:block;font-size:13.5px;color:var(--muted)}.nowcard .grow{min-width:0}.nowcard>svg{width:18px;height:18px;color:var(--muted);flex:none}
 .nc-ico{font-size:30px;line-height:1;flex:none;width:40px;text-align:center}.nowcard.ngala{background:linear-gradient(135deg,#1f4d3a,#5a1f1f);color:#fff}.nowcard.ngala small{color:rgba(255,255,255,.8)}
-.dtile.c7{background:linear-gradient(135deg,#ff9f0a,#ff375f)}.dtile.c8{background:#3d5a99}
+.dtile.c7{background:linear-gradient(135deg,#ff9f0a,#ff375f)}.dtile.c8{background:#3d5a99}.dtile.c9{background:repeating-linear-gradient(135deg,#3a3a3c 0 14px,#2c2c2e 14px 28px)}.dtile.c9::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:repeating-linear-gradient(135deg,#FFD60A 0 10px,#1c1c1e 10px 20px)}
 .tab.hometab.due .hbub{animation:votepulse 2s ease-in-out infinite}@keyframes votepulse{0%,100%{box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 45%,transparent)}50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 25%,transparent)}}
 .csgrp{background:var(--card);border-radius:14px;margin-bottom:10px;overflow:hidden}.csg-h{width:100%;border:0;background:none;color:var(--text);font:inherit;text-align:left;display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .csg-e{font-size:22px;width:28px;text-align:center}.csg-l{flex:1;font-weight:600;font-size:16px}.csg-n{font-size:13px;font-weight:700;color:var(--muted);background:var(--card2);border-radius:10px;padding:2px 9px}.csg-h>svg{width:16px;height:16px;color:var(--muted);transition:transform .2s;flex:none}.csgrp.open .csg-h>svg{transform:rotate(90deg)}.csgrp .csg-body{display:none}.csgrp.open .csg-body{display:block}
@@ -1920,6 +1920,7 @@ function rubricasScreen(){
     t.push(dtile("trib","c3","Tribunal do Sr. Sid",tl?"":c.no?`Processo ${esc(c.no)}`:c.status==="trial"?"Em julgamento":c.status==="sub"?"Acusações abertas":"Esta semana",dtEmo("⚖️"),tl,"",dot(bd.trib))); }
   { const ed=pfEd(); t.push(dtile("dashPF","c2","Preferias Flash",locked?"":ed?(pfDone(g.id)?"Feito hoje ✓":"Dilema de hoje"):"Às 21:30",`<img src="${PF_LOGO}" alt="">`,locked,"",dot(bd.pf))); }
   t.push(dtile("questArch","c8","Perguntas da semana",locked?"":"Respostas da semana",dtEmo("🎲"),locked,"",dot(bd.quest)));
+  t.push(dtile("impSoon","c9","Impêstor",`<span class="dt-one">🚧 Em construção</span>`,dtEmo("🕵️"),false,"",""));
   const lockHero=locked?`<div class="section" style="margin-top:14px"><button class="lockhero" data-act="tease"><div class="tease-emo">🔒</div><b>Esta semana estás cá fora</b><p>Não completaste a votação da semana passada. Vês as rubricas, mas não consegues abrir nenhuma. Faz a votação desta semana (botão Pês, ao centro) para voltares no domingo às 21h.</p><small>Toca onde quiseres. Não vai adiantar 😇</small></button></div>`:"";
   return `<div class="scroll pad-tabs" data-key="rubricas">${head}${previewBanner()}${bdayBanner(g)}${nudgedBanner(g)}${seasonBanner(g)}${lockHero}
     <div class="section" style="margin-top:14px"><div class="dtiles">${t.join("")}</div></div>
@@ -3438,6 +3439,9 @@ const A = {
   eventPhotos:id=>eventPhotosSheet(id), gala:gid=>galaInfoSheet(gid||curGroup()?.id), galaInfo:gid=>galaInfoSheet(gid), galaDate:gid=>galaDateSheet(gid),
   openGala:a=>{ const [gid,si,mode]=a.split("|"); const s=seasonsOf(gid)[+si];
     if(!s) return; const pv=mode==="preview"&&(S.preview||S.isOwner); if(!galaOpen(gid,s)&&!pv){ galaLockedSheet(gid,s); return; } openGala(gid,+si,pv); },
+  impSoon:()=>openSheet({title:"🕵️ Impêstor",left:"Fechar",short:true,body:()=>`<div class="ws-head"><div class="ws-emo">🚧</div><h2>Em construção</h2><p>Ideia do <b>Tuna</b>, aprovada pelo povo no Portal (8 👍).</p></div>
+    <div class="card pad"><p style="margin:0">Uma vez por semana, todos recebem a mesma pergunta, exceto um, que recebe uma ligeiramente diferente. Depois de todos responderem, as respostas são reveladas e cada um vota em quem acha que é o impostor. 🕵️</p></div>
+    <p class="info" style="text-align:center">Em breve nos Pês.</p>`}),
   galaOwner:a=>{ const [gid,d]=a.split("|"); if(S.isOwner) galaOwnerSheet(gid,d); }, galaVote:a=>{ const [gid,d]=a.split("|"); galaVoteSheet(gid,d); },
   startGala:async a=>{ const [gid,d]=a.split("|"); if(S.isOwner){ galaOwnerSheet(gid,d); return; } if(!S.isOwner){ toast("Só o Gonçalo pode começar a Gala"); return; } if(galaHeld(d)){ toast("Os prémios não são revelados hoje 🤫"); return; } if(!await confirmD("Começar a Gala?","A Gala fica aberta para todos os membros do grupo. Faz isto no jantar, quando estiverem todos juntos.","Começar")) return;
     const g=S.groups[gid]; if(await write(()=>D("groups/"+gid).update({galaStarted:{...(g.galaStarted||{}),[d]:Date.now()}}),"A Gala começou! 🎉")){ if(layers.length) popLayer(); const s=seasonsOf(gid).find(x=>x.gala===d); if(s) setTimeout(()=>openGala(gid,s.i),400); } },
