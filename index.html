@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797254408">
+<meta name="pes-version" content="1797254619">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1319,7 +1319,7 @@ function impStories(){ const g=curGroup(); lsSet(IMP_NEWS,true); let go=false;
     {emo:"✍️",title:"Ronda 1",html:()=>li([["✍️","Pista até terça 21:00","uma ou duas palavras, sem dizer a tua palavra"],["🗳️","Voto até quarta 21:00","lê as pistas de todos e vota em quem achas que é o impostor"]])+p("Pista óbvia demais? Ajudas o impostor. Vaga demais? Ficas suspeito. 🤔")},
     {emo:"🔁",title:"Ronda 2",html:()=>li([["✍️","Segunda pista até quinta 21:00","já depois de ver as primeiras"],["🗳️","Último voto até sábado 21:00","com as pistas das duas rondas"]])},
     {emo:"😈",title:"Domingo",sub:"A última cartada",html:()=>p("Se ninguém o apanhou, o impostor é avisado em segredo e tem <b>uma tentativa</b> para adivinhar a palavra do grupo.")+p("Às <b>21:00</b> revela-se tudo: o impostor, as palavras e quem votou em quem.")},
-    {emo:"🏆",title:"Pontos",html:()=>li([["🎯","Acertar no impostor","+1 por ronda"],["❌","Falhar no impostor","−1 por ronda"],["😏","Impostor safa-se","+2"],["😈","Safa-se e acerta na palavra","+3"]])+p("Tudo soma no <b>🕵️ Ranking do Impêstor</b> da época.")},
+    {emo:"🏆",title:"Pontos",html:()=>li([["🎯","Acertar no impostor","+1 por ronda"],["❌","Falhar no impostor","−1 por ronda"],["😏","Impostor safa-se","+2"],["😈","Safa-se e acerta na palavra","+3"],["🙈","Não participar na 1.ª ronda","−1 (impostor: −2)"]])+p("Tudo soma no <b>🕵️ Ranking do Impêstor</b> da época.")},
     {emo:"🚀",title:"Já começou!",html:()=>p("A tua palavra desta semana já está à tua espera.")+p("Só joga quem está em dia com a votação semanal.")+`<button class="btn block" data-impgo style="margin-top:14px">🕵️ Ver a minha palavra</button>`},
   ];
   const L=storyPlayer(S_,`${g?esc(g.name)+" · ":""}<span>Impêstor</span>`,"Impêstor",[["#2a1f4d","#0b0716"],["#3a2a6e","#120a26"],["#5a2a6e","#1a0a22"],["#2a3a6e","#0a1226"],["#6e2a3a","#220a12"],["#6e5a2a","#221a0a"],["#1f4d3a","#071610"]],()=>{ if(go) impSheet(); });
@@ -1941,7 +1941,7 @@ function impRulesSheet(){ openSheet({title:"🕵️ Como funciona",left:"Fechar"
   <p><b>Ronda 2.</b> Até quinta às 21:00 escreves uma segunda pista. Nova votação até sábado às 21:00.</p>
   <p><b>Domingo.</b> Se o impostor não foi apanhado, é avisado em segredo e pode tentar adivinhar a palavra do grupo até às 21:00. Às 21:00 revela-se tudo.</p>
   <p style="margin-bottom:0">O impostor é apanhado se for o mais votado numa ronda (sem empates). Se for apanhado na ronda 1, os votos da ronda 2 já não contam.</p></div>
-  <div class="label" style="margin-top:16px">Pontos</div><div class="card list">${[["🎯","Acertar no impostor (em cada ronda)","+1"],["❌","Falhar no impostor (em cada ronda)","−1"],["😏","Impostor safa-se","+2"],["😈","Impostor safa-se e acerta na palavra","+3"],["🤐","Não votar","0"]].map(([e,t,v])=>`<div class="row"><span style="font-size:20px">${e}</span><div class="grow rowtitle" style="white-space:normal">${t}</div><b class="num">${v}</b></div>`).join("")}</div>
+  <div class="label" style="margin-top:16px">Pontos</div><div class="card list">${[["🎯","Acertar no impostor (em cada ronda)","+1"],["❌","Falhar no impostor (em cada ronda)","−1"],["😏","Impostor safa-se","+2"],["😈","Impostor safa-se e acerta na palavra","+3"],["🙈","Não participar na 1.ª ronda (pista e voto)","−1"],["👻","Não participar na 1.ª ronda, sendo o impostor","−2"]].map(([e,t,v])=>`<div class="row"><span style="font-size:20px">${e}</span><div class="grow rowtitle" style="white-space:normal">${t}</div><b class="num">${v}</b></div>`).join("")}</div>
   <p class="info">Só joga quem está em dia com a votação semanal na segunda-feira. Os pontos fazem o 🕵️ Ranking do Impêstor da época.</p>`}); }
 function impSheet(){ const g=curGroup(); if(!g) return; const gid=g.id, me=ME(); const st={tab:"now",reveal:false,clue:null,vote:null,guess:null};
   const L=openSheet({title:"🕵️ Impêstor",left:"Fechar",live:true,body:()=>{ const D=impData(gid); const c=D.cur&&D.cur.w===curWeek()?D.cur:(D.cur&&D.cur.phase==="final"?D.cur:null); const r=S.reads[me]||{};

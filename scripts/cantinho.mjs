@@ -542,7 +542,9 @@ if (!DRY) { const IMS = newSt.imp = newSt.imp || {}; const now = Date.now();
       const guess = found ? "" : String(reads[cur.imp]?.impGuess?.[cur.w] || "").trim().slice(0, 40); const hit = !found && guess && normW(guess) === normW(cur.maj);
       const pts = Object.fromEntries(cur.players.map(k => [k, 0])); const score = rr => Object.entries(rr.votes).forEach(([k, t]) => { if (k !== cur.imp) pts[k] += t === cur.imp ? 1 : -1; });
       score(r1); if (r2) score(r2); pts[cur.imp] = found ? 0 : hit ? 3 : 2;
-      const h = { w: cur.w, players: cur.players, imp: cur.imp, maj: cur.maj, word: cur.word, found, guess: guess || null, hit: !!hit, pts, clues1: cur.clues1 || clues(cur, 1), clues2: cur.found1 ? (cur.clues2 || clues(cur, 2)) : (cur.clues2 || clues(cur, 2)), v1: r1.votes, v2: r2 ? r2.votes : (cur.v2pub || {}) };
+      // quem não participou na 1.ª ronda (pista e voto): −1; se for o impostor: −2
+      const c1 = cur.clues1 || clues(cur, 1); const absent = cur.players.filter(k => !c1[k] || !r1.votes[k]); absent.forEach(k => { pts[k] = k === cur.imp ? -2 : pts[k] - 1; });
+      const h = { w: cur.w, players: cur.players, absent, imp: cur.imp, maj: cur.maj, word: cur.word, found, guess: guess || null, hit: !!hit, pts, clues1: cur.clues1 || clues(cur, 1), clues2: cur.found1 ? (cur.clues2 || clues(cur, 2)) : (cur.clues2 || clues(cur, 2)), v1: r1.votes, v2: r2 ? r2.votes : (cur.v2pub || {}) };
       pub.hist = [...pub.hist.filter(x => x.w !== cur.w), h].slice(-120); pub.cur = { w: cur.w, phase: "final", players: cur.players, T: cur.T }; ch = true; cur.done = true;
       for (const k of g.members || []) await send(k, { title: "🕵️ O impostor desta semana era…", body: `${first(cur.imp)}! A palavra do grupo era «${cur.maj}» e a dele «${cur.word}». ${found ? "Foi apanhado 🎯" : hit ? "Safou-se e ainda acertou na palavra 😈" : "Safou-se 😏"}`, tag: "imp-" + cur.w, url: U(k) });
       console.log("Impêstor: semana fechada."); };
