@@ -555,7 +555,12 @@ if (!DRY) { const IMS = newSt.imp = newSt.imp || {}; const now = Date.now();
     if ((!G.cur || G.cur.w !== W) && now >= T.deal && now < T.c1 - 3 * 3600e3) {
       const players = (g.members || []).filter(k => weekComplete(gid, k, prevWeek(W)) || weekComplete(gid, k, W));
       if (players.length >= 4) { let used = G.used || []; if (used.length >= PARES.length) used = []; const free = PARES.map((_, i) => i).filter(i => !used.includes(i)); const pi = free[rnd(free.length)];
-        const flip = Math.random() < 0.5; const maj = PARES[pi][flip ? 1 : 0], word = PARES[pi][flip ? 0 : 1]; const imp = players[rnd(players.length)];
+        const flip = Math.random() < 0.5; const maj = PARES[pi][flip ? 1 : 0], word = PARES[pi][flip ? 0 : 1];
+        // sorteio aleatório, mas equilibrado ao longo do tempo: quem foi impostor menos vezes tem mais hipóteses (ninguém fica de fora numa série longa).
+        // Qualquer pessoa pode sair, mesmo duas vezes seguidas.
+        const cnt = G.impCount = G.impCount || {}; const mx = Math.max(0, ...players.map(k => cnt[k] || 0)); const wts = players.map(k => 1 + 3 * (mx - (cnt[k] || 0)));
+        let r = Math.random() * wts.reduce((a, b) => a + b, 0), imp = players[players.length - 1]; for (let i = 0; i < players.length; i++) { r -= wts[i]; if (r < 0) { imp = players[i]; break; } }
+        cnt[imp] = (cnt[imp] || 0) + 1;
         G.used = [...used, pi]; G.cur = { w: W, pi, maj, word, imp, players, T };
         for (const k of players) await db.doc("reads/" + k).set({ imp: { w: W, word: k === imp ? word : maj } }, { merge: true });
         pub.cur = { w: W, phase: "c1", players, T }; ch = true;
