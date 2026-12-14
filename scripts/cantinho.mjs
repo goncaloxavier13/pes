@@ -7,7 +7,7 @@ import { getFirestore, FieldValue, FieldPath } from "firebase-admin/firestore";
 import webpush from "web-push";
 import { PHILO, ROUTINE, PREF, PROV } from "./cantinho-temas.mjs";
 import { QUIZ } from "./cantinho-quiz.mjs";
-import { PARES } from "./impostor-palavras.mjs";
+import { PARES, DICAS } from "./impostor-palavras.mjs";
 const SEASON_START_W = { "2026-12-12": "2026-W50" }; // a votação da semana da Gala 2026 já conta para a época 2027
 
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT, VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY, VAPID_PUBLIC = process.env.VAPID_PUBLIC_KEY;
@@ -549,9 +549,9 @@ if (!DRY) { const IMS = newSt.imp = newSt.imp || {}; const now = Date.now();
       const safe = onImp === 0 && !out.includes(cur.imp); const guess = safe ? String(reads[cur.imp]?.impGuess?.[cur.w] || "").trim().slice(0, 40) : ""; const hit = safe && guess && normW(guess) === normW(cur.maj);
       const pts = Object.fromEntries(cur.players.map(k => [k, 0])); voters.forEach(k => { pts[k] = fin[k] === cur.imp ? 1 : -1; });
       pts[cur.imp] = out.includes(cur.imp) ? -2 : safe ? (hit ? 3 : 2) : 0; out.forEach(k => { if (k !== cur.imp) pts[k] = -1; });
-      const h = { w: cur.w, players: cur.players, absent: out, imp: cur.imp, maj: cur.maj, word: cur.word, found, onImp, safe, guess: guess || null, hit: !!hit, pts, clues1: c1, clues2: cur.clues2 || clues(cur, 2), v1: r1.votes, v2: r2.votes, fin };
+      const h = { w: cur.w, players: cur.players, absent: out, imp: cur.imp, maj: cur.maj, word: cur.word || null, hint: cur.hint || null, found, onImp, safe, guess: guess || null, hit: !!hit, pts, clues1: c1, clues2: cur.clues2 || clues(cur, 2), v1: r1.votes, v2: r2.votes, fin };
       pub.hist = [...pub.hist.filter(x => x.w !== cur.w), h].slice(-120); pub.cur = { w: cur.w, phase: "final", players: cur.players, T: cur.T }; ch = true; cur.done = true;
-      for (const k of g.members || []) await send(k, { title: "🕵️ O impostor desta semana era…", body: `${first(cur.imp)}! A palavra do grupo era «${cur.maj}» e a dele «${cur.word}». ${safe ? (hit ? "Ninguém votou nele e ainda acertou na palavra 😈" : "Ninguém votou nele 😏") : found ? "A maioria apanhou-o 🎯" : `${onImp} ${onImp === 1 ? "votou" : "votaram"} nele`}`, tag: "imp-" + cur.w, url: U(k) });
+      for (const k of g.members || []) await send(k, { title: "🕵️ O impostor desta semana era…", body: `${first(cur.imp)}! A palavra do grupo era «${cur.maj}»${cur.hint ? ` e a dica dele era «${cur.hint}»` : cur.word ? ` e a dele «${cur.word}»` : ""}. ${safe ? (hit ? "Ninguém votou nele e ainda acertou na palavra 😈" : "Ninguém votou nele 😏") : found ? "A maioria apanhou-o 🎯" : `${onImp} ${onImp === 1 ? "votou" : "votaram"} nele`}`, tag: "imp-" + cur.w, url: U(k) });
       console.log("Impêstor: semana fechada."); };
     // semana anterior por fechar
     if (G.cur && !G.cur.done && G.cur.w !== wkV) await finish(G.cur);
@@ -560,18 +560,23 @@ if (!DRY) { const IMS = newSt.imp = newSt.imp || {}; const now = Date.now();
     if ((!G.cur || G.cur.w !== W) && now >= T.deal && now < T.c1 - 3 * 3600e3) {
       const players = (g.members || []).filter(k => weekComplete(gid, k, prevWeek(W)) || weekComplete(gid, k, W));
       if (players.length >= 4) { let used = G.used || []; if (used.length >= PARES.length) used = []; const free = PARES.map((_, i) => i).filter(i => !used.includes(i)); const pi = free[rnd(free.length)];
-        const flip = Math.random() < 0.5; const maj = PARES[pi][flip ? 1 : 0], word = PARES[pi][flip ? 0 : 1];
+        const maj = PARES[pi][rnd(2)], word = null, hint = DICAS[pi] || "algo";
         // sorteio aleatório, mas equilibrado ao longo do tempo: quem foi impostor menos vezes tem mais hipóteses (ninguém fica de fora numa série longa).
         // Qualquer pessoa pode sair, mesmo duas vezes seguidas.
         const cnt = G.impCount = G.impCount || {}; const mx = Math.max(0, ...players.map(k => cnt[k] || 0)); const wts = players.map(k => 1 + 3 * (mx - (cnt[k] || 0)));
         let r = Math.random() * wts.reduce((a, b) => a + b, 0), imp = players[players.length - 1]; for (let i = 0; i < players.length; i++) { r -= wts[i]; if (r < 0) { imp = players[i]; break; } }
         cnt[imp] = (cnt[imp] || 0) + 1;
-        G.used = [...used, pi]; G.cur = { w: W, pi, maj, word, imp, players, T };
-        for (const k of players) await db.doc("reads/" + k).set({ imp: { w: W, word: k === imp ? word : maj } }, { merge: true });
+        G.used = [...used, pi]; G.cur = { w: W, pi, maj, word, hint, imp, players, T };
+        for (const k of players) await db.doc("reads/" + k).set({ imp: k === imp ? { w: W, imp: true, hint } : { w: W, word: maj } }, { merge: true });
         pub.cur = { w: W, phase: "c1", players, T }; ch = true;
-        for (const k of players) await send(k, { title: "🕵️ Impêstor: já tens a tua palavra", body: "Escreve uma pista até terça às 21:00, sem dizeres a palavra. Um de vocês tem uma palavra diferente… e nem sabe 😏", tag: "imp-" + W, url: U(k) });
+        for (const k of players) await send(k, { title: "🕵️ Impêstor: já tens o teu papel", body: "Abre para veres a tua palavra… ou se és tu o impostor 😏 Escreve uma pista até terça às 21:00.", tag: "imp-" + W, url: U(k) });
         console.log(`Impêstor: palavras distribuídas a ${players.length}.`); } }
     const cur = G.cur && G.cur.w === W && !G.cur.done ? G.cur : null;
+    // regra nova (dez. 2026): o impostor não tem palavra, só uma dica vaga. Converte a semana em curso, se ainda vier do sistema antigo.
+    if (cur && cur.hint === undefined && !cur.r1) { cur.hint = DICAS[cur.pi] || "algo"; cur.word = null;
+      await db.doc("reads/" + cur.imp).update({ imp: { w: W, imp: true, hint: cur.hint } });
+      for (const k of cur.players) await send(k, { title: "🕵️ Impêstor: mudança nas regras", body: "Agora o impostor sabe que é o impostor e só tem uma dica vaga, sem palavra. Abre para veres o teu papel (podes mudar a pista até terça às 21:00).", tag: "imp-" + W, url: U(k) });
+      console.log("Impêstor: semana em curso convertida para as regras novas."); }
     if (cur) {
       if (now >= T.c1 && !cur.clues1) { cur.clues1 = clues(cur, 1); pub.cur = { ...pub.cur, phase: "v1", clues1: cur.clues1 }; ch = true;
         for (const k of cur.players) await send(k, { title: "🕵️ As pistas estão reveladas", body: "Lê as pistas e vota em quem achas que é o impostor, até quarta às 21:00.", tag: "imp-" + W, url: U(k) }); }
