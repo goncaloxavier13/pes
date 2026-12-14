@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797259551">
+<meta name="pes-version" content="1797260361">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1316,10 +1316,10 @@ function impStories(){ const g=curGroup(); lsSet(IMP_NEWS,true); let go=false;
   const S_=[
     {emo:"🕵️",title:"Impêstor",sub:"Nova rubrica · ideia do Tuna",html:()=>p("Todos têm a mesma palavra…")+p("<b>…menos um.</b> O impostor não sabe a palavra e tem de fingir que sabe. 😏")},
     {emo:"🔤",title:"Segunda às 10:00",sub:"O teu papel",html:()=>p("Cada um recebe em segredo a palavra da semana. Só o <b>impostor</b> não a recebe: sabe que é o impostor e tem apenas uma dica muito vaga.")+li([["⚽","Grupo: «bola»","todos menos um"],["🕵️","Impostor: dica «atividade»","só ele"]])+p("O impostor tem de perceber a palavra pelas pistas dos outros e fazer-se passar por um de vocês. Não vota: em cada ronda tenta acertar na palavra.")},
-    {emo:"✍️",title:"Ronda 1",html:()=>li([["✍️","Pista até terça 21:00","uma ou duas palavras, sem dizer a tua palavra"],["🗳️","Voto até quarta 21:00","lê as pistas de todos e vota em quem achas que é o impostor"]])+p("Pista óbvia demais? Ajudas o impostor. Vaga demais? Ficas suspeito. 🤔")},
-    {emo:"🔁",title:"Ronda 2",html:()=>li([["✍️","Segunda pista até quinta 21:00","já depois de ver as primeiras"],["🗳️","Último voto até sábado 21:00","com as pistas das duas rondas"]])},
-    {emo:"😈",title:"Domingo às 21:00",sub:"A revelação",html:()=>p("Revela-se tudo: o impostor, a palavra, a dica dele e quem votou em quem.")+p("Se a maioria não votou nele e acertou na palavra, o impostor ganha mais <b>0,5</b>.")},
-    {emo:"🏆",title:"Pontos",html:()=>li([["🎯","Voto final no impostor","+1"],["❌","Voto final noutra pessoa","−1"],["😏","Impostor sem votos","+3"],["🤫","Impostor votado por uma minoria","+2"],["🫣","Impostor votado pela maioria","0"],["🔤","Impostor acerta na palavra (sem ser apanhado)","+0,5"],["🙈","Sem pista ou voto na 1.ª ronda","fica de fora: −1 (impostor −2)"]])+p("Os pontos contam-se só no fim da semana, com o voto final. Tudo soma no <b>🕵️ Ranking do Impêstor</b> da época.")},
+    {emo:"✍️",title:"Ronda 1",html:()=>li([["✍️","Pista até terça 21:00","uma ou duas palavras, sem dizer a palavra (o impostor também dá pista, para disfarçar)"],["🗳️","Voto até quarta 21:00","lê as pistas e vota em quem achas que é o impostor. O impostor tenta adivinhar a palavra"]])+p("Pista óbvia demais? Ajudas o impostor. Vaga demais? Ficas suspeito. 🤔")+p("Quem não der a pista ou não votar fica de fora da semana.")},
+    {emo:"🔁",title:"Ronda 2",html:()=>li([["✍️","Segunda pista até quinta 21:00","já se veem os votos da 1.ª ronda"],["🗳️","Voto final até sábado 21:00","podes manter ou mudar. O impostor faz a última tentativa"]])+p("Só conta o <b>voto final</b>. Se não votares na 2.ª ronda, conta o da 1.ª.")},
+    {emo:"😈",title:"Domingo às 21:00",sub:"A revelação",html:()=>p("Revela-se tudo: o impostor, a palavra, a dica dele e quem votou em quem.")+p("Os pontos só são dados agora. Acertar a meio da semana não conta: só o voto final.")},
+    {emo:"🏆",title:"Pontos",html:()=>li([["🎯","Acertas no impostor: +1","cada um que acerta ganha o seu ponto"],["❌","Falhas: −1",""],["🕵️","Impostor: +3 / +2 / 0","ninguém votou nele / só uma minoria / a maioria (apanhado)"],["🔤","Impostor acerta na palavra: +0,5","se não foi apanhado"],["🙈","Ficas de fora: −1","impostor: −2"]])+p("Tudo soma no <b>🕵️ Ranking do Impêstor</b> da época. Os detalhes estão sempre em «Como funciona?».")},
     {emo:"🚀",title:"Já começou!",html:()=>p("O teu papel desta semana já está à tua espera.")+p("Só joga quem está em dia com a votação semanal.")+`<button class="btn block" data-impgo style="margin-top:14px">🕵️ Ver o meu papel</button>`},
   ];
   const L=storyPlayer(S_,`${g?esc(g.name)+" · ":""}<span>Impêstor</span>`,"Impêstor",[["#2a1f4d","#0b0716"],["#3a2a6e","#120a26"],["#5a2a6e","#1a0a22"],["#2a3a6e","#0a1226"],["#6e2a3a","#220a12"],["#6e5a2a","#221a0a"],["#1f4d3a","#071610"]],()=>{ if(go) impSheet(); });
@@ -1937,14 +1937,33 @@ function impRanking(gid){ const s=currentSeason(gid); const hist=(impData(gid).h
   hist.forEach(h=>{ (h.players||[]).forEach(k=>{ const x=o[k]=o[k]||{k,pts:0,games:0,hits:0,miss:0,imp:0,safe:0}; x.games++; x.pts+=h.pts?.[k]||0; if(k===h.imp){ x.imp++; if(h.safe??!h.found) x.safe++; } });
     Object.entries(h.fin||{...(h.v1||{}),...(h.v2||{})}).forEach(([k,t])=>{ if(k===h.imp||!o[k]) return; if(t===h.imp) o[k].hits++; else o[k].miss++; }); if(o[h.imp]&&h.safe===false) o[h.imp].safe=Math.max(0,o[h.imp].safe-0); });
   return {list:Object.values(o).sort((a,b)=>b.pts-a.pts||b.hits-a.hits||nm(a.k).localeCompare(nm(b.k))),weeks:hist.length}; }
-function impRulesSheet(){ openSheet({title:"🕵️ Como funciona",left:"Fechar",body:()=>`<div class="card pad" style="line-height:1.5">
-  <p style="margin-top:0"><b>Segunda às 10:00</b> cada um recebe em segredo a palavra da semana. Todos têm a mesma, exceto um: o <b>impostor</b>, que não recebe a palavra. Sabe que é o impostor e tem só uma dica muito vaga (por exemplo, a palavra é «bola» e a dica é «atividade»).</p>
-  <p><b>Ronda 1.</b> Até terça às 21:00 escreves uma pista de uma ou duas palavras, sem dizer a tua palavra. As pistas são reveladas e até quarta às 21:00 votas em quem achas que é o impostor. O impostor não vota: em cada ronda tenta acertar na palavra do grupo (no singular).</p>
-  <p><b>Ronda 2.</b> Até quinta às 21:00 escreves uma segunda pista. Nova votação até sábado às 21:00.</p>
-  <p><b>Domingo às 21:00</b> revela-se tudo.</p>
-  <p>Quem não der a pista ou não votar na ronda 1 fica de fora nessa semana (o impostor só precisa de dar a pista).</p><p style="margin-bottom:0">Os pontos só se contam no fim da semana, com o <b>voto final</b> de cada um (o da ronda 2; se não votou, o da ronda 1). Do impostor conta a última tentativa de acertar na palavra.</p></div>
-  <div class="label" style="margin-top:16px">Pontos</div><div class="card list">${[["🎯","O teu voto final é no impostor","+1"],["❌","O teu voto final não é no impostor","−1"],["😏","Impostor: ninguém votou nele","+3"],["🤫","Impostor: votado por uma minoria","+2"],["🫣","Impostor: a maioria votou nele","0"],["🔤","Impostor acerta na palavra, se a maioria não votou nele","+0,5"],["🙈","Ficar de fora (sem pista ou sem voto na 1.ª ronda)","−1"],["👻","Ficar de fora, sendo o impostor","−2"]].map(([e,t,v])=>`<div class="row"><span style="font-size:20px">${e}</span><div class="grow rowtitle" style="white-space:normal">${t}</div><b class="num">${v}</b></div>`).join("")}</div>
-  <p class="info">Só joga quem está em dia com a votação semanal na segunda-feira. Os pontos fazem o 🕵️ Ranking do Impêstor da época.</p>`}); }
+function impRulesSheet(){ const row=(e,t,d,v)=>`<div class="row" style="align-items:flex-start"><span style="font-size:20px;flex:none">${e}</span><div class="grow"><div class="rowtitle" style="white-space:normal">${t}</div>${d?`<div class="rowsub" style="white-space:normal">${d}</div>`:""}</div>${v!=null?`<b class="num" style="flex:none">${v}</b>`:""}</div>`;
+  const card=rs=>`<div class="card list">${rs.map(r=>row(...r)).join("")}</div>`;
+  openSheet({title:"🕵️ Como funciona",left:"Fechar",body:()=>`<div class="card pad" style="line-height:1.5"><p style="margin:0">Todos recebem a mesma palavra, menos um: o <b>impostor</b>. Ele sabe que é o impostor, mas não sabe a palavra: só tem uma dica muito vaga (ex.: a palavra é «bola», a dica é «atividade»). Os outros tentam descobrir quem é. O impostor tenta passar despercebido e adivinhar a palavra.</p></div>
+  <div class="label" style="margin-top:16px">A semana</div>${card([
+    ["🔤","Segunda 10:00 · o teu papel","Recebes a palavra, ou descobres que és o impostor. Só joga quem está em dia com a votação semanal."],
+    ["✍️","Até terça 21:00 · 1.ª pista","Uma ou duas palavras sobre a palavra, sem a dizer. O impostor também dá pista, para disfarçar."],
+    ["🗳️","Até quarta 21:00 · 1.º voto","As pistas ficam visíveis. Votas em quem achas que é o impostor. O impostor não vota: tenta adivinhar a palavra."],
+    ["✍️","Até quinta 21:00 · 2.ª pista","Já se veem os votos da 1.ª ronda. Nova pista (e nova tentativa do impostor)."],
+    ["🗳️","Até sábado 21:00 · voto final","Com as pistas das duas rondas. Podes manter ou mudar o voto."],
+    ["🎬","Domingo 21:00 · revelação","Quem era o impostor, a palavra, a dica dele, o que tentou e quem votou em quem. Os pontos são dados aqui."]])}
+  <div class="label" style="margin-top:16px">Pontos de quem não é impostor</div>${card([
+    ["🎯","O teu voto final é no impostor","Cada um que acerta ganha o seu ponto, sejam quantos forem.","+1"],
+    ["❌","O teu voto final é noutra pessoa","","−1"]])}
+  <div class="label" style="margin-top:16px">Pontos do impostor</div>${card([
+    ["😏","Ninguém votou nele","","+3"],
+    ["🤫","Só uma minoria votou nele","metade ou menos dos votos","+2"],
+    ["🫣","A maioria votou nele","mais de metade dos votos: foi apanhado","0"],
+    ["🔤","Acertou na palavra","soma aos +3 ou +2; se for apanhado, não conta","+0,5"]])}
+  <div class="label" style="margin-top:16px">Ficar de fora</div>${card([
+    ["🙈","Sem pista ou sem voto na 1.ª ronda","Não jogas a 2.ª ronda.","−1"],
+    ["👻","Impostor sem pista na 1.ª ronda","","−2"]])}
+  <div class="label" style="margin-top:16px">Regras</div>${card([
+    ["🗝️","Conta o voto final","O da 2.ª ronda. Se não votares na 2.ª, conta o da 1.ª. Do impostor conta a última tentativa."],
+    ["⏳","Pontos só no domingo","Acertar a meio da semana não dá pontos: só o voto final."],
+    ["✏️","Podes mudar até ao prazo","Pistas, votos e tentativas. Depois da 1.ª ronda só se sabe quantos votos teve cada um; quem votou em quem só se revela no domingo."],
+    ["🔡","Palavra no singular","A tentativa do impostor tem de ser no singular."],
+    ["🏆","Ranking da época","Os pontos de todas as semanas somam no 🕵️ Ranking do Impêstor."]])}`}); }
 function impSheet(){ const g=curGroup(); if(!g) return; const gid=g.id, me=ME(); const st={tab:"now",reveal:false,clue:null,vote:null,guess:null};
   const L=openSheet({title:"🕵️ Impêstor",left:"Fechar",live:true,body:()=>{ const D=impData(gid); const c=D.cur&&D.cur.w===curWeek()?D.cur:(D.cur&&D.cur.phase==="final"?D.cur:null); const r=S.reads[me]||{};
     let out=`<div class="ws-head" style="margin-bottom:8px"><div class="ws-emo">🕵️</div><h2>Impêstor</h2><p>Todos têm a mesma palavra… menos o impostor.</p><button class="linkbtn" data-imprules>Como funciona?</button></div>
