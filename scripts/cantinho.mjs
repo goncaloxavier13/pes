@@ -535,18 +535,23 @@ if (!DRY) { const IMS = newSt.imp = newSt.imp || {}; const now = Date.now();
   const tally = (cur, r) => { const v = {}; for (const k of cur.players) { const t = reads[k]?.impVote?.[cur.w]?.["v" + r]; if (t && t !== k && cur.players.includes(t)) v[k] = t; }
     const c = {}; Object.values(v).forEach(t => c[t] = (c[t] || 0) + 1); const mx = Math.max(0, ...Object.values(c)); const top = Object.keys(c).filter(k => c[k] === mx);
     return { votes: v, counts: c, found: mx > 0 && top.length === 1 && top[0] === cur.imp }; };
-  const clues = (cur, r) => Object.fromEntries(cur.players.map(k => [k, String(reads[k]?.impClue?.[cur.w]?.["c" + r] || "").trim().slice(0, 40) || null]));
+  const clues = (cur, r) => Object.fromEntries(cur.players.map(k => [k, r === 2 && (cur.out || []).includes(k) ? null : String(reads[k]?.impClue?.[cur.w]?.["c" + r] || "").trim().slice(0, 40) || null]));
   for (const [gid, g] of Object.entries(groups)) { const G = IMS[gid] = IMS[gid] || { used: [] }; const pub = { cur: g.imp?.cur || null, hist: [...(g.imp?.hist || [])] }; let ch = false;
     const U = k => `./?g=${gid}&t=rubricas&imp=1`;
-    const finish = async cur => { const r1 = cur.r1 || tally(cur, 1), r2 = cur.found1 ? null : (cur.r2 || tally(cur, 2)); const found = cur.found1 ? "r1" : r2?.found ? "r2" : null;
-      const guess = found ? "" : String(reads[cur.imp]?.impGuess?.[cur.w] || "").trim().slice(0, 40); const hit = !found && guess && normW(guess) === normW(cur.maj);
-      const pts = Object.fromEntries(cur.players.map(k => [k, 0])); const score = rr => Object.entries(rr.votes).forEach(([k, t]) => { if (k !== cur.imp) pts[k] += t === cur.imp ? 1 : -1; });
-      score(r1); if (r2) score(r2); pts[cur.imp] = found ? 0 : hit ? 3 : 2;
-      // quem não participou na 1.ª ronda (pista e voto): −1; se for o impostor: −2
-      const c1 = cur.clues1 || clues(cur, 1); const absent = cur.players.filter(k => !c1[k] || !r1.votes[k]); absent.forEach(k => { pts[k] = k === cur.imp ? -2 : pts[k] - 1; });
-      const h = { w: cur.w, players: cur.players, absent, imp: cur.imp, maj: cur.maj, word: cur.word, found, guess: guess || null, hit: !!hit, pts, clues1: cur.clues1 || clues(cur, 1), clues2: cur.found1 ? (cur.clues2 || clues(cur, 2)) : (cur.clues2 || clues(cur, 2)), v1: r1.votes, v2: r2 ? r2.votes : (cur.v2pub || {}) };
+    // Regras (dez. 2026): só há pontos no fim da semana. Quem não participar na 1.ª ronda (pista e voto) fica de fora: −1 (impostor −2).
+    // Conta o voto final de cada um (o da 2.ª ronda; se não votou, o da 1.ª): acertar no impostor +1, falhar −1.
+    // O impostor só ganha pontos se ninguém votar nele: +2, ou +3 se ainda acertar na palavra do grupo (no singular) ao domingo.
+    // É «apanhado» se a maioria dos votos finais for nele.
+    const finish = async cur => { const r1 = cur.r1 || tally(cur, 1); const c1 = cur.clues1 || clues(cur, 1); const out = cur.out || cur.players.filter(k => !c1[k] || !r1.votes[k]);
+      const act = cur.players.filter(k => !out.includes(k)); const r2 = cur.r2 || tally(cur, 2);
+      const fin = {}; act.forEach(k => { const t = (r2.votes[k] || r1.votes[k]); if (t) fin[k] = t; });
+      const voters = Object.keys(fin).filter(k => k !== cur.imp); const onImp = voters.filter(k => fin[k] === cur.imp).length; const found = voters.length && onImp > voters.length / 2 ? "maioria" : null;
+      const safe = onImp === 0 && !out.includes(cur.imp); const guess = safe ? String(reads[cur.imp]?.impGuess?.[cur.w] || "").trim().slice(0, 40) : ""; const hit = safe && guess && normW(guess) === normW(cur.maj);
+      const pts = Object.fromEntries(cur.players.map(k => [k, 0])); voters.forEach(k => { pts[k] = fin[k] === cur.imp ? 1 : -1; });
+      pts[cur.imp] = out.includes(cur.imp) ? -2 : safe ? (hit ? 3 : 2) : 0; out.forEach(k => { if (k !== cur.imp) pts[k] = -1; });
+      const h = { w: cur.w, players: cur.players, absent: out, imp: cur.imp, maj: cur.maj, word: cur.word, found, onImp, safe, guess: guess || null, hit: !!hit, pts, clues1: c1, clues2: cur.clues2 || clues(cur, 2), v1: r1.votes, v2: r2.votes, fin };
       pub.hist = [...pub.hist.filter(x => x.w !== cur.w), h].slice(-120); pub.cur = { w: cur.w, phase: "final", players: cur.players, T: cur.T }; ch = true; cur.done = true;
-      for (const k of g.members || []) await send(k, { title: "🕵️ O impostor desta semana era…", body: `${first(cur.imp)}! A palavra do grupo era «${cur.maj}» e a dele «${cur.word}». ${found ? "Foi apanhado 🎯" : hit ? "Safou-se e ainda acertou na palavra 😈" : "Safou-se 😏"}`, tag: "imp-" + cur.w, url: U(k) });
+      for (const k of g.members || []) await send(k, { title: "🕵️ O impostor desta semana era…", body: `${first(cur.imp)}! A palavra do grupo era «${cur.maj}» e a dele «${cur.word}». ${safe ? (hit ? "Ninguém votou nele e ainda acertou na palavra 😈" : "Ninguém votou nele 😏") : found ? "A maioria apanhou-o 🎯" : `${onImp} ${onImp === 1 ? "votou" : "votaram"} nele`}`, tag: "imp-" + cur.w, url: U(k) });
       console.log("Impêstor: semana fechada."); };
     // semana anterior por fechar
     if (G.cur && !G.cur.done && G.cur.w !== wkV) await finish(G.cur);
@@ -570,13 +575,15 @@ if (!DRY) { const IMS = newSt.imp = newSt.imp || {}; const now = Date.now();
     if (cur) {
       if (now >= T.c1 && !cur.clues1) { cur.clues1 = clues(cur, 1); pub.cur = { ...pub.cur, phase: "v1", clues1: cur.clues1 }; ch = true;
         for (const k of cur.players) await send(k, { title: "🕵️ As pistas estão reveladas", body: "Lê as pistas e vota em quem achas que é o impostor, até quarta às 21:00.", tag: "imp-" + W, url: U(k) }); }
-      if (now >= T.v1 && !cur.r1) { cur.r1 = tally(cur, 1); cur.found1 = cur.r1.found; pub.cur = { ...pub.cur, phase: "c2", r1: cur.r1.counts }; ch = true;
-        for (const k of cur.players) await send(k, { title: "🕵️ Ronda 2", body: "Já se sabe quem foi mais votado. Escreve a segunda pista até quinta às 21:00.", tag: "imp-" + W, url: U(k) }); }
+      if (now >= T.v1 && !cur.r1) { cur.r1 = tally(cur, 1); cur.out = cur.players.filter(k => !cur.clues1?.[k] || !cur.r1.votes[k]); pub.cur = { ...pub.cur, phase: "c2", r1: cur.r1.counts, out: cur.out }; ch = true;
+        for (const k of cur.players) await send(k, cur.out.includes(k) ? { title: "🕵️ Ficaste de fora esta semana", body: "Não deste a pista ou não votaste na 1.ª ronda (−1 ponto). Para a semana há mais!", tag: "imp-" + W, url: U(k) } : { title: "🕵️ Ronda 2", body: "Já se sabe quem foi mais votado. Escreve a segunda pista até quinta às 21:00.", tag: "imp-" + W, url: U(k) }); }
       if (now >= T.c2 && !cur.clues2) { cur.clues2 = clues(cur, 2); pub.cur = { ...pub.cur, phase: "v2", clues2: cur.clues2 }; ch = true;
-        for (const k of cur.players) await send(k, { title: "🕵️ Segundas pistas reveladas", body: "Última votação: quem é o impostor? Até sábado às 21:00.", tag: "imp-" + W, url: U(k) }); }
-      if (now >= T.v2 && !cur.r2done) { cur.r2done = true; if (!cur.found1) { cur.r2 = tally(cur, 2); } pub.cur = { ...pub.cur, phase: "guess", r2: cur.r2 ? cur.r2.counts : null }; ch = true;
-        const safe = !cur.found1 && !cur.r2?.found;
-        if (safe) { await db.doc("reads/" + cur.imp).set({ impSafe: { [W]: true } }, { merge: true }); await send(cur.imp, { title: "😈 Eras o impostor… e ninguém te apanhou!", body: "Última cartada: adivinha a palavra do grupo até domingo às 21:00 e ganhas 3 pontos em vez de 2.", tag: "imp-safe-" + W, url: U(cur.imp) }); }
+        for (const k of cur.players) if (!(cur.out || []).includes(k)) await send(k, { title: "🕵️ Segundas pistas reveladas", body: "Última votação: quem é o impostor? Até sábado às 21:00. Só conta o teu voto final.", tag: "imp-" + W, url: U(k) }); }
+      if (now >= T.v2 && !cur.r2done) { cur.r2done = true; const out = cur.out || []; const r2 = tally(cur, 2); Object.keys(r2.votes).forEach(k => { if (out.includes(k)) delete r2.votes[k]; });
+        const fin = {}; cur.players.filter(k => !out.includes(k)).forEach(k => { const t = r2.votes[k] || cur.r1?.votes?.[k]; if (t) fin[k] = t; }); const cn = {}; Object.values(fin).forEach(t => cn[t] = (cn[t] || 0) + 1);
+        cur.r2 = { votes: r2.votes, counts: cn }; pub.cur = { ...pub.cur, phase: "guess", r2: cn }; ch = true;
+        const safe = !out.includes(cur.imp) && !Object.entries(fin).some(([k, t]) => k !== cur.imp && t === cur.imp);
+        if (safe) { await db.doc("reads/" + cur.imp).set({ impSafe: { [W]: true } }, { merge: true }); await send(cur.imp, { title: "😈 Eras o impostor… e ninguém votou em ti!", body: "Ninguém votou em ti. Última cartada: adivinha a palavra do grupo (no singular) até domingo às 21:00 e ganhas 3 pontos em vez de 2.", tag: "imp-safe-" + W, url: U(cur.imp) }); }
         for (const k of cur.players) if (k !== cur.imp || !safe) await send(k, { title: "🕵️ Votação fechada", body: "Domingo às 21:00 revelamos o impostor e as palavras.", tag: "imp-" + W, url: U(k) }); }
       if (now >= T.end) await finish(cur);
     }
