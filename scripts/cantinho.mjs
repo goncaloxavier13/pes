@@ -7,6 +7,7 @@ import { getFirestore, FieldValue, FieldPath } from "firebase-admin/firestore";
 import webpush from "web-push";
 import { PHILO, ROUTINE, PREF, PROV } from "./cantinho-temas.mjs";
 import { QUIZ } from "./cantinho-quiz.mjs";
+import { PARES } from "./impostor-palavras.mjs";
 const SEASON_START_W = { "2026-12-12": "2026-W50" }; // a votação da semana da Gala 2026 já conta para a época 2027
 
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT, VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY, VAPID_PUBLIC = process.env.VAPID_PUBLIC_KEY;
@@ -524,5 +525,55 @@ if (!DRY) { const ownerKey = (await db.doc("config/app").get()).data()?.ownerKey
   if (ownerKey) for (const [gid, g] of Object.entries(groups)) for (const [d, v] of Object.entries(g.galaVote || {})) {
     if (!v?.open || v.closedAt || GN[gid + d]) continue; const mem = g.members || []; const n = mem.filter(k => reads[k]?.galaVote?.[d]).length;
     if (mem.length && n >= mem.length) { GN[gid + d] = Date.now(); await send(ownerKey, { title: "🗳️ Já votaram todos nos prémios!", body: "Vai a Prémios e Gala: fecha a votação, confirma e resolve os empates, se houver.", tag: "gala-all-" + d, url: `./?g=${gid}&t=premios` }); console.log("Votação final: todos votaram."); } } }
+
+// ── 🕵️ Impêstor: uma palavra por semana (a do impostor é parecida mas diferente), 2 rondas de pistas e votos,
+// e ao domingo o impostor que se safou pode tentar adivinhar a palavra do grupo. O impostor e as palavras só existem aqui
+// (estado do servidor) até à revelação de domingo às 21:00; cada jogador só recebe a sua palavra na sua caixa.
+if (!DRY) { const IMS = newSt.imp = newSt.imp || {}; const now = Date.now();
+  const normW = x => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const timesOf = W => { const b = weekEndMs(W) - 7 * 864e5; return { deal: b + 13 * 3600e3, c1: b + 2 * 864e5, v1: b + 3 * 864e5, c2: b + 4 * 864e5, v2: b + 6 * 864e5, end: b + 7 * 864e5 }; };
+  const tally = (cur, r) => { const v = {}; for (const k of cur.players) { const t = reads[k]?.impVote?.[cur.w]?.["v" + r]; if (t && t !== k && cur.players.includes(t)) v[k] = t; }
+    const c = {}; Object.values(v).forEach(t => c[t] = (c[t] || 0) + 1); const mx = Math.max(0, ...Object.values(c)); const top = Object.keys(c).filter(k => c[k] === mx);
+    return { votes: v, counts: c, found: mx > 0 && top.length === 1 && top[0] === cur.imp }; };
+  const clues = (cur, r) => Object.fromEntries(cur.players.map(k => [k, String(reads[k]?.impClue?.[cur.w]?.["c" + r] || "").trim().slice(0, 40) || null]));
+  for (const [gid, g] of Object.entries(groups)) { const G = IMS[gid] = IMS[gid] || { used: [] }; const pub = { cur: g.imp?.cur || null, hist: [...(g.imp?.hist || [])] }; let ch = false;
+    const U = k => `./?g=${gid}&t=rubricas&imp=1`;
+    const finish = async cur => { const r1 = cur.r1 || tally(cur, 1), r2 = cur.found1 ? null : (cur.r2 || tally(cur, 2)); const found = cur.found1 ? "r1" : r2?.found ? "r2" : null;
+      const guess = found ? "" : String(reads[cur.imp]?.impGuess?.[cur.w] || "").trim().slice(0, 40); const hit = !found && guess && normW(guess) === normW(cur.maj);
+      const pts = Object.fromEntries(cur.players.map(k => [k, 0])); const score = rr => Object.entries(rr.votes).forEach(([k, t]) => { if (k !== cur.imp) pts[k] += t === cur.imp ? 1 : -1; });
+      score(r1); if (r2) score(r2); pts[cur.imp] = found ? 0 : hit ? 3 : 2;
+      const h = { w: cur.w, players: cur.players, imp: cur.imp, maj: cur.maj, word: cur.word, found, guess: guess || null, hit: !!hit, pts, clues1: cur.clues1 || clues(cur, 1), clues2: cur.found1 ? (cur.clues2 || clues(cur, 2)) : (cur.clues2 || clues(cur, 2)), v1: r1.votes, v2: r2 ? r2.votes : (cur.v2pub || {}) };
+      pub.hist = [...pub.hist.filter(x => x.w !== cur.w), h].slice(-120); pub.cur = { w: cur.w, phase: "final", players: cur.players, T: cur.T }; ch = true; cur.done = true;
+      for (const k of g.members || []) await send(k, { title: "🕵️ O impostor desta semana era…", body: `${first(cur.imp)}! A palavra do grupo era «${cur.maj}» e a dele «${cur.word}». ${found ? "Foi apanhado 🎯" : hit ? "Safou-se e ainda acertou na palavra 😈" : "Safou-se 😏"}`, tag: "imp-" + cur.w, url: U(k) });
+      console.log("Impêstor: semana fechada."); };
+    // semana anterior por fechar
+    if (G.cur && !G.cur.done && G.cur.w !== wkV) await finish(G.cur);
+    const W = wkV, T = timesOf(W);
+    // distribuir as palavras (segunda às 10:00; se já passou, assim que possível até terça às 18:00)
+    if ((!G.cur || G.cur.w !== W) && now >= T.deal && now < T.c1 - 3 * 3600e3) {
+      const players = (g.members || []).filter(k => weekComplete(gid, k, prevWeek(W)) || weekComplete(gid, k, W));
+      if (players.length >= 4) { let used = G.used || []; if (used.length >= PARES.length) used = []; const free = PARES.map((_, i) => i).filter(i => !used.includes(i)); const pi = free[rnd(free.length)];
+        const flip = Math.random() < 0.5; const maj = PARES[pi][flip ? 1 : 0], word = PARES[pi][flip ? 0 : 1]; const imp = players[rnd(players.length)];
+        G.used = [...used, pi]; G.cur = { w: W, pi, maj, word, imp, players, T };
+        for (const k of players) await db.doc("reads/" + k).set({ imp: { w: W, word: k === imp ? word : maj } }, { merge: true });
+        pub.cur = { w: W, phase: "c1", players, T }; ch = true;
+        for (const k of players) await send(k, { title: "🕵️ Impêstor: já tens a tua palavra", body: "Escreve uma pista até terça às 21:00, sem dizeres a palavra. Um de vocês tem uma palavra diferente… e nem sabe 😏", tag: "imp-" + W, url: U(k) });
+        console.log(`Impêstor: palavras distribuídas a ${players.length}.`); } }
+    const cur = G.cur && G.cur.w === W && !G.cur.done ? G.cur : null;
+    if (cur) {
+      if (now >= T.c1 && !cur.clues1) { cur.clues1 = clues(cur, 1); pub.cur = { ...pub.cur, phase: "v1", clues1: cur.clues1 }; ch = true;
+        for (const k of cur.players) await send(k, { title: "🕵️ As pistas estão reveladas", body: "Lê as pistas e vota em quem achas que é o impostor, até quarta às 21:00.", tag: "imp-" + W, url: U(k) }); }
+      if (now >= T.v1 && !cur.r1) { cur.r1 = tally(cur, 1); cur.found1 = cur.r1.found; pub.cur = { ...pub.cur, phase: "c2", r1: cur.r1.counts }; ch = true;
+        for (const k of cur.players) await send(k, { title: "🕵️ Ronda 2", body: "Já se sabe quem foi mais votado. Escreve a segunda pista até quinta às 21:00.", tag: "imp-" + W, url: U(k) }); }
+      if (now >= T.c2 && !cur.clues2) { cur.clues2 = clues(cur, 2); pub.cur = { ...pub.cur, phase: "v2", clues2: cur.clues2 }; ch = true;
+        for (const k of cur.players) await send(k, { title: "🕵️ Segundas pistas reveladas", body: "Última votação: quem é o impostor? Até sábado às 21:00.", tag: "imp-" + W, url: U(k) }); }
+      if (now >= T.v2 && !cur.r2done) { cur.r2done = true; if (!cur.found1) { cur.r2 = tally(cur, 2); } pub.cur = { ...pub.cur, phase: "guess", r2: cur.r2 ? cur.r2.counts : null }; ch = true;
+        const safe = !cur.found1 && !cur.r2?.found;
+        if (safe) { await db.doc("reads/" + cur.imp).set({ impSafe: { [W]: true } }, { merge: true }); await send(cur.imp, { title: "😈 Eras o impostor… e ninguém te apanhou!", body: "Última cartada: adivinha a palavra do grupo até domingo às 21:00 e ganhas 3 pontos em vez de 2.", tag: "imp-safe-" + W, url: U(cur.imp) }); }
+        for (const k of cur.players) if (k !== cur.imp || !safe) await send(k, { title: "🕵️ Votação fechada", body: "Domingo às 21:00 revelamos o impostor e as palavras.", tag: "imp-" + W, url: U(k) }); }
+      if (now >= T.end) await finish(cur);
+    }
+    if (ch) await db.doc("groups/" + gid).update({ imp: pub });
+  } }
 if (!DRY) await stRef.set(newSt);
 console.log(`Feito: ${sent} notificações.`);
