@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797288147">
+<meta name="pes-version" content="1797288798">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1937,7 +1937,7 @@ function impRanking(gid){ const s=currentSeason(gid); const hist=(impData(gid).h
   hist.forEach(h=>{ (h.players||[]).forEach(k=>{ const x=o[k]=o[k]||{k,pts:0,games:0,hits:0,miss:0,imp:0,safe:0}; x.games++; x.pts+=h.pts?.[k]||0; if(k===h.imp){ x.imp++; if(h.safe??!h.found) x.safe++; } });
     Object.entries(h.fin||{...(h.v1||{}),...(h.v2||{})}).forEach(([k,t])=>{ if(k===h.imp||!o[k]) return; if(t===h.imp) o[k].hits++; else o[k].miss++; }); if(o[h.imp]&&h.safe===false) o[h.imp].safe=Math.max(0,o[h.imp].safe-0); });
   return {list:Object.values(o).sort((a,b)=>b.pts-a.pts||b.hits-a.hits||nm(a.k).localeCompare(nm(b.k))),weeks:hist.length}; }
-/* 👣 Pê de Escolha: 2 capitães secretos montam equipas (dias 1-2), todos os outros votam em A ou B sem saber quem as montou (dias 3-4). */
+/* ⚔️ Pê de Escolha: 2 capitães secretos montam equipas (dias 1-2), todos os outros votam em A ou B sem saber quem as montou (dias 3-4). */
 function escData(gid){ return S.groups[gid]?.esc||{}; }
 function escCur(gid){ const c=escData(gid).cur; return c&&c.phase!=="final"?c:null; }
 function escMine(gid){ const c=escCur(gid), r=S.reads[ME()]?.esc; return c&&r&&r.id===c.id?r:null; }
@@ -1952,7 +1952,7 @@ function escRanking(gid){ const s=currentSeason(gid); const hist=(escData(gid).h
   return {list:Object.values(o).sort((a,b)=>b.pts-a.pts||a.caps-b.caps||nm(a.k).localeCompare(nm(b.k))),n:hist.length}; }
 function escRulesSheet(){ const row=(e,t,d,v)=>`<div class="row" style="align-items:flex-start"><span style="font-size:20px;flex:none">${e}</span><div class="grow"><div class="rowtitle" style="white-space:normal">${t}</div>${d?`<div class="rowsub" style="white-space:normal">${d}</div>`:""}</div>${v!=null?`<b class="num" style="flex:none">${v}</b>`:""}</div>`;
   const card=rs=>`<div class="card list">${rs.map(r=>row(...r)).join("")}</div>`;
-  openSheet({title:"👣 Como funciona",left:"Fechar",body:()=>`<div class="card pad" style="line-height:1.5"><p style="margin:0">Como no recreio: dois <b>capitães</b> escolhem equipas. Sai uma missão (assaltar um casino, ganhar um Mundial…), cada capitão monta a sua equipa com os Pês e o grupo decide qual das duas ganharia.</p></div>
+  openSheet({title:"⚔️ Como funciona",left:"Fechar",body:()=>`<div class="card pad" style="line-height:1.5"><p style="margin:0">Como no recreio: dois <b>capitães</b> escolhem equipas. Sai uma missão (assaltar um casino, ganhar um Mundial…), cada capitão monta a sua equipa com os Pês e o grupo decide qual das duas ganharia.</p></div>
   <div class="label" style="margin-top:16px">O ciclo (4 dias, sempre às 21:00)</div>${card([
     ["🎲","Sorteio","São sorteados 2 capitães em segredo. Só eles sabem e só eles veem a missão."],
     ["🧩","Dias 1 e 2 · os capitães escolhem","Cada capitão monta a equipa sozinho: uma pessoa para cada função. Pode escolher qualquer Pê, incluindo a si próprio e o outro capitão. A mesma pessoa pode estar nas duas equipas."],
@@ -1970,14 +1970,14 @@ function escRulesSheet(){ const row=(e,t,d,v)=>`<div class="row" style="align-it
 function escTeamCard(m,team,label,extra=""){ return `<div class="card list" style="margin-top:10px"><div class="row"><b class="grow" style="font-size:17px">${label}</b>${extra}</div>${(m.r||[]).map(([e,n],i)=>{ const k=team?.[i]; return `<div class="row"><span style="font-size:20px;flex:none">${e}</span><div class="grow"><div class="rowsub">${esc(n)}</div><div class="rowtitle">${k?esc(nm(k)):"—"}</div></div>${k?avatar(k,30):""}</div>`; }).join("")}</div>`; }
 function escMissionCard(m){ return `<div class="card pad" style="text-align:center"><div style="font-size:40px">${m.e}</div><div style="font-size:21px;font-weight:800;margin:4px 0">${esc(m.t)}</div><div class="rowsub" style="white-space:normal">${esc(m.d)}</div></div>`; }
 function escSheet(){ const g=curGroup(); if(!g) return; const gid=g.id, me=ME(); const st={tab:"now",team:null,vote:null};
-  const L=openSheet({title:"👣 Pê de Escolha",left:"Fechar",live:true,body:()=>{ const D=escData(gid); const c=escCur(gid); const r=S.reads[me]||{}; const mem=[...(S.groups[gid]?.members||[])].sort((a,b)=>nm(a).localeCompare(nm(b)));
-    let out=`<div class="ws-head" style="margin-bottom:8px"><div class="ws-emo">👣</div><h2>Pê de Escolha</h2><p>Dois capitães secretos, duas equipas, uma missão.</p><button class="linkbtn" data-escrules>Como funciona?</button></div>
+  const L=openSheet({title:"⚔️ Pê de Escolha",left:"Fechar",live:true,body:()=>{ const D=escData(gid); const c=escCur(gid); const r=S.reads[me]||{}; const mem=[...(S.groups[gid]?.members||[])].sort((a,b)=>nm(a).localeCompare(nm(b)));
+    let out=`<div class="ws-head" style="margin-bottom:8px"><div class="ws-emo">⚔️</div><h2>Pê de Escolha</h2><p>Dois capitães secretos, duas equipas, uma missão.</p><button class="linkbtn" data-escrules>Como funciona?</button></div>
       <div class="seg" style="margin:6px 0 16px">${[["now","Missão"],["rank","Ranking de Capitães"]].map(([k,l])=>`<button class="${st.tab===k?"on":""}" data-esctab="${k}">${l}</button>`).join("")}</div>`;
     if(st.tab==="rank"){ const {list,n}=escRanking(gid); let pos=0,prev=null;
       return out+`<div class="label">🏆 Ranking de Capitães · ${n} ${n===1?"missão":"missões"}</div><div class="card list">${list.map((x,i)=>{ if(prev===null||x.pts!==prev) pos=i+1; prev=x.pts; return `<div class="row"><span class="num" style="width:22px;text-align:center;color:var(--muted);font-weight:700">${pos}.</span>${avatar(x.k,32)}<div class="grow"><div class="rowtitle">${esc(nm(x.k))}${x.k===me?" (tu)":""}</div><div class="rowsub">👑 ${x.caps}× capitão${x.caps?` · 🏆 ${x.wins} ${x.wins===1?"vitória":"vitórias"}`:""}</div></div><div style="text-align:right"><b class="num" style="font-size:18px">${String(x.pts).replace(".",",")}</b><div class="rowsub">${x.pts===1?"ponto":"pontos"}</div></div></div>`; }).join("")}</div>
         <p class="info">Todos vão ser capitães: o sorteio escolhe sempre entre quem foi capitão menos vezes. Só o capitão da equipa vencedora pontua (+1).</p>`; }
     const T=c?.T||{};
-    if(!c) out+=`<div class="empty"><div class="ico">👣</div><h3>Nova missão a caminho</h3><p>Os próximos capitães são sorteados em breve.</p></div>`;
+    if(!c) out+=`<div class="empty"><div class="ico">⚔️</div><h3>Nova missão a caminho</h3><p>Os próximos capitães são sorteados em breve.</p></div>`;
     else if(c.phase==="pick"){ const cap=escMine(gid);
       if(cap){ const saved=r.escTeam?.[c.id]||null; const tm=st.team||(saved?{...saved}:{});
         out+=`<p class="info">🤫 <b>És o capitão da Equipa ${cap.cap}.</b> Não contes a ninguém. Monta a tua equipa até ${trWhen(T.pick)}.</p>`+escMissionCard(cap.m);
@@ -2008,13 +2008,13 @@ function escStories(){ const g=curGroup(); lsSet(ESC_NEWS,true); let go=false;
   const p=t=>`<p class="s-txt" style="font-size:16px;color:#fff;opacity:.92">${t}</p>`;
   const li=items=>`<div class="card list ws-future">${items.map(([e,t,d])=>`<div class="row" style="align-items:flex-start"><span style="font-size:24px;flex:none">${e}</span><div class="grow"><div class="rowtitle" style="white-space:normal">${t}</div>${d?`<div class="rowsub" style="white-space:normal">${d}</div>`:""}</div></div>`).join("")}</div>`;
   const S_=[
-    {emo:"👣",title:"Pê de Escolha",sub:"Nova rubrica · ideia do Tuna",html:()=>p("Lembram-se do recreio? Dois capitães, pé ante pé, a escolher equipas.")+p("<b>Agora é a sério.</b> 😏")},
+    {emo:"⚔️",title:"Pê de Escolha",sub:"Nova rubrica · ideia do Tuna",html:()=>p("Lembram-se do recreio? Dois capitães, pé ante pé, a escolher equipas.")+p("<b>Agora é a sério.</b> 😏")},
     {emo:"🎲",title:"O sorteio",sub:"De 4 em 4 dias",html:()=>p("Sai uma missão: assaltar um casino, ganhar o Mundial, sobreviver a um apocalipse zombie…")+p("São sorteados <b>2 capitães em segredo</b>. Só eles sabem que são capitães e só eles veem a missão. 🤫")},
     {emo:"🧩",title:"Dias 1 e 2",sub:"Os capitães escolhem",html:()=>li([["🎰","Assalto ao Casino","🧠 Cérebro · 💻 Hacker · 🚗 Condutor · 🎭 Infiltrado · 💪 Músculo"]])+p("Cada capitão dá uma função a cada Pê. Pode escolher qualquer um, incluindo a si próprio.")},
     {emo:"🗳️",title:"Dias 3 e 4",sub:"Votação",html:()=>li([["🅰️","Equipa A","de quem? Ninguém sabe"],["🅱️","Equipa B","de quem? Ninguém sabe"]])+p("Todos votam na equipa que ganharia a missão, menos os capitães.")},
     {emo:"🎬",title:"A revelação",sub:"Fim do 4.º dia, às 21:00",html:()=>p("Descobre-se quem eram os capitães, qual foi a equipa vencedora e quem votou em quê.")+p("E sai logo a missão seguinte.")},
     {emo:"🏆",title:"Pontos",html:()=>li([["🏆","Capitão da equipa vencedora: +1",""],["🤝","Empate: ninguém pontua",""],["⌛","Não entregar a equipa a tempo","perdes e o outro capitão ganha"]])+p("<b>Todos vão ser capitães.</b> O sorteio escolhe sempre entre quem foi capitão menos vezes, para todos terem a mesma oportunidade de pontuar.")+p("O <b>🏆 Ranking de Capitães</b> mostra os pontos e quantas vezes cada um foi capitão.")},
-    {emo:"🚀",title:"Já começou!",html:()=>p("A primeira missão já saiu. Serás tu um dos capitães?")+p("Joga toda a gente.")+`<button class="btn block" data-escgo style="margin-top:14px">👣 Abrir o Pê de Escolha</button>`},
+    {emo:"🚀",title:"Já começou!",html:()=>p("A primeira missão já saiu. Serás tu um dos capitães?")+p("Joga toda a gente.")+`<button class="btn block" data-escgo style="margin-top:14px">⚔️ Abrir o Pê de Escolha</button>`},
   ];
   const L=storyPlayer(S_,`${g?esc(g.name)+" · ":""}<span>Pê de Escolha</span>`,"Pê de Escolha",[["#3a2a10","#120a04"],["#4d3a10","#160f04"],["#2a4d3a","#08160f"],["#2a3a6e","#0a1226"],["#5a2a6e","#1a0a22"],["#6e5a2a","#221a0a"],["#6e3a1f","#22100a"]],()=>{ if(go) escSheet(); });
   L.el.addEventListener("click",e=>{ if(e.target.closest("[data-escgo]")){ go=true; popLayer(L); } }); }
@@ -2117,7 +2117,7 @@ function rubricasScreen(){
   { const ed=pfEd(); t.push(dtile("dashPF","c2","Preferias Flash",locked?"":ed?(pfDone(g.id)?"Feito hoje ✓":"Dilema de hoje"):"Às 21:30",`<img src="${PF_LOGO}" alt="">`,locked,"",dot(bd.pf))); }
   t.push(dtile("questArch","c8","Perguntas da semana",locked?"":"Respostas da semana",dtEmo("🎲"),locked,"",dot(bd.quest)));
   t.push(dtile("impOpen","c9","Impêstor",locked?"":esc(impSub(g.id)),dtEmo("🕵️"),locked,"",dot(!locked&&impTodo(g.id))));
-  t.push(dtile("escOpen","c10","Pê de Escolha",esc(escSub(g.id)),dtEmo("👣"),false,"",dot(escTodo(g.id))));
+  t.push(dtile("escOpen","c10","Pê de Escolha",esc(escSub(g.id)),dtEmo("⚔️"),false,"",dot(escTodo(g.id))));
   const lockHero=locked?`<div class="section" style="margin-top:14px"><button class="lockhero" data-act="tease"><div class="tease-emo">🔒</div><b>Esta semana estás cá fora</b><p>Não completaste a votação da semana passada. Vês as rubricas, mas não consegues abrir nenhuma. Faz a votação desta semana (botão Pês, ao centro) para voltares no domingo às 21h.</p><small>Toca onde quiseres. Não vai adiantar 😇</small></button></div>`:"";
   return `<div class="scroll pad-tabs" data-key="rubricas">${head}${previewBanner()}${bdayBanner(g)}${nudgedBanner(g)}${seasonBanner(g)}${lockHero}
     <div class="section" style="margin-top:14px"><div class="dtiles">${t.join("")}</div></div>
