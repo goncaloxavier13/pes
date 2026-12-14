@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797254114">
+<meta name="pes-version" content="1797254408">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1309,6 +1309,22 @@ function ivStories(){ const g=curGroup(); lsSet(IV_NEWS,true); let go=false;
   const L=storyPlayer(S_,`${g?esc(g.name)+" · ":""}<span>Novidades</span>`,"Novidades",[["#5B2BE0","#1A0B4D"],["#3A3A55","#0B0B16"],["#0A84FF","#06224D"],["#FF9F0A","#4D2400"],["#30B07A","#073B2A"],["#FF375F","#4D0717"],["#AF52DE","#2E0C47"],["#E0A100","#5A2C00"]],()=>{ if(go) portalSheet(); });
   L.el.addEventListener("click",e=>{ if(e.target.closest("[data-ivgo]")){ go=true; popLayer(L); } }); }
 function maybeIvNews(){ if(!ME()||layers.length||lsGet(IV_NEWS,false)) return false; ivStories(); return true; }
+const IMP_NEWS="news:imp1";
+function impStories(){ const g=curGroup(); lsSet(IMP_NEWS,true); let go=false;
+  const p=t=>`<p class="s-txt" style="font-size:16px;color:#fff;opacity:.92">${t}</p>`;
+  const li=items=>`<div class="card list ws-future">${items.map(([e,t,d])=>`<div class="row" style="align-items:flex-start"><span style="font-size:24px;flex:none">${e}</span><div class="grow"><div class="rowtitle" style="white-space:normal">${t}</div>${d?`<div class="rowsub" style="white-space:normal">${d}</div>`:""}</div></div>`).join("")}</div>`;
+  const S_=[
+    {emo:"🕵️",title:"Impêstor",sub:"Nova rubrica · ideia do Tuna",html:()=>p("Um de vocês tem uma palavra diferente…")+p("<b>…e nem sabe.</b> 😏")},
+    {emo:"🔤",title:"Segunda às 10:00",sub:"A tua palavra",html:()=>p("Cada um recebe uma palavra em segredo. Todos têm a mesma, exceto o <b>impostor</b>, que tem uma parecida.")+li([["⚽","Grupo: «bola»","quase todos"],["🥅","Impostor: «baliza»","só um"]])+p("Nem o impostor sabe que é o impostor.")},
+    {emo:"✍️",title:"Ronda 1",html:()=>li([["✍️","Pista até terça 21:00","uma ou duas palavras, sem dizer a tua palavra"],["🗳️","Voto até quarta 21:00","lê as pistas de todos e vota em quem achas que é o impostor"]])+p("Pista óbvia demais? Ajudas o impostor. Vaga demais? Ficas suspeito. 🤔")},
+    {emo:"🔁",title:"Ronda 2",html:()=>li([["✍️","Segunda pista até quinta 21:00","já depois de ver as primeiras"],["🗳️","Último voto até sábado 21:00","com as pistas das duas rondas"]])},
+    {emo:"😈",title:"Domingo",sub:"A última cartada",html:()=>p("Se ninguém o apanhou, o impostor é avisado em segredo e tem <b>uma tentativa</b> para adivinhar a palavra do grupo.")+p("Às <b>21:00</b> revela-se tudo: o impostor, as palavras e quem votou em quem.")},
+    {emo:"🏆",title:"Pontos",html:()=>li([["🎯","Acertar no impostor","+1 por ronda"],["❌","Falhar no impostor","−1 por ronda"],["😏","Impostor safa-se","+2"],["😈","Safa-se e acerta na palavra","+3"]])+p("Tudo soma no <b>🕵️ Ranking do Impêstor</b> da época.")},
+    {emo:"🚀",title:"Já começou!",html:()=>p("A tua palavra desta semana já está à tua espera.")+p("Só joga quem está em dia com a votação semanal.")+`<button class="btn block" data-impgo style="margin-top:14px">🕵️ Ver a minha palavra</button>`},
+  ];
+  const L=storyPlayer(S_,`${g?esc(g.name)+" · ":""}<span>Impêstor</span>`,"Impêstor",[["#2a1f4d","#0b0716"],["#3a2a6e","#120a26"],["#5a2a6e","#1a0a22"],["#2a3a6e","#0a1226"],["#6e2a3a","#220a12"],["#6e5a2a","#221a0a"],["#1f4d3a","#071610"]],()=>{ if(go) impSheet(); });
+  L.el.addEventListener("click",e=>{ if(e.target.closest("[data-impgo]")){ go=true; popLayer(L); } }); }
+function maybeImpNews(){ if(!ME()||layers.length||lsGet(IMP_NEWS,false)) return false; impStories(); return true; }
 function maybeCqNews(){ if(!ME()||layers.length||lsGet(CQ_NEWS,false)) return false; cqStories(); return true; }
 function maybeNews(){ if(!ME()||layers.length||lsGet(NEWS_ID,false)) return false; newsStories(); return true; }
 /* One-time announcement: notifications are now available (shown once per device, unless already enabled) */
@@ -1739,7 +1755,7 @@ function applyTheme(){
 function render(){ if(S.swiping){ S.renderPending=true; return; } if(S.isOwner&&S.cfgRef&&!S.preview){ const mk=myRealMember(); if(mk&&S.ownerKey!==mk){ S.ownerKey=mk; S.cfgRef.update({ownerKey:mk}).catch(()=>{}); } } chartSpecs=new Map(); chartSeq=0; renderInner(); }
 function renderInner(){
   applyLink();
-  if(!S.wsChecked && ME() && curGroup() && (!S.fb || (S.peopleOk && S.loaded.has("ready")))){ S.wsChecked=true; setTimeout(()=>{ try{ if(!maybeBirthday() && !maybeNotifAnnouncement() && !maybeNews() && !maybeTribNews() && !maybeCqNews() && !maybeIvNews()) maybeWeeklySummary(); }catch(e){ console.warn(e); } },900); }
+  if(!S.wsChecked && ME() && curGroup() && (!S.fb || (S.peopleOk && S.loaded.has("ready")))){ S.wsChecked=true; setTimeout(()=>{ try{ if(!maybeBirthday() && !maybeNotifAnnouncement() && !maybeNews() && !maybeTribNews() && !maybeCqNews() && !maybeIvNews() && !maybeImpNews()) maybeWeeklySummary(); }catch(e){ console.warn(e); } },900); }
   const r=topRoute(); const key = r ? r.name+":"+(r.arg||"") : "tab:"+S.tab;
   const old=app.querySelector(".screen .scroll[data-key]"); if(old) scrollMem[old.dataset.key]=old.scrollTop;
   if (r?.name==="chat" && ME() && app.querySelector(`.screen[data-chat="${r.arg}"]`)) { updateChat(r.arg); markRead(r.arg); return; }
@@ -1920,7 +1936,7 @@ function impRanking(gid){ const s=currentSeason(gid); const hist=(impData(gid).h
     [h.v1,h.v2].forEach(v=>Object.entries(v||{}).forEach(([k,t])=>{ if(k===h.imp||!o[k]) return; if(t===h.imp) o[k].hits++; else o[k].miss++; })); });
   return {list:Object.values(o).sort((a,b)=>b.pts-a.pts||b.hits-a.hits||nm(a.k).localeCompare(nm(b.k))),weeks:hist.length}; }
 function impRulesSheet(){ openSheet({title:"🕵️ Como funciona",left:"Fechar",body:()=>`<div class="card pad" style="line-height:1.5">
-  <p style="margin-top:0"><b>Segunda às 10:00</b> cada um recebe uma palavra em segredo. Todos têm a mesma, exceto um: o <b>impostor</b>, que tem uma parecida mas diferente (por exemplo «água» e «gota»). Ninguém sabe se é o impostor, nem o próprio.</p>
+  <p style="margin-top:0"><b>Segunda às 10:00</b> cada um recebe uma palavra em segredo. Todos têm a mesma, exceto um: o <b>impostor</b>, que tem uma parecida mas diferente (por exemplo «bola» e «baliza»). Ninguém sabe se é o impostor, nem o próprio.</p>
   <p><b>Ronda 1.</b> Até terça às 21:00 escreves uma pista de uma ou duas palavras, sem dizer a tua palavra. As pistas são reveladas e até quarta às 21:00 votas em quem achas que é o impostor.</p>
   <p><b>Ronda 2.</b> Até quinta às 21:00 escreves uma segunda pista. Nova votação até sábado às 21:00.</p>
   <p><b>Domingo.</b> Se o impostor não foi apanhado, é avisado em segredo e pode tentar adivinhar a palavra do grupo até às 21:00. Às 21:00 revela-se tudo.</p>
@@ -1948,7 +1964,7 @@ function impSheet(){ const g=curGroup(); if(!g) return; const gid=g.id, me=ME();
     const pl=(c.players||[]); const clueList=(cl,title)=>cl?`<div class="label" style="margin-top:16px">${title}</div><div class="card list">${pl.map(k=>`<div class="row">${avatar(k,30)}<div class="grow rowtitle">${esc(first(nm(k)))}${k===me?" (tu)":""}</div><b style="font-size:16px">${cl[k]?`«${esc(cl[k])}»`:`<span class="muted" style="font-weight:400">sem pista</span>`}</b></div>`).join("")}</div>`:"";
     const counts=(cn,title)=>cn&&Object.keys(cn).length?`<div class="label" style="margin-top:16px">${title}</div><div class="card list">${Object.entries(cn).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="row">${avatar(k,30)}<div class="grow rowtitle">${esc(first(nm(k)))}</div><b class="num">${n} ${n===1?"voto":"votos"}</b></div>`).join("")}</div>`:"";
     // ação
-    const clueBox=n=>{ const v=st.clue??(r.impClue?.[w]?.["c"+n]||""); const saved=r.impClue?.[w]?.["c"+n]; return `<div class="card pad" style="margin-top:12px"><label class="flabel" for="impc">A tua ${n}.ª pista (uma ou duas palavras)</label><input id="impc" class="input" maxlength="30" placeholder="Ex.: transparente" value="${esc(v)}"><button class="btn block" data-impclue="${n}" style="margin-top:10px">${saved?"Mudar a pista":"Guardar a pista"}</button>${saved?`<div class="rowsub" style="margin-top:8px;text-align:center">Guardada: «${esc(saved)}» · podes mudar até ao prazo</div>`:""}</div>`; };
+    const clueBox=n=>{ const v=st.clue??(r.impClue?.[w]?.["c"+n]||""); const saved=r.impClue?.[w]?.["c"+n]; return `<div class="card pad" style="margin-top:12px"><label class="flabel" for="impc">A tua ${n}.ª pista (uma ou duas palavras)</label><input id="impc" class="input" maxlength="30" placeholder="Ex.: redonda" value="${esc(v)}"><button class="btn block" data-impclue="${n}" style="margin-top:10px">${saved?"Mudar a pista":"Guardar a pista"}</button>${saved?`<div class="rowsub" style="margin-top:8px;text-align:center">Guardada: «${esc(saved)}» · podes mudar até ao prazo</div>`:""}</div>`; };
     const voteBox=n=>{ const saved=r.impVote?.[w]?.["v"+n]; const sel=st.vote??saved; return `<div class="label" style="margin-top:16px">Quem é o impostor?</div><div class="card list">${pl.filter(k=>k!==me).map(k=>`<button class="row" data-impvsel="${k}">${avatar(k,30)}<span class="grow rowtitle" style="font-weight:${sel===k?700:400}">${esc(first(nm(k)))}</span><span class="check ${sel===k?"on":""}">${sel===k?ic("check"):""}</span></button>`).join("")}</div>
       ${sel&&sel!==saved?`<button class="btn block" data-impvote="${n}" style="margin-top:10px">${saved?"Mudar o voto":"Votar"}</button>`:saved?`<p class="info" style="text-align:center">Votaste em <b>${esc(first(nm(saved)))}</b> · secreto, podes mudar até ao prazo</p>`:""}`; };
     if(h){ const found=h.found, imp=h.imp; out+=`<div class="card pad" style="text-align:center;margin-top:6px"><div class="rowsub">O impostor era</div><div style="margin:10px 0">${avatar(imp,72)}</div><div style="font-size:24px;font-weight:800">${esc(nm(imp))}</div>
