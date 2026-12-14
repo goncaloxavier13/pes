@@ -8,6 +8,7 @@ import webpush from "web-push";
 import { PHILO, ROUTINE, PREF, PROV } from "./cantinho-temas.mjs";
 import { QUIZ } from "./cantinho-quiz.mjs";
 import { PARES, DICAS } from "./impostor-palavras.mjs";
+import { MISSOES } from "./escolha-missoes.mjs";
 const SEASON_START_W = { "2026-12-12": "2026-W50" }; // a votação da semana da Gala 2026 já conta para a época 2027
 
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT, VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY, VAPID_PUBLIC = process.env.VAPID_PUBLIC_KEY;
@@ -596,6 +597,53 @@ if (!DRY) { const IMS = newSt.imp = newSt.imp || {}; const now = Date.now();
       if (now >= T.end) await finish(cur);
     }
     if (ch) await db.doc("groups/" + gid).update({ imp: pub });
+  } }
+
+// ── 👣 Pê de Escolha: ciclos de 4 dias, mudanças sempre às 21:00. Dias 1-2: 2 capitães secretos montam a sua equipa (cada função, um Pê).
+// Dias 3-4: todos menos os capitães votam na Equipa A ou B, sem saber quem as montou. Revelação no fim: o capitão vencedor ganha 1 ponto;
+// empate = 0; quem não entrega a equipa perde (se nenhum entregar, é anulada). Capitães: sorteio entre quem foi capitão menos vezes.
+if (!DRY) { const ES = newSt.esc = newSt.esc || {}; const now = Date.now();
+  const at21 = (t, add) => { const d = new Date(t + lxOff(t)); const b = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + add, 21); return b - lxOff(b); };
+  const dia = t => new Intl.DateTimeFormat("pt-PT", { timeZone: "Europe/Lisbon", weekday: "long" }).format(new Date(t));
+  for (const [gid, g] of Object.entries(groups)) { const mem = (g.members || []).filter(k => k !== BOT); if (mem.length < 4) continue;
+    const E = ES[gid] = ES[gid] || { used: [], capCount: {}, n: 0 }; E.capCount = E.capCount || {};
+    const pub = { cur: g.esc?.cur || null, hist: [...(g.esc?.hist || [])] }; let ch = false;
+    const U = () => `./?g=${gid}&t=rubricas&esc=1`;
+    const teamOf = (cur, k) => { const x = reads[k]?.escTeam?.[cur.id]; if (!x) return null; const t = {}; cur.m.r.forEach((_, i) => { const v = x[i] ?? x[String(i)]; if (v && mem.includes(v)) t[i] = v; });
+      const vs = Object.values(t); return vs.length === cur.m.r.length && new Set(vs).size === vs.length ? t : null; };
+    const finish = async (cur, teams, wo) => { const caps = { A: cur.caps[0], B: cur.caps[1] }; const votes = {}, counts = { A: 0, B: 0 };
+      if (!wo) for (const k of mem) { if (cur.caps.includes(k)) continue; const v = reads[k]?.escVote?.[cur.id]; if (v === "A" || v === "B") { votes[k] = v; counts[v]++; } }
+      const win = wo ? wo : counts.A > counts.B ? "A" : counts.B > counts.A ? "B" : null; const pts = {}; if (win && win !== "void") pts[caps[win]] = 1;
+      const h = { id: cur.id, n: cur.n, w: wkV, at: now, m: cur.m, caps, teams: teams || {}, votes, counts, win: win === "void" ? null : win, wo: wo || null, pts };
+      pub.hist = [...pub.hist.filter(x => x.id !== cur.id), h].slice(-200); pub.cur = { id: cur.id, n: cur.n, phase: "final", T: cur.T }; cur.done = true; ch = true;
+      const body = wo === "void" ? `${cur.m.e} ${cur.m.t}: nenhum capitão entregou a equipa. Missão anulada.` : wo ? `${cur.m.e} ${cur.m.t}: só a Equipa ${wo} apareceu. Vê quem eram os capitães!`
+        : win ? `${cur.m.e} ${cur.m.t}: ganhou a Equipa ${win}, por ${counts[win]}–${counts[win === "A" ? "B" : "A"]}. Vê quem eram os capitães!` : `${cur.m.e} ${cur.m.t}: empate! Ninguém pontua. Vê quem eram os capitães.`;
+      for (const k of mem) await send(k, { title: "👣 Pê de Escolha: o resultado", body, tag: "esc-" + cur.id, url: U() });
+      console.log("Pê de Escolha: missão fechada."); };
+    const start = async () => { let used = E.used || []; if (used.length >= MISSOES.length) used = []; const free = MISSOES.map((_, i) => i).filter(i => !used.includes(i)); const mi = free[rnd(free.length)];
+      // capitães: quem foi capitão menos vezes vai primeiro; entre empatados é à sorte. Assim todos são capitães antes de alguém repetir.
+      const sh = [...mem].sort(() => Math.random() - 0.5).sort((a, b) => (E.capCount[a] || 0) - (E.capCount[b] || 0)); const caps = sh.slice(0, 2).sort(() => Math.random() - 0.5);
+      caps.forEach(k => E.capCount[k] = (E.capCount[k] || 0) + 1); E.used = [...used, mi]; E.n = (E.n || 0) + 1;
+      const T = { start: now, pick: at21(now, 2) }; T.vote = at21(T.pick, 2); const m = MISSOES[mi]; const id = "e" + E.n + Math.random().toString(36).slice(2, 6);
+      E.cur = { id, n: E.n, mi, m, caps, T, phase: "pick" };
+      for (const [i, k] of caps.entries()) await db.doc("reads/" + k).set({ esc: { id, cap: i ? "B" : "A", m } }, { merge: true });
+      pub.cur = { id, n: E.n, phase: "pick", T }; ch = true;
+      const first1 = E.n === 1; for (const k of mem) await send(k, first1 ? { title: "👣 Novo nos Pês: Pê de Escolha!", body: "Já saiu a primeira missão. Abre para veres como funciona… e se és tu um dos capitães 🤫", tag: "esc-" + id, url: U() }
+        : { title: "👣 Pê de Escolha: nova missão", body: "Foram sorteados dois capitães secretos. Abre para veres se és um deles 🤫", tag: "esc-" + id, url: U() });
+      console.log("Pê de Escolha: missão nova lançada."); };
+    let cur = E.cur && !E.cur.done ? E.cur : null;
+    if (cur && cur.phase === "pick") {
+      if (!cur.remP && now >= cur.T.pick - 3 * 3600e3 && now < cur.T.pick) { cur.remP = true; for (const k of cur.caps) if (!teamOf(cur, k)) await send(k, { title: "👣 Pê de Escolha", body: "Faltam poucas horas: a tua equipa tem de estar pronta até às 21:00.", tag: "esc-" + cur.id, url: U() }); }
+      if (now >= cur.T.pick) { const tA = teamOf(cur, cur.caps[0]), tB = teamOf(cur, cur.caps[1]);
+        if (tA && tB) { cur.teams = { A: tA, B: tB }; cur.phase = "vote"; pub.cur = { id: cur.id, n: cur.n, phase: "vote", T: cur.T, m: cur.m, teams: cur.teams }; ch = true;
+          for (const k of mem) if (!cur.caps.includes(k)) await send(k, { title: "👣 Pê de Escolha: Equipa A ou Equipa B?", body: `${cur.m.e} ${cur.m.t}. Qual das equipas ganharia? Vota até ${dia(cur.T.vote)} às 21:00.`, tag: "esc-" + cur.id, url: U() });
+          console.log("Pê de Escolha: votação aberta."); }
+        else { await finish(cur, { ...(tA ? { A: tA } : {}), ...(tB ? { B: tB } : {}) }, tA ? "A" : tB ? "B" : "void"); cur = null; } } }
+    if (cur && cur.phase === "vote") {
+      if (!cur.remV && now >= cur.T.vote - 3 * 3600e3 && now < cur.T.vote) { cur.remV = true; for (const k of mem) if (!cur.caps.includes(k) && !reads[k]?.escVote?.[cur.id]) await send(k, { title: "👣 Pê de Escolha", body: "Ainda não votaste: Equipa A ou Equipa B? Fecha às 21:00.", tag: "esc-" + cur.id, url: U() }); }
+      if (now >= cur.T.vote) { await finish(cur, cur.teams); cur = null; } }
+    if (!E.cur || E.cur.done) await start();
+    if (ch) await db.doc("groups/" + gid).update({ esc: pub });
   } }
 if (!DRY) await stRef.set(newSt);
 console.log(`Feito: ${sent} notificações.`);
