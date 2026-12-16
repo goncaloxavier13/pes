@@ -400,6 +400,11 @@ if (!DRY) { const TR = newSt.trib = newSt.trib || {};
         await allSend({ title: "⚖️ Há um caso em julgamento", body: `O ${MER} vai julgar “${c.title}”. Arguido: ${first(c.accused)}, que tem 24 horas para se defender.`, tag: "trib-" + W, url },
           { title: "⚖️ Há um caso em julgamento", body: "Toda a gente já sabe quem está no banco dos réus… menos tu 🔒", tag: "trib-" + W, url }, [c.accused]);
       }
+      // pedido do Gonçalo (16/12/2026): defesa do Processo da semana 51 prolongada até quarta às 21:00; o resto fica igual
+      if (W === "2026-W51" && cur.status === "trial" && cur.accused && !cur.defExt && Date.now() < Date.UTC(2026, 11, 16, 21)) { cur.defExt = 1; cur.defEnd = Date.UTC(2026, 11, 16, 21); tw.defOver = 0; tw.defRem = 1; changed = true;
+        await send(cur.accused, { title: "⚖️ A tua defesa foi prolongada", body: `Tens até hoje às 21:00 para te defenderes. Depois disso, o ${MER} julga sem te ouvir.`, tag: "trib-def-" + W, url });
+        await send(sid, { title: "⚖️ Prazo de defesa prolongado", body: "O arguido tem até hoje às 21:00 para se defender. A sentença continua até quinta às 20:00, Meritíssimo.", tag: "trib-sid-" + W, url });
+        console.log("Tribunal: defesa prolongada."); }
       const verdEnd = cur.defEnd ? Math.max(verdEnd0, loc(cur.defEnd) + 2 * 3600e3) : verdEnd0; // a sentença nunca fecha antes de a defesa ter tido as suas 24 h (+2 h)
       // 1c) defesa: só o Meritíssimo a lê até ao veredicto
       if (cur.status === "trial" && cur.accused) { const d = reads[cur.accused]?.trib?.def?.[key];
