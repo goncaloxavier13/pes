@@ -85,11 +85,11 @@ function weekComplete(gid, k, w) {
   return [...aw, ...weekQuestions(gid, w).map(q => q.id), ...(w >= "2026-W48" ? ["reg:irrit", "reg:expert", "reg:coro", "reg:mom"] : [])].every(id => v[id]);
 }
 
-let sent = 0;
+let sent = 0; const sentTags = {};
 async function send(key, payload) {
   if (DRY || !VAPID_PRIVATE) return; const push = reads[key]?.push; if (!push || push.prefs?.messages === false) return;
   for (const [h, sub] of Object.entries(push.subs || {})) {
-    try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: sub.keys }, JSON.stringify(payload), { TTL: 86400 }); sent++; }
+    try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: sub.keys }, JSON.stringify(payload), { TTL: 86400 }); sent++; const tg = String(payload.tag || "sem-tag").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 30); sentTags[tg] = (sentTags[tg] || 0) + 1; }
     catch (e) { if (e.statusCode === 404 || e.statusCode === 410) await db.doc("reads/" + key).update({ [`push.subs.${h}`]: FieldValue.delete() }).catch(() => {}); }
   }
 }
@@ -658,4 +658,4 @@ if (!DRY) { const ES = newSt.esc = newSt.esc || {}; const now = Date.now(); cons
     if (ch || !g.esc?.curs) await db.doc("groups/" + gid).update({ esc: { curs: pub.curs, hist: pub.hist } });
   } }
 if (!DRY) await stRef.set(newSt);
-console.log(`Feito: ${sent} notificações.`);
+console.log(`Feito: ${sent} notificações.`, JSON.stringify(sentTags));
