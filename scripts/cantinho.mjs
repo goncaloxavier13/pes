@@ -619,6 +619,8 @@ if (!DRY) { const ES = newSt.esc = newSt.esc || {}; const now = Date.now(); cons
   for (const [gid, g] of Object.entries(groups)) { const mem = (g.members || []).filter(k => k !== BOT); if (mem.length < 4) continue;
     const E = ES[gid] = ES[gid] || { used: [], capCount: {}, n: 0 }; E.capCount = E.capCount || {};
     if (!E.tr) { E.tr = { a: { cur: E.cur || null } }; delete E.cur; }
+    // correção (16/12/2026): a versão antiga do vigia lançou a Missão n.º 2 às 19:5x (no sítio antigo). Passa a ser o jogo b, com os mesmos prazos.
+    if (E.cur) { if (!E.tr.b && !E.cur.done) E.tr.b = { cur: E.cur }; delete E.cur; }
     const pub = { curs: { ...(g.esc?.curs || (g.esc?.cur ? { a: g.esc.cur } : {})) }, hist: [...(g.esc?.hist || [])] }; let ch = false;
     const U = () => `./?g=${gid}&t=rubricas&esc=1`;
     const teamOf = (cur, k) => { const x = reads[k]?.escTeam?.[cur.id]; if (!x) return null; const t = {}; cur.m.r.forEach((_, i) => { const v = x[i] ?? x[String(i)]; if (v && mem.includes(v)) t[i] = v; });
@@ -655,7 +657,12 @@ if (!DRY) { const ES = newSt.esc = newSt.esc || {}; const now = Date.now(); cons
         if (!cur.remV && now >= cur.T.vote - 3 * 3600e3 && now < cur.T.vote) { cur.remV = true; for (const k of mem) if (!cur.caps.includes(k) && !reads[k]?.escVote?.[cur.id]) await send(k, { title: "⚔️ Pê de Escolha", body: `Missão n.º ${cur.n}: ainda não votaste. Equipa A ou Equipa B? Fecha às 21:00.`, tag: "esc-" + cur.id, url: U() }); }
         if (now >= cur.T.vote) { await finish(tk, cur, cur.teams); cur = null; } }
       const tr = E.tr[tk]; if ((!tr || !tr.cur || tr.cur.done) && (tk === "a" || now >= B0)) await start(tk); }
-    if (ch || !g.esc?.curs) await db.doc("groups/" + gid).update({ esc: { curs: pub.curs, hist: pub.hist } });
+    // o estado público é sempre reconstruído a partir do estado do servidor (fonte da verdade)
+    const proj = c => !c ? null : c.done ? { id: c.id, n: c.n, phase: "final", T: c.T } : c.phase === "vote" ? { id: c.id, n: c.n, phase: "vote", T: c.T, m: c.m, teams: c.teams } : { id: c.id, n: c.n, phase: "pick", T: c.T };
+    const curs = { a: proj(E.tr.a?.cur), b: proj(E.tr.b?.cur) };
+    // cada capitão tem de ter a sua missão na caixa (repõe se tiver sido apagada)
+    for (const tk of ["a", "b"]) { const c = E.tr[tk]?.cur; if (!c || c.done) continue; for (const [i, k] of c.caps.entries()) if (reads[k]?.esc?.id !== c.id && !reads[k]?.escs?.[c.id]) await db.doc("reads/" + k).set({ escs: { [c.id]: { cap: i ? "B" : "A", m: c.m } } }, { merge: true }); }
+    if (ch || g.esc?.cur || JSON.stringify(g.esc?.curs || null) !== JSON.stringify(curs)) await db.doc("groups/" + gid).update({ esc: { curs, hist: pub.hist } });
   } }
 if (!DRY) await stRef.set(newSt);
 console.log(`Feito: ${sent} notificações.`, JSON.stringify(sentTags));
