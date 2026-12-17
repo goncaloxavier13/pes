@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797536852">
+<meta name="pes-version" content="1797539798">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1972,13 +1972,14 @@ function escRulesSheet(){ const row=(e,t,d,v)=>`<div class="row" style="align-it
     ["🏁","Avança mal todos respondam","A votação abre mal os dois capitães entregam; a revelação sai mal todos votam. Vês quantos já responderam (ex.: 7/9), mas não quem falta."],
     ["⏳","Máximo de 24 horas por fase","Recebes um lembrete 3 horas antes do fim."]])}
   <div class="label" style="margin-top:16px">Pontos</div>${card([
-    ["🏆","Capitão da equipa vencedora","","+1"],
+    ["🗳️","Votaste na equipa vencedora","cada um que acerta ganha o seu ponto","+1"],
+    ["👑","Capitão da equipa vencedora","um ponto mais o extra","+2"],
     ["🤝","Empate","ninguém pontua","0"],
     ["⌛","Capitão que não entrega a equipa em 24 horas","perde: o outro ganha o ponto (se nenhum entregar, a missão é anulada)","−1"],
     ["🙈","Não votar em 24 horas","","−0,5"]])}
   <div class="label" style="margin-top:16px">Todos vão ser capitães</div>${card([
     ["👑","O sorteio é aleatório e justo","Quem foi capitão menos vezes tem mais hipóteses de sair. Qualquer um pode sair, até duas vezes seguidas ou em duas missões ao mesmo tempo, mas numa série longa todos são capitães o mesmo número de vezes."],
-    ["📊","Ranking de Capitães","Mostra os pontos e quantas vezes cada um já foi capitão nesta época."],
+    ["📊","Ranking","Mostra os pontos de cada um e quantas vezes já foi capitão nesta época."],
     ["✏️","Podes mudar enquanto a fase não avança","A equipa (se fores capitão) e o voto. Durante a votação não se vê a contagem."],
     ["🌍","Joga toda a gente","Não é preciso estar em dia com a votação semanal."]])}`}); }
 function escTeamCard(m,team,label,extra=""){ return `<div class="card list" style="margin-top:10px"><div class="row"><b class="grow" style="font-size:17px">${label}</b>${extra}</div>${(m.r||[]).map(([e,n],i)=>{ const k=team?.[i]; return `<div class="row"><span style="font-size:20px;flex:none">${e}</span><div class="grow"><div class="rowsub">${esc(n)}</div><div class="rowtitle">${k?esc(nm(k)):"—"}</div></div>${k?avatar(k,30):""}</div>`; }).join("")}</div>`; }
@@ -1994,7 +1995,7 @@ function escSheet(){ const g=curGroup(); if(!g) return; const gid=g.id, me=ME();
     let out=`<div class="ws-head" style="margin-bottom:8px"><div class="ws-emo">⚔️</div><h2>Pê de Escolha</h2><p>Dois capitães secretos, duas equipas, uma missão.</p><button class="linkbtn" data-escrules>Como funciona?</button></div>
       <div class="seg" style="margin:6px 0 16px">${[["now","Missões ativas"],["arch","Arquivadas"],["rank","Ranking"]].map(([k,l])=>`<button class="${st.tab===k?"on":""}" data-esctab="${k}">${l}</button>`).join("")}</div>`;
     if(st.tab==="rank"){ const {list,n}=escRanking(gid); let pos=0,prev=null;
-      return out+`<div class="label">🏆 Ranking de Capitães · ${n} ${n===1?"missão":"missões"}</div><div class="card list">${list.map((x,i)=>{ if(prev===null||x.pts!==prev) pos=i+1; prev=x.pts; return `<div class="row"><span class="num" style="width:22px;text-align:center;color:var(--muted);font-weight:700">${pos}.</span>${avatar(x.k,32)}<div class="grow"><div class="rowtitle">${esc(nm(x.k))}${x.k===me?" (tu)":""}</div><div class="rowsub">👑 ${x.caps}× capitão${x.caps?` · 🏆 ${x.wins} ${x.wins===1?"vitória":"vitórias"}`:""}</div></div><div style="text-align:right"><b class="num" style="font-size:18px">${String(Math.round(x.pts*10)/10).replace(".",",").replace("-","−")}</b><div class="rowsub">${x.pts===1?"ponto":"pontos"}</div></div></div>`; }).join("")}</div>`; }
+      return out+`<div class="label">🏆 Ranking do Pê de Escolha · ${n} ${n===1?"missão":"missões"}</div><div class="card list">${list.map((x,i)=>{ if(prev===null||x.pts!==prev) pos=i+1; prev=x.pts; return `<div class="row"><span class="num" style="width:22px;text-align:center;color:var(--muted);font-weight:700">${pos}.</span>${avatar(x.k,32)}<div class="grow"><div class="rowtitle">${esc(nm(x.k))}${x.k===me?" (tu)":""}</div><div class="rowsub">👑 ${x.caps}× capitão${x.caps?` · 🏆 ${x.wins} ${x.wins===1?"vitória":"vitórias"}`:""}</div></div><div style="text-align:right"><b class="num" style="font-size:18px">${String(Math.round(x.pts*10)/10).replace(".",",").replace("-","−")}</b><div class="rowsub">${x.pts===1?"ponto":"pontos"}</div></div></div>`; }).join("")}</div>`; }
     if(st.tab==="arch"){ const hs=[...(D.hist||[])].reverse(); const dt=t=>t?new Intl.DateTimeFormat("pt-PT",{timeZone:"Europe/Lisbon",day:"numeric",month:"short",year:"numeric"}).format(new Date(t)):"";
       if(!hs.length) return out+`<div class="empty"><div class="ico">🗂️</div><h3>Ainda não há missões arquivadas</h3><p>Cada missão fica aqui depois da revelação, com as equipas, os capitães e os votos.</p></div>`;
       return out+`<div class="label">🗂️ Missões arquivadas · ${hs.length}</div><div class="card list">${hs.map(h=>{ const wk=h.win?h.caps?.[h.win]:null; return `<button class="row" data-escpast="${esc(h.id)}"><span style="font-size:26px;flex:none">${h.m.e}</span><div class="grow"><div class="rowtitle">${esc(h.m.t)}</div><div class="rowsub" style="white-space:normal">${h.n?`Missão ${h.n} · `:""}${dt(h.at)} · ${h.wo==="void"||(!h.win&&h.wo)?"anulada":wk?`🏆 ${esc(first(nm(wk)))} (Equipa ${h.win})`:"empate"}</div></div><span class="rowsub" style="font-size:20px;flex:none">›</span></button>`; }).join("")}</div>`; }
@@ -2023,7 +2024,7 @@ function escSheet(){ const g=curGroup(); if(!g) return; const gid=g.id, me=ME();
           if(await write(()=>readsMerge({escTeam:{[c.id]:Object.fromEntries(vals.map((v,i)=>[i,v]))}}),"Equipa entregue 🤫")){ delete st.team[c.id]; L.render(); } return; }
         if(b.dataset.escvote){ const [id,v]=b.dataset.escvote.split("|"); const c=escCur(gid,id); if(!c||c.phase!=="vote"||escMine(gid,c)){ toast("A votação já fechou"); return; } st.vote[id]=v;
           if(await write(()=>readsMerge({escVote:{[id]:v}}),`Votaste na Equipa ${v}`)){ delete st.vote[id]; L.render(); } return; } }); } }); }
-const ESC_NEWS="news:esc2";
+const ESC_NEWS="news:esc3";
 function escStories(){ const g=curGroup(); lsSet(ESC_NEWS,true); let go=false;
   const p=t=>`<p class="s-txt" style="font-size:16px;color:#fff;opacity:.92">${t}</p>`;
   const li=items=>`<div class="card list ws-future">${items.map(([e,t,d])=>`<div class="row" style="align-items:flex-start"><span style="font-size:24px;flex:none">${e}</span><div class="grow"><div class="rowtitle" style="white-space:normal">${t}</div>${d?`<div class="rowsub" style="white-space:normal">${d}</div>`:""}</div></div>`).join("")}</div>`;
@@ -2033,7 +2034,7 @@ function escStories(){ const g=curGroup(); lsSet(ESC_NEWS,true); let go=false;
     {emo:"🧩",title:"1.ª fase",sub:"Os capitães escolhem (até 24 h)",html:()=>li([["🎰","Assalto ao Casino","🧠 Cérebro · 💻 Hacker · 🚗 Condutor · 🎭 Infiltrado · 💪 Músculo"]])+p("Cada capitão dá uma função a cada Pê. Pode escolher qualquer um, incluindo a si próprio.")},
     {emo:"🗳️",title:"2.ª fase",sub:"Votação (até 24 h)",html:()=>li([["🅰️","Equipa A","de quem? Ninguém sabe"],["🅱️","Equipa B","de quem? Ninguém sabe"]])+p("Todos votam na equipa que ganharia a missão, menos os capitães.")},
     {emo:"⚡",title:"Mais rápido!",sub:"Sem dias fixos",html:()=>p("A votação abre <b>mal os dois capitães entreguem</b> e a revelação sai <b>mal todos votem</b>. No máximo 24 horas por fase.")+p("Na revelação descobre-se quem eram os capitães, a equipa vencedora e quem votou em quê. E sai logo a missão seguinte.")},
-    {emo:"🏆",title:"Pontos",html:()=>li([["🏆","Capitão da equipa vencedora: +1",""],["🤝","Empate: ninguém pontua",""],["⌛","Capitão que não entrega a equipa: −1","e o outro capitão ganha"],["🙈","Quem não vota: −0,5",""]])+p("<b>Todos vão ser capitães.</b> O sorteio é aleatório, mas quem foi capitão menos vezes tem mais hipóteses: numa série longa todos têm as mesmas oportunidades de pontuar.")+p("O <b>🏆 Ranking de Capitães</b> mostra os pontos e quantas vezes cada um foi capitão.")},
+    {emo:"🏆",title:"Pontos",html:()=>li([["🗳️","Votaste na equipa vencedora: +1",""],["👑","Capitão da equipa vencedora: +2",""],["🤝","Empate: ninguém pontua",""],["⌛","Capitão que não entrega a equipa: −1","e o outro capitão ganha"],["🙈","Quem não vota: −0,5",""]])+p("<b>Todos vão ser capitães.</b> O sorteio é aleatório, mas quem foi capitão menos vezes tem mais hipóteses.")+p("O <b>🏆 Ranking</b> mostra os pontos de cada um e quantas vezes foi capitão.")},
     {emo:"🚀",title:"Já está a funcionar!",html:()=>p("As regras novas aplicam-se já às missões a decorrer. Cada fase em curso tem pelo menos 3 horas a partir de agora.")+p("Joga toda a gente.")+`<button class="btn block" data-escgo style="margin-top:14px">⚔️ Abrir o Pê de Escolha</button>`},
   ];
   const L=storyPlayer(S_,`${g?esc(g.name)+" · ":""}<span>Pê de Escolha</span>`,"Pê de Escolha",[["#3a2a10","#120a04"],["#4d3a10","#160f04"],["#2a4d3a","#08160f"],["#2a3a6e","#0a1226"],["#5a2a6e","#1a0a22"],["#6e5a2a","#221a0a"],["#6e3a1f","#22100a"]],()=>{ if(go) escSheet(); });

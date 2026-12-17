@@ -643,10 +643,10 @@ if (!DRY) { const ES = newSt.esc = newSt.esc || {}; const now = Date.now(); cons
     const voters = cur => mem.filter(k => !cur.caps.includes(k)); const votedOf = cur => voters(cur).filter(k => { const v = reads[k]?.escVote?.[cur.id]; return v === "A" || v === "B"; });
     const finish = async (tk, cur, teams, wo) => { const caps = { A: cur.caps[0], B: cur.caps[1] }; const votes = {}, counts = { A: 0, B: 0 };
       if (!wo) for (const k of voters(cur)) { const v = reads[k]?.escVote?.[cur.id]; if (v === "A" || v === "B") { votes[k] = v; counts[v]++; } }
-      const win = wo ? wo : counts.A > counts.B ? "A" : counts.B > counts.A ? "B" : null; const pts = {}; if (win && win !== "void") pts[caps[win]] = 1;
+      const win = wo ? wo : counts.A > counts.B ? "A" : counts.B > counts.A ? "B" : null; const pts = {}; if (win && win !== "void") { pts[caps[win]] = 2; for (const [k, v] of Object.entries(votes)) if (v === win) pts[k] = (pts[k] || 0) + 1; }
       if (wo) for (const t of ["A", "B"]) if (!teams?.[t]) pts[caps[t]] = (pts[caps[t]] || 0) - 1;
-      const noVote = wo ? [] : voters(cur).filter(k => !votes[k]); noVote.forEach(k => pts[k] = (pts[k] || 0) - 0.5);
-      const h = { id: cur.id, n: cur.n, tk, w: wkV, at: now, m: cur.m, caps, teams: teams || {}, votes, counts, win: win === "void" ? null : win, wo: wo || null, pts, noVote };
+      const noVote = wo ? [] : voters(cur).filter(k => !votes[k]); noVote.forEach(k => pts[k] = (pts[k] || 0) - 0.5); const pv = 2;
+      const h = { id: cur.id, n: cur.n, tk, w: wkV, at: now, m: cur.m, caps, teams: teams || {}, votes, counts, win: win === "void" ? null : win, wo: wo || null, pts, noVote, pv };
       pub.hist = [...pub.hist.filter(x => x.id !== cur.id), h].slice(-200); cur.done = true; ch = true;
       const lab = `Missão n.º ${cur.n} (${cur.m.e} ${cur.m.t})`;
       const body = wo === "void" ? `${lab}: nenhum capitão entregou a equipa. Missão anulada.` : wo ? `${lab}: só a Equipa ${wo} apareceu. Vê quem eram os capitães!`
@@ -677,6 +677,12 @@ if (!DRY) { const ES = newSt.esc = newSt.esc || {}; const now = Date.now(); cons
           cur.nud = cur.nud || {}; if (vs.length > 3 && miss.length === 1 && !cur.nud[miss[0]]) { cur.nud[miss[0]] = 1; await send(miss[0], { title: `⚔️ Missão n.º ${cur.n}: só faltas tu!`, body: "Todos os outros já votaram. A revelação sai mal votes.", tag: "esc-" + cur.id, url: U() }); } }
         else { await finish(tk, cur, cur.teams); cur = null; } }
       const tr = E.tr[tk]; if (!tr || !tr.cur || tr.cur.done) await start(tk); }
+    // pontos novos (17/12/2026): capitão vencedor +2, quem votou na equipa vencedora +1, capitão sem equipa −1, quem não votou −0,5. Recalcula as missões antigas.
+    for (const h of pub.hist) { if (h.pv === 2) continue; const pts = {}; const w = h.win;
+      if (w) { pts[h.caps[w]] = 2; for (const [k, v] of Object.entries(h.votes || {})) if (v === w) pts[k] = (pts[k] || 0) + 1; }
+      if (h.wo) for (const t of ["A", "B"]) if (!h.teams?.[t]) pts[h.caps[t]] = (pts[h.caps[t]] || 0) - 1;
+      for (const k of h.noVote || []) pts[k] = (pts[k] || 0) - 0.5;
+      h.pts = pts; h.pv = 2; ch = true; }
     // o estado público é sempre reconstruído a partir do estado do servidor (fonte da verdade)
     const proj = c => { if (!c) return null; if (c.done) return { id: c.id, n: c.n, phase: "final", T: c.T };
       const prog = c.phase === "vote" ? { done: votedOf(c).length, need: voters(c).length } : { done: c.caps.filter(k => teamOf(c, k)).length, need: 2 };
