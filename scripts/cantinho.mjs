@@ -551,7 +551,7 @@ if (!DRY) { const IMS = newSt.imp = newSt.imp || {}; const now = Date.now();
     // O impostor não tem palavra (só uma dica vaga) e não vota: em cada ronda tenta acertar na palavra; conta a última tentativa.
     // Conta o voto final de cada um (o da 2.ª ronda; se não votou, o da 1.ª): acertar no impostor +1, falhar −1.
     // Impostor: +3 sem votos, +2 se votado por uma minoria, 0 se a maioria votar nele; +0,5 se acertar na palavra (só se a maioria não votou nele).
-    const finish = async (cur, slot = "cur", lab = "jogo de segunda") => { const r1 = cur.r1 || tally(cur, 1); const c1 = cur.clues1 || clues(cur, 1); const out = cur.out || outOf({ ...cur, clues1: c1, r1 });
+    const finish = async (cur, slot = "cur", lab = "🌙 Jogo") => { const r1 = cur.r1 || tally(cur, 1); const c1 = cur.clues1 || clues(cur, 1); const out = cur.out || outOf({ ...cur, clues1: c1, r1 });
       const act = cur.players.filter(k => !out.includes(k)); const r2 = cur.r2 || tally(cur, 2);
       const fin = {}; act.forEach(k => { if (k === cur.imp) return; const t = (r2.votes[k] || r1.votes[k]); if (t) fin[k] = t; });
       const voters = Object.keys(fin); const onImp = voters.filter(k => fin[k] === cur.imp).length; const found = voters.length && onImp > voters.length / 2 ? "maioria" : null;
@@ -559,52 +559,64 @@ if (!DRY) { const IMS = newSt.imp = newSt.imp || {}; const now = Date.now();
       const g1 = cur.g1 ?? guessOf(cur, 1), g2 = cur.g2 ?? guessOf(cur, 2); const guess = g2 || g1; const hit = !impOut && !found && !!guess && normW(guess) === normW(cur.maj);
       const pts = Object.fromEntries(cur.players.map(k => [k, 0])); voters.forEach(k => { pts[k] = fin[k] === cur.imp ? 1 : -1; });
       pts[cur.imp] = impOut ? -2 : (onImp === 0 ? 3 : found ? 0 : 2) + (hit ? 0.5 : 0); out.forEach(k => { if (k !== cur.imp) pts[k] = -1; });
-      const h = { w: cur.w, game: slot === "cur2" ? "qui" : "seg", T: cur.T, players: cur.players, absent: out, imp: cur.imp, maj: cur.maj, word: cur.word || null, hint: cur.hint || null, found, onImp, safe, guess: guess || null, g1: g1 || null, g2: g2 || null, hit: !!hit, pts, clues1: c1, clues2: cur.clues2 || clues(cur, 2), v1: r1.votes, v2: r2.votes, fin };
+      const h = { w: cur.w, n: cur.n || null, tk: cur.tk || (slot === "cur2" ? "b" : "a"), game: slot === "cur2" ? "qui" : "seg", wk: wkV, at: now, T: cur.T, players: cur.players, absent: out, imp: cur.imp, maj: cur.maj, word: cur.word || null, hint: cur.hint || null, found, onImp, safe, guess: guess || null, g1: g1 || null, g2: g2 || null, hit: !!hit, pts, clues1: c1, clues2: cur.clues2 || clues(cur, 2), v1: r1.votes, v2: r2.votes, fin };
       pub.hist = [...pub.hist.filter(x => x.w !== cur.w), h].slice(-240); pub[slot] = { w: cur.w, phase: "final", players: cur.players, T: cur.T }; ch = true; cur.done = true;
       const how = impOut ? "Ficou de fora 👻" : found ? "A maioria apanhou-o 🎯" : onImp === 0 ? "Ninguém votou nele 😏" : `Só ${onImp} ${onImp === 1 ? "votou" : "votaram"} nele 😏`;
-      for (const k of g.members || []) await send(k, { title: `🕵️ Impêstor (${lab}): o impostor era…`, body: `${first(cur.imp)}! A palavra era «${cur.maj}». ${how}${hit ? " E ainda acertou na palavra 😈" : ""}`, tag: (slot === "cur2" ? "imp2-" : "imp-") + cur.w, url: U(k) });
+      for (const k of g.members || []) await send(k, { title: `🕵️ ${lab}: o impostor era…`, body: `${first(cur.imp)}! A palavra era «${cur.maj}». ${how}${hit ? " E ainda acertou na palavra 😈" : ""}`, tag: (slot === "cur2" ? "imp2-" : "imp-") + cur.w, url: U(k) });
       console.log("Impêstor: jogo fechado."); };
-    // Dois jogos por semana com as mesmas regras: o de segunda (slot "cur", id = semana, ex. 2026-W51) e o de quinta (slot "cur2", id = semana + "q").
-    // O de quinta é o de segunda deslocado 3 dias: palavra quinta 10:00, pistas sexta/domingo 21:00, votos sábado/terça 21:00, revelação quarta 21:00.
-    // No de segunda joga quem está em dia com a votação semanal; no de quinta jogam todos. Impostor: sorteio equilibrado com contagem partilhada.
-    const SL = [{ slot: "cur", q: false, lab: "jogo de segunda" }, { slot: "cur2", q: true, lab: "jogo de quinta" }];
-    const dia = t => new Intl.DateTimeFormat("pt-PT", { timeZone: "Europe/Lisbon", weekday: "long" }).format(new Date(t));
-    const timesQ = (W, q) => { const t = timesOf(W); if (!q) return t; return Object.fromEntries(Object.entries(t).map(([k, v]) => [k, v + 3 * 864e5])); };
-    for (const { slot, q, lab } of SL) { const tg = q ? "imp2-" : "imp-"; const TT = `🕵️ Impêstor (${lab})`;
-      const fin1 = async cur => { await finish(cur, slot, lab); };
-      // jogo anterior deste slot por fechar (já passou a revelação)
-      if (G[slot] && !G[slot].done && now >= (G[slot].T?.end || 0)) await fin1(G[slot]);
-      const W = wkV, Wq = W + (q ? "q" : ""), T = timesQ(W, q);
-      if ((!G[slot] || G[slot].w !== Wq) && (!G[slot] || G[slot].done) && now >= T.deal && now < T.c1 - 3 * 3600e3) {
-        const players = q ? (g.members || []).filter(k => k !== BOT) : (g.members || []).filter(k => weekComplete(gid, k, prevWeek(W)) || weekComplete(gid, k, W));
+    // ⚡ Jogos dinâmicos (17/12/2026): dois jogos em paralelo (🌙 slot "cur" e ☀️ slot "cur2"), cada um numerado (Jogo n.º X).
+    // Fases: pista 1 → voto 1 → pista 2 → voto final → revelação. Cada fase avança logo que todos os jogadores ativos respondem
+    // (o impostor responde às fases de voto com a tentativa de adivinhar a palavra), com um máximo de 24 horas. Quem não responder
+    // a tempo é eliminado (−1; impostor −2); se for o impostor, o jogo acaba logo. Um jogo novo começa logo a seguir à revelação.
+    // No 🌙 joga quem está em dia com a votação semanal; no ☀️ jogam todos. Impostor: sorteio equilibrado com contagem partilhada.
+    const H24 = 24 * 3600e3, H3 = 3 * 3600e3;
+    const SL = [{ slot: "cur", tk: "a", emo: "🌙" }, { slot: "cur2", tk: "b", emo: "☀️" }];
+    const has = (cur, ph, k) => { const r = reads[k] || {}, w = cur.w; if (ph === "c1" || ph === "c2") return !!String(r.impClue?.[w]?.[ph] || "").trim();
+      const n = ph === "v1" ? 1 : 2; if (k === cur.imp) { const x = r.impGuess?.[w]; return !!(typeof x === "string" ? (n === 1 && x) : x?.["g" + n]); } return !!r.impVote?.[w]?.["v" + n]; };
+    const activeOf = cur => cur.players.filter(k => !(cur.out || []).includes(k));
+    const missingOf = cur => activeOf(cur).filter(k => !has(cur, cur.phase, k));
+    const VERB = { c1: "a 1.ª pista", v1: "o 1.º voto", c2: "a 2.ª pista", v2: "o voto final" };
+    const pubOf = cur => { const act = activeOf(cur); const done = act.filter(k => has(cur, cur.phase, k)).length;
+      return { w: cur.w, n: cur.n, tk: cur.tk, phase: cur.phase, players: cur.players, T: cur.T, dl: cur.dl, prog: { done, need: act.length }, out: cur.out || [],
+        ...(cur.clues1 && cur.phase !== "c1" ? { clues1: cur.clues1 } : {}), ...(cur.r1 ? { r1: cur.r1.counts } : {}), ...(cur.clues2 && cur.phase === "v2" ? { clues2: cur.clues2 } : {}) }; };
+    for (const { slot, tk, emo } of SL) { const lab = n => `${emo} Jogo n.º ${n}`; const tg = "imp-" + tk + "-";
+      let cur = G[slot] && !G[slot].done ? G[slot] : null;
+      // jogos que vinham do calendário fixo: a fase atual passa a ter 24 h desde que começou (pelo menos 3 h a partir de agora)
+      if (cur && !cur.ph0) { const T = cur.T || {}; cur.tk = tk; cur.n = cur.n || (G.n = (G.n || 0) + 1); cur.out = cur.out || [];
+        const [ph, st] = !cur.clues1 ? ["c1", T.deal] : !cur.r1 ? ["v1", T.c1] : !cur.clues2 ? ["c2", T.v1] : !cur.r2done ? ["v2", T.c2] : ["v2", T.c2];
+        cur.phase = ph; cur.ph0 = st || now; cur.dl = Math.max(cur.ph0 + H24, now + H3); cur.nud = {}; ch = true;
+        if (cur.r2done) { await finish(cur, slot, lab(cur.n)); cur = null; } }
+      for (let guard = 0; cur && !cur.done && guard < 6; guard++) { const miss = missingOf(cur);
+        if (miss.length && now < cur.dl) {
+          if (!cur.rem && now >= cur.dl - H3) { cur.rem = true; for (const k of miss) await send(k, { title: `🕵️ ${lab(cur.n)}: faltam 3 horas`, body: `Ainda não deste ${VERB[cur.phase]}. Se não responderes a tempo, ficas eliminado e perdes pontos.`, tag: tg + cur.w, url: U(k) }); }
+          const act = activeOf(cur).length; cur.nud = cur.nud || {};
+          if (act > 3 && miss.length === 1 && !cur.nud[miss[0]]) { cur.nud[miss[0]] = 1; await send(miss[0], { title: `🕵️ ${lab(cur.n)}: só faltas tu!`, body: `Todos os outros já deram ${VERB[cur.phase]}. O jogo avança mal respondas.`, tag: tg + cur.w, url: U(miss[0]) }); }
+          break; }
+        if (miss.length) { cur.out = [...(cur.out || []), ...miss]; ch = true;
+          for (const k of miss) await send(k, { title: `🕵️ ${lab(cur.n)}: foste eliminado`, body: k === cur.imp ? "Não respondeste a tempo (−2 pontos). Eras o impostor!" : "Não respondeste a tempo (−1 ponto). No próximo jogo há mais!", tag: tg + cur.w, url: U(k) });
+          if (miss.includes(cur.imp)) { await finish(cur, slot, lab(cur.n)); break; } }
+        const adv = async (ph, title, body) => { cur.phase = ph; cur.ph0 = now; cur.dl = now + H24; cur.rem = false; cur.nud = {}; ch = true;
+          for (const k of activeOf(cur)) await send(k, { title: `🕵️ ${lab(cur.n)}: ${title}`, body, tag: tg + cur.w, url: U(k) }); };
+        if (cur.phase === "c1") { cur.clues1 = clues(cur, 1); await adv("v1", "as pistas estão reveladas", "Vota em quem achas que é o impostor (o impostor tenta a palavra). Tens até 24 horas."); }
+        else if (cur.phase === "v1") { cur.r1 = tally(cur, 1); cur.g1 = guessOf(cur, 1); await adv("c2", "ronda 2", "Já se sabe quem foi mais votado. Escreve a segunda pista (até 24 horas)."); }
+        else if (cur.phase === "c2") { cur.clues2 = clues(cur, 2); await adv("v2", "segundas pistas reveladas", "Último voto: quem é o impostor? Tens até 24 horas."); }
+        else { cur.r2done = true; cur.g2 = guessOf(cur, 2); const r2 = tally(cur, 2); Object.keys(r2.votes).forEach(k => { if ((cur.out || []).includes(k)) delete r2.votes[k]; }); cur.r2 = { votes: r2.votes, counts: r2.counts };
+          await finish(cur, slot, lab(cur.n)); } }
+      if (cur && !cur.done) pub[slot] = pubOf(cur);
+      // jogo novo logo a seguir à revelação
+      if (!G[slot] || G[slot].done) { const W = wkV;
+        const players = tk === "b" ? (g.members || []).filter(k => k !== BOT) : (g.members || []).filter(k => k !== BOT && (weekComplete(gid, k, prevWeek(W)) || weekComplete(gid, k, W)));
         if (players.length >= 4) { let used = G.used || []; if (used.length >= PARES.length) used = []; const free = PARES.map((_, i) => i).filter(i => !used.includes(i)); const pi = free[rnd(free.length)];
-          const maj = PARES[pi][rnd(2)], word = null, hint = DICAS[pi] || "algo";
-          // sorteio aleatório, mas equilibrado ao longo do tempo: quem foi impostor menos vezes tem mais hipóteses (ninguém fica de fora numa série longa).
-          // Qualquer pessoa pode sair, mesmo duas vezes seguidas ou nos dois jogos ao mesmo tempo.
+          const maj = PARES[pi][rnd(2)], hint = DICAS[pi] || "algo";
           const cnt = G.impCount = G.impCount || {}; const mx = Math.max(0, ...players.map(k => cnt[k] || 0)); const wts = players.map(k => 1 + 3 * (mx - (cnt[k] || 0)));
           let r = Math.random() * wts.reduce((a, b) => a + b, 0), imp = players[players.length - 1]; for (let i = 0; i < players.length; i++) { r -= wts[i]; if (r < 0) { imp = players[i]; break; } }
-          cnt[imp] = (cnt[imp] || 0) + 1;
-          G.used = [...used, pi]; G[slot] = { w: Wq, pi, maj, word, hint, imp, players, T };
-          const role = k => k === imp ? { w: Wq, imp: true, hint } : { w: Wq, word: maj };
-          for (const k of players) await db.doc("reads/" + k).set(q ? { imps: { [Wq]: role(k) } } : { imp: role(k) }, { merge: true });
-          pub[slot] = { w: Wq, phase: "c1", players, T }; ch = true;
-          for (const k of players) await send(k, { title: `${TT}: já tens o teu papel`, body: `Abre para veres a tua palavra… ou se és tu o impostor 😏 Escreve uma pista até ${dia(T.c1)} às 21:00.`, tag: tg + Wq, url: U(k) });
-          console.log(`Impêstor: palavras distribuídas a ${players.length}.`); } }
-      const cur = G[slot] && !G[slot].done ? G[slot] : null; const Tc = cur?.T || T; const Wc = cur?.w;
-      if (!q && cur && cur.hint === undefined && !cur.r1) { cur.hint = DICAS[cur.pi] || "algo"; cur.word = null; await db.doc("reads/" + cur.imp).update({ imp: { w: Wc, imp: true, hint: cur.hint } }); }
-      if (cur) {
-        if (now >= Tc.c1 && !cur.clues1) { cur.clues1 = clues(cur, 1); pub[slot] = { ...pub[slot], phase: "v1", clues1: cur.clues1 }; ch = true;
-          for (const k of cur.players) await send(k, { title: `${TT}: as pistas estão reveladas`, body: `Lê as pistas e vota em quem achas que é o impostor, até ${dia(Tc.v1)} às 21:00.`, tag: tg + Wc, url: U(k) }); }
-        if (now >= Tc.v1 && !cur.r1) { cur.r1 = tally(cur, 1); cur.g1 = guessOf(cur, 1); cur.out = outOf(cur); pub[slot] = { ...pub[slot], phase: "c2", r1: cur.r1.counts, out: cur.out }; ch = true;
-          for (const k of cur.players) await send(k, cur.out.includes(k) ? { title: `${TT}: ficaste de fora`, body: k === cur.imp ? "Não deste a pista na 1.ª ronda (−2 pontos). No próximo há mais!" : "Não deste a pista ou não votaste na 1.ª ronda (−1 ponto). No próximo há mais!", tag: tg + Wc, url: U(k) } : { title: `${TT}: ronda 2`, body: `Já se sabe quem foi mais votado. Escreve a segunda pista até ${dia(Tc.c2)} às 21:00.`, tag: tg + Wc, url: U(k) }); }
-        if (now >= Tc.c2 && !cur.clues2) { cur.clues2 = clues(cur, 2); pub[slot] = { ...pub[slot], phase: "v2", clues2: cur.clues2 }; ch = true;
-          for (const k of cur.players) if (!(cur.out || []).includes(k)) await send(k, { title: `${TT}: segundas pistas reveladas`, body: `Última votação: quem é o impostor? Até ${dia(Tc.v2)} às 21:00. Só conta o teu voto final.`, tag: tg + Wc, url: U(k) }); }
-        if (now >= Tc.v2 && !cur.r2done) { cur.r2done = true; cur.g2 = guessOf(cur, 2); const out = cur.out || []; const r2 = tally(cur, 2); Object.keys(r2.votes).forEach(k => { if (out.includes(k)) delete r2.votes[k]; });
-          const fin = {}; cur.players.filter(k => !out.includes(k) && k !== cur.imp).forEach(k => { const t = r2.votes[k] || cur.r1?.votes?.[k]; if (t) fin[k] = t; }); const cn = {}; Object.values(fin).forEach(t => cn[t] = (cn[t] || 0) + 1);
-          cur.r2 = { votes: r2.votes, counts: cn }; pub[slot] = { ...pub[slot], phase: "guess", r2: cn }; ch = true;
-          for (const k of cur.players) await send(k, { title: `${TT}: votação fechada`, body: `${dia(Tc.end)[0].toUpperCase() + dia(Tc.end).slice(1)} às 21:00 revelamos o impostor e a palavra.`, tag: tg + Wc, url: U(k) }); }
-        if (now >= Tc.end) await fin1(cur);
-      } }
+          cnt[imp] = (cnt[imp] || 0) + 1; G.used = [...used, pi]; G.n = (G.n || 0) + 1; const n = G.n, w = "i" + n;
+          const nc = G[slot] = { w, n, tk, pi, maj, word: null, hint, imp, players, T: { deal: now }, phase: "c1", ph0: now, dl: now + H24, out: [], nud: {} };
+          for (const k of players) await db.doc("reads/" + k).set({ imps: { [w]: k === imp ? { w, imp: true, hint } : { w, word: maj } } }, { merge: true });
+          pub[slot] = pubOf(nc); ch = true;
+          for (const k of players) await send(k, { title: `🕵️ ${lab(n)}: já tens o teu papel`, body: "Abre para veres a tua palavra… ou se és tu o impostor 😏 Escreve uma pista (tens até 24 horas).", tag: tg + w, url: U(k) });
+          console.log(`Impêstor: jogo novo distribuído a ${players.length}.`); } }
+    }
     if (ch) await db.doc("groups/" + gid).update({ imp: pub });
   } }
 
@@ -625,11 +637,17 @@ if (!DRY) { const ES = newSt.esc = newSt.esc || {}; const now = Date.now(); cons
     const U = () => `./?g=${gid}&t=rubricas&esc=1`;
     const teamOf = (cur, k) => { const x = reads[k]?.escTeam?.[cur.id]; if (!x) return null; const t = {}; cur.m.r.forEach((_, i) => { const v = x[i] ?? x[String(i)]; if (v && mem.includes(v)) t[i] = v; });
       const vs = Object.values(t); return vs.length === cur.m.r.length && new Set(vs).size === vs.length ? t : null; };
+    // ⚡ Dinâmico (17/12/2026): cada fase avança logo que todos respondem, no máximo 24 h. Capitão que não entrega: perde (o outro ganha +1) e leva −1.
+    // Quem não vota: −0,5 no Ranking de Capitães. Uma missão nova começa logo a seguir à revelação, no mesmo jogo.
+    const H24 = 24 * 3600e3, H3 = 3 * 3600e3;
+    const voters = cur => mem.filter(k => !cur.caps.includes(k)); const votedOf = cur => voters(cur).filter(k => { const v = reads[k]?.escVote?.[cur.id]; return v === "A" || v === "B"; });
     const finish = async (tk, cur, teams, wo) => { const caps = { A: cur.caps[0], B: cur.caps[1] }; const votes = {}, counts = { A: 0, B: 0 };
-      if (!wo) for (const k of mem) { if (cur.caps.includes(k)) continue; const v = reads[k]?.escVote?.[cur.id]; if (v === "A" || v === "B") { votes[k] = v; counts[v]++; } }
+      if (!wo) for (const k of voters(cur)) { const v = reads[k]?.escVote?.[cur.id]; if (v === "A" || v === "B") { votes[k] = v; counts[v]++; } }
       const win = wo ? wo : counts.A > counts.B ? "A" : counts.B > counts.A ? "B" : null; const pts = {}; if (win && win !== "void") pts[caps[win]] = 1;
-      const h = { id: cur.id, n: cur.n, tk, w: wkV, at: now, m: cur.m, caps, teams: teams || {}, votes, counts, win: win === "void" ? null : win, wo: wo || null, pts };
-      pub.hist = [...pub.hist.filter(x => x.id !== cur.id), h].slice(-200); pub.curs[tk] = { id: cur.id, n: cur.n, phase: "final", T: cur.T }; cur.done = true; ch = true;
+      if (wo) for (const t of ["A", "B"]) if (!teams?.[t]) pts[caps[t]] = (pts[caps[t]] || 0) - 1;
+      const noVote = wo ? [] : voters(cur).filter(k => !votes[k]); noVote.forEach(k => pts[k] = (pts[k] || 0) - 0.5);
+      const h = { id: cur.id, n: cur.n, tk, w: wkV, at: now, m: cur.m, caps, teams: teams || {}, votes, counts, win: win === "void" ? null : win, wo: wo || null, pts, noVote };
+      pub.hist = [...pub.hist.filter(x => x.id !== cur.id), h].slice(-200); cur.done = true; ch = true;
       const lab = `Missão n.º ${cur.n} (${cur.m.e} ${cur.m.t})`;
       const body = wo === "void" ? `${lab}: nenhum capitão entregou a equipa. Missão anulada.` : wo ? `${lab}: só a Equipa ${wo} apareceu. Vê quem eram os capitães!`
         : win ? `${lab}: ganhou a Equipa ${win}, por ${counts[win]}–${counts[win === "A" ? "B" : "A"]}. Vê quem eram os capitães!` : `${lab}: empate! Ninguém pontua. Vê quem eram os capitães.`;
@@ -639,26 +657,30 @@ if (!DRY) { const ES = newSt.esc = newSt.esc || {}; const now = Date.now(); cons
       const cnt = E.capCount; const caps = []; for (let n = 0; n < 2; n++) { const pool = mem.filter(k => !caps.includes(k)); const mx = Math.max(0, ...mem.map(k => cnt[k] || 0)); const wts = pool.map(k => 1 + 3 * (mx - (cnt[k] || 0)));
         let r = Math.random() * wts.reduce((a, b) => a + b, 0), pick = pool[pool.length - 1]; for (let i = 0; i < pool.length; i++) { r -= wts[i]; if (r < 0) { pick = pool[i]; break; } } caps.push(pick); }
       caps.forEach(k => cnt[k] = (cnt[k] || 0) + 1); E.used = [...used, mi]; E.n = (E.n || 0) + 1;
-      const T = { start: now, pick: at21(now, 2) }; T.vote = at21(T.pick, 2); const m = MISSOES[mi]; const id = "e" + E.n + Math.random().toString(36).slice(2, 6);
-      E.tr[tk] = { cur: { id, n: E.n, mi, m, caps, T, phase: "pick" } };
+      const m = MISSOES[mi]; const id = "e" + E.n + Math.random().toString(36).slice(2, 6);
+      E.tr[tk] = { cur: { id, n: E.n, mi, m, caps, T: { start: now }, phase: "pick", ph0: now, dl: now + H24 } };
       for (const [i, k] of caps.entries()) await db.doc("reads/" + k).set({ escs: { [id]: { cap: i ? "B" : "A", m } } }, { merge: true });
-      pub.curs[tk] = { id, n: E.n, phase: "pick", T }; ch = true;
       for (const k of mem) await send(k, { title: `⚔️ Pê de Escolha: saiu a Missão n.º ${E.n}`, body: "Foram sorteados dois capitães secretos. Abre para veres se és um deles 🤫", tag: "esc-" + id, url: U() });
-      console.log("Pê de Escolha: missão nova lançada."); };
+      ch = true; console.log("Pê de Escolha: missão nova lançada."); };
     for (const tk of ["a", "b"]) { let cur = E.tr[tk]?.cur && !E.tr[tk].cur.done ? E.tr[tk].cur : null;
-      if (cur && cur.phase === "pick") {
-        if (!cur.remP && now >= cur.T.pick - 3 * 3600e3 && now < cur.T.pick) { cur.remP = true; for (const k of cur.caps) if (!teamOf(cur, k)) await send(k, { title: "⚔️ Pê de Escolha", body: `Missão n.º ${cur.n}: faltam poucas horas, a tua equipa tem de estar pronta até às 21:00.`, tag: "esc-" + cur.id, url: U() }); }
-        if (now >= cur.T.pick) { const tA = teamOf(cur, cur.caps[0]), tB = teamOf(cur, cur.caps[1]);
-          if (tA && tB) { cur.teams = { A: tA, B: tB }; cur.phase = "vote"; pub.curs[tk] = { id: cur.id, n: cur.n, phase: "vote", T: cur.T, m: cur.m, teams: cur.teams }; ch = true;
-            for (const k of mem) if (!cur.caps.includes(k)) await send(k, { title: `⚔️ Missão n.º ${cur.n}: Equipa A ou Equipa B?`, body: `${cur.m.e} ${cur.m.t}. Qual das equipas ganharia? Vota até ${dia(cur.T.vote)} às 21:00.`, tag: "esc-" + cur.id, url: U() });
-            console.log("Pê de Escolha: votação aberta."); }
-          else { await finish(tk, cur, { ...(tA ? { A: tA } : {}), ...(tB ? { B: tB } : {}) }, tA ? "A" : tB ? "B" : "void"); cur = null; } } }
-      if (cur && cur.phase === "vote") {
-        if (!cur.remV && now >= cur.T.vote - 3 * 3600e3 && now < cur.T.vote) { cur.remV = true; for (const k of mem) if (!cur.caps.includes(k) && !reads[k]?.escVote?.[cur.id]) await send(k, { title: "⚔️ Pê de Escolha", body: `Missão n.º ${cur.n}: ainda não votaste. Equipa A ou Equipa B? Fecha às 21:00.`, tag: "esc-" + cur.id, url: U() }); }
-        if (now >= cur.T.vote) { await finish(tk, cur, cur.teams); cur = null; } }
-      const tr = E.tr[tk]; if ((!tr || !tr.cur || tr.cur.done) && (tk === "a" || now >= B0)) await start(tk); }
+      // missões que vinham do calendário fixo: a fase atual passa a ter 24 h desde que começou (pelo menos 3 h a partir de agora)
+      if (cur && !cur.ph0) { cur.ph0 = cur.phase === "pick" ? cur.T.start : cur.T.pick; cur.dl = Math.max(cur.ph0 + H24, now + H3); ch = true; }
+      if (cur && cur.phase === "pick") { const tA = teamOf(cur, cur.caps[0]), tB = teamOf(cur, cur.caps[1]); const miss = cur.caps.filter((k, i) => !(i ? tB : tA));
+        if (miss.length && now < cur.dl) { if (!cur.remP && now >= cur.dl - H3) { cur.remP = true; for (const k of miss) await send(k, { title: "⚔️ Pê de Escolha", body: `Missão n.º ${cur.n}: faltam 3 horas para entregares a equipa. Se não entregares, perdes e levas −1.`, tag: "esc-" + cur.id, url: U() }); } }
+        else if (tA && tB) { cur.teams = { A: tA, B: tB }; cur.phase = "vote"; cur.ph0 = now; cur.dl = now + H24; ch = true;
+          for (const k of voters(cur)) await send(k, { title: `⚔️ Missão n.º ${cur.n}: Equipa A ou Equipa B?`, body: `${cur.m.e} ${cur.m.t}. Qual das equipas ganharia? Tens até 24 horas (quem não vota leva −0,5).`, tag: "esc-" + cur.id, url: U() });
+          console.log("Pê de Escolha: votação aberta."); }
+        else { await finish(tk, cur, { ...(tA ? { A: tA } : {}), ...(tB ? { B: tB } : {}) }, tA ? "A" : tB ? "B" : "void"); cur = null; } }
+      if (cur && cur.phase === "vote") { const vs = voters(cur), done = votedOf(cur); const miss = vs.filter(k => !done.includes(k));
+        if (miss.length && now < cur.dl) {
+          if (!cur.remV && now >= cur.dl - H3) { cur.remV = true; for (const k of miss) await send(k, { title: "⚔️ Pê de Escolha", body: `Missão n.º ${cur.n}: ainda não votaste e faltam 3 horas. Quem não vota leva −0,5.`, tag: "esc-" + cur.id, url: U() }); }
+          cur.nud = cur.nud || {}; if (vs.length > 3 && miss.length === 1 && !cur.nud[miss[0]]) { cur.nud[miss[0]] = 1; await send(miss[0], { title: `⚔️ Missão n.º ${cur.n}: só faltas tu!`, body: "Todos os outros já votaram. A revelação sai mal votes.", tag: "esc-" + cur.id, url: U() }); } }
+        else { await finish(tk, cur, cur.teams); cur = null; } }
+      const tr = E.tr[tk]; if (!tr || !tr.cur || tr.cur.done) await start(tk); }
     // o estado público é sempre reconstruído a partir do estado do servidor (fonte da verdade)
-    const proj = c => !c ? null : c.done ? { id: c.id, n: c.n, phase: "final", T: c.T } : c.phase === "vote" ? { id: c.id, n: c.n, phase: "vote", T: c.T, m: c.m, teams: c.teams } : { id: c.id, n: c.n, phase: "pick", T: c.T };
+    const proj = c => { if (!c) return null; if (c.done) return { id: c.id, n: c.n, phase: "final", T: c.T };
+      const prog = c.phase === "vote" ? { done: votedOf(c).length, need: voters(c).length } : { done: c.caps.filter(k => teamOf(c, k)).length, need: 2 };
+      return c.phase === "vote" ? { id: c.id, n: c.n, phase: "vote", T: c.T, dl: c.dl, prog, m: c.m, teams: c.teams } : { id: c.id, n: c.n, phase: "pick", T: c.T, dl: c.dl, prog }; };
     const curs = { a: proj(E.tr.a?.cur), b: proj(E.tr.b?.cur) };
     // cada capitão tem de ter a sua missão na caixa (repõe se tiver sido apagada)
     for (const tk of ["a", "b"]) { const c = E.tr[tk]?.cur; if (!c || c.done) continue; for (const [i, k] of c.caps.entries()) if (reads[k]?.esc?.id !== c.id && !reads[k]?.escs?.[c.id]) await db.doc("reads/" + k).set({ escs: { [c.id]: { cap: i ? "B" : "A", m: c.m } } }, { merge: true }); }

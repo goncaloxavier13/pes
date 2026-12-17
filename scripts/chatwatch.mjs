@@ -38,12 +38,17 @@ const lxHM = () => new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon",
 // Tribunal (e Preferias/Adivinha): quando alguém mexe no que é do tribunal no seu reads/{key} (acusar, levar a julgamento,
 // veredicto, reação, recurso, pena cumprida), corre o cantinho.mjs no minuto seguinte. Só lê os documentos que mudam.
 const tribSig = {}; let tribDirty = false, tribReady = false;
-const unsubReads = db.collection("reads").onSnapshot(snap => { for (const d of snap.docs) { const x = d.data() || {}; const sig = JSON.stringify([x.trib || null, x.ideas || null, x.ideaVotes || null, x.ideaSign || null, x.ideaDone || null, x.galaVote || null, x.impGuess || null, Object.fromEntries(Object.entries(x.ideasInbox || {}).map(([k, v]) => [k, v?.st || null]))]); // tribunal + 💡 ideias a votos
+const unsubReads = db.collection("reads").onSnapshot(snap => { for (const d of snap.docs) { const x = d.data() || {}; const sig = JSON.stringify([x.trib || null, x.ideas || null, x.ideaVotes || null, x.ideaSign || null, x.ideaDone || null, x.galaVote || null, x.impGuess || null, x.impClue || null, x.impVote || null, x.escTeam || null, x.escVote || null, Object.fromEntries(Object.entries(x.ideasInbox || {}).map(([k, v]) => [k, v?.st || null]))]); // tribunal + 💡 ideias a votos
   if (tribReady && tribSig[d.id] !== sig) tribDirty = true; tribSig[d.id] = sig; } tribReady = true; }, e => console.warn("vigia do tribunal:", e.message));
 let cantPending = false, lastCantRun = 0;
+// ⚡ Impêstor e Pê de Escolha: cada fase tem um prazo (dl). Quando um prazo (ou o lembrete 3 h antes) passa, corre o cantinho.mjs.
+let dues = []; const doneDue = new Set();
+const unsubGroups = db.collection("groups").onSnapshot(snap => { const ds = []; for (const d of snap.docs) { const g = d.data() || {};
+  for (const c of [g.imp?.cur, g.imp?.cur2, ...Object.values(g.esc?.curs || {})]) if (c?.dl && c.phase !== "final") ds.push(c.dl, c.dl - 3 * 3600e3); } dues = ds; }, e => console.warn("vigia dos prazos:", e.message));
 const MARKS = ["10:00", "15:00", "17:00", "20:00", "20:30", "21:00", "21:30"]; let lastMark = null;
 while (Date.now() < end) {
   ticks++;
+  for (const t of dues) if (Date.now() >= t + 5e3 && Date.now() - t < 6 * 3600e3 && !doneDue.has(t)) { doneDue.add(t); cantPending = true; }
   // o cantinho.mjs lê muita coisa: no máximo uma vez a cada 2 minutos (os pedidos acumulam-se e correm juntos)
   if ((tribDirty || cantPending) && Date.now() - lastCantRun >= 120e3) { tribDirty = false; cantPending = false; lastCantRun = Date.now(); const r = spawnSync("node", ["scripts/cantinho.mjs"], { stdio: "inherit", env: process.env }); if (r.status) console.log("cantinho terminou com", r.status); }
   { const hm = lxHM(); const mk = MARKS.find(m => hm >= m && hm < m.slice(0, 3) + String(+m.slice(3) + 3).padStart(2, "0"));
