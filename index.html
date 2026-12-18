@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797620869">
+<meta name="pes-version" content="1797622131">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1393,6 +1393,19 @@ function maybeRei(){ const g=curGroup(); if(!ME()||!g||layers.length) return fal
   const L=storyPlayer(S_,`${esc(g.name)} · <span>Homenagem</span>`,"Homenagem ao Rei",[["#6b4e00","#1a1200"],["#2a2a3a","#0a0a12"],["#5a1f1f","#1a0808"],["#7a5a00","#2a1a00"],["#3a2a10","#120a04"],["#1f4d3a","#08160f"]]);
   L.el.addEventListener("click",e=>{ if(e.target.closest("[data-reigo]")){ try{ toast("👑 Viva o Rei! 👑"); }catch{} popLayer(L); } });
   return true; }
+/* 🙏 Pedido de desculpas público ao Tomás Reis. Aparece uma vez a cada um. */
+const APOL_NEWS="news:desculpa-tomas1";
+function maybeApology(){ const g=curGroup(); if(!ME()||!g||layers.length||lsGet(APOL_NEWS,false)) return false;
+  const k=(g.members||[]).find(x=>/tom[aá]s\s+reis/i.test(nm(x)))||(g.members||[]).find(x=>/jorge/i.test(nm(x))); if(!k) return false;
+  lsSet(APOL_NEWS,true);
+  const P=t=>`<p class="s-txt" style="font-size:17px;color:#fff;opacity:.95">${t}</p>`;
+  const S_=[
+    {emo:"🙏",title:"Um pedido de desculpas",sub:"Comunicado oficial dos Pês",html:()=>P("Hoje, antes de tudo o resto, há uma coisa importante a dizer.")},
+    {emo:"",title:"Ao Tomás Reis",html:()=>`<div style="display:flex;justify-content:center;margin:6px 0 14px">${avatar(k,96)}</div>`+P("<b>Tomás, pedimos-te desculpa.</b>")+P("De coração.")},
+    {emo:"🤝",title:"Obrigado, Tomás",html:()=>P("Obrigado por fazeres parte dos Pês.")+P("Este grupo não seria o mesmo sem ti.")+P("<b>— Os Pês</b>")},
+  ];
+  storyPlayer(S_,`${esc(g.name)} · <span>Comunicado</span>`,"Pedido de desculpas",[["#2a3a5a","#0a1020"],["#3a2a4d","#120a18"],["#1f4d3a","#08160f"]]);
+  return true; }
 function maybeBirthday(){ const g=curGroup(); if(!g||!ME()||layers.length) return false; const t=lisbonYMD();
   for(const k of bdaysToday(g.id)){ const key=`bday:${g.id}:${k}:${t}`; if(lsGet(key,false)) continue; lsSet(key,true); bdayCelebration(g.id,k); return true; } return false; }
 function bdaySheet(){ const me=ME(); const cur=bdayOf(me); let d=cur?+cur.slice(3):0, m=cur?+cur.slice(0,2):0;
@@ -1775,7 +1788,7 @@ function applyTheme(){
 function render(){ if(S.swiping){ S.renderPending=true; return; } if(S.isOwner&&S.cfgRef&&!S.preview){ const mk=myRealMember(); if(mk&&S.ownerKey!==mk){ S.ownerKey=mk; S.cfgRef.update({ownerKey:mk}).catch(()=>{}); } } chartSpecs=new Map(); chartSeq=0; renderInner(); }
 function renderInner(){
   applyLink();
-  if(!S.wsChecked && ME() && curGroup() && (!S.fb || (S.peopleOk && S.loaded.has("ready")))){ S.wsChecked=true; setTimeout(()=>{ try{ if(!maybeBirthday() && !maybeRei() && !maybeNotifAnnouncement() && !maybeNews() && !maybeTribNews() && !maybeCqNews() && !maybeIvNews() && !maybeImpNews() && !maybeEscNews() && !maybeRecap()) maybeWeeklySummary(); }catch(e){ console.warn(e); } },900); }
+  if(!S.wsChecked && ME() && curGroup() && (!S.fb || (S.peopleOk && S.loaded.has("ready")))){ S.wsChecked=true; setTimeout(()=>{ try{ if(!maybeApology() && !maybeBirthday() && !maybeRei() && !maybeNotifAnnouncement() && !maybeNews() && !maybeTribNews() && !maybeCqNews() && !maybeIvNews() && !maybeImpNews() && !maybeEscNews() && !maybeRecap()) maybeWeeklySummary(); }catch(e){ console.warn(e); } },900); }
   const r=topRoute(); const key = r ? r.name+":"+(r.arg||"") : "tab:"+S.tab;
   const old=app.querySelector(".screen .scroll[data-key]"); if(old) scrollMem[old.dataset.key]=old.scrollTop;
   if (r?.name==="chat" && ME() && app.querySelector(`.screen[data-chat="${r.arg}"]`)) { updateChat(r.arg); markRead(r.arg); return; }
