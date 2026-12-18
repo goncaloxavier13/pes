@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797629520">
+<meta name="pes-version" content="1797629539">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1373,6 +1373,19 @@ async function wishBirthday(k){ const g=curGroup(); const me=ME(); if(!g||!me||k
   if(!lsGet("draft:"+cid,"")) lsSet("draft:"+cid,`Parabéns, ${first(nm(k))}! 🎉🎂`);
   const sel={...(S.seasonSel||{})}; S.tab=S.chats[cid]?.type==="cantinho"?"rubricas":"gap"; S.route=[]; render(); S.cantBase={...(S.cantBase||{}),[cid]:S.reads[ME()]?.chats?.[cid]||0}; go("chat",cid); }
 /* Once per day per birthday, the first time the app opens */
+/* 🙏 Pedido de desculpas público ao Tomás Reis. Aparece uma vez a cada um. */
+const APOL_NEWS="news:desculpa-tomas1";
+function maybeApology(){ const g=curGroup(); if(!ME()||!g||layers.length||lsGet(APOL_NEWS,false)) return false;
+  const k=(g.members||[]).find(x=>/tom[aá]s\s+reis/i.test(nm(x)))||(g.members||[]).find(x=>/jorge/i.test(nm(x))); if(!k) return false;
+  lsSet(APOL_NEWS,true);
+  const P=t=>`<p class="s-txt" style="font-size:17px;color:#fff;opacity:.95">${t}</p>`;
+  const S_=[
+    {emo:"🙏",title:"Um pedido de desculpas",sub:"Comunicado oficial dos Pês",html:()=>P("Hoje, antes de tudo o resto, há uma coisa importante a dizer.")},
+    {emo:"",title:"Ao Tomás Reis",html:()=>`<div style="display:flex;justify-content:center;margin:6px 0 14px">${avatar(k,96)}</div>`+P("<b>Tomás, pedimos-te desculpa.</b>")+P("De coração.")},
+    {emo:"🤝",title:"Obrigado, Tomás",html:()=>P("Obrigado por fazeres parte dos Pês.")+P("Este grupo não seria o mesmo sem ti.")+P("<b>— Os Pês</b>")},
+  ];
+  storyPlayer(S_,`${esc(g.name)} · <span>Comunicado</span>`,"Pedido de desculpas",[["#2a3a5a","#0a1020"],["#3a2a4d","#120a18"],["#1f4d3a","#08160f"]]);
+  return true; }
 function maybeBirthday(){ const g=curGroup(); if(!g||!ME()||layers.length) return false; const t=lisbonYMD();
   for(const k of bdaysToday(g.id)){ const key=`bday:${g.id}:${k}:${t}`; if(lsGet(key,false)) continue; lsSet(key,true); bdayCelebration(g.id,k); return true; } return false; }
 function bdaySheet(){ const me=ME(); const cur=bdayOf(me); let d=cur?+cur.slice(3):0, m=cur?+cur.slice(0,2):0;
