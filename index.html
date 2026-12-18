@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797539798">
+<meta name="pes-version" content="1797606252">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1755,7 +1755,7 @@ function applyTheme(){
 function render(){ if(S.swiping){ S.renderPending=true; return; } if(S.isOwner&&S.cfgRef&&!S.preview){ const mk=myRealMember(); if(mk&&S.ownerKey!==mk){ S.ownerKey=mk; S.cfgRef.update({ownerKey:mk}).catch(()=>{}); } } chartSpecs=new Map(); chartSeq=0; renderInner(); }
 function renderInner(){
   applyLink();
-  if(!S.wsChecked && ME() && curGroup() && (!S.fb || (S.peopleOk && S.loaded.has("ready")))){ S.wsChecked=true; setTimeout(()=>{ try{ if(!maybeBirthday() && !maybeNotifAnnouncement() && !maybeNews() && !maybeTribNews() && !maybeCqNews() && !maybeIvNews() && !maybeImpNews() && !maybeEscNews()) maybeWeeklySummary(); }catch(e){ console.warn(e); } },900); }
+  if(!S.wsChecked && ME() && curGroup() && (!S.fb || (S.peopleOk && S.loaded.has("ready")))){ S.wsChecked=true; setTimeout(()=>{ try{ if(!maybeBirthday() && !maybeNotifAnnouncement() && !maybeNews() && !maybeTribNews() && !maybeCqNews() && !maybeIvNews() && !maybeImpNews() && !maybeEscNews() && !maybeRecap()) maybeWeeklySummary(); }catch(e){ console.warn(e); } },900); }
   const r=topRoute(); const key = r ? r.name+":"+(r.arg||"") : "tab:"+S.tab;
   const old=app.querySelector(".screen .scroll[data-key]"); if(old) scrollMem[old.dataset.key]=old.scrollTop;
   if (r?.name==="chat" && ME() && app.querySelector(`.screen[data-chat="${r.arg}"]`)) { updateChat(r.arg); markRead(r.arg); return; }
@@ -2039,6 +2039,34 @@ function escStories(){ const g=curGroup(); lsSet(ESC_NEWS,true); let go=false;
   ];
   const L=storyPlayer(S_,`${g?esc(g.name)+" · ":""}<span>Pê de Escolha</span>`,"Pê de Escolha",[["#3a2a10","#120a04"],["#4d3a10","#160f04"],["#2a4d3a","#08160f"],["#2a3a6e","#0a1226"],["#5a2a6e","#1a0a22"],["#6e5a2a","#221a0a"],["#6e3a1f","#22100a"]],()=>{ if(go) escSheet(); });
   L.el.addEventListener("click",e=>{ if(e.target.closest("[data-escgo]")){ go=true; popLayer(L); } }); }
+/* 🎬 Resumo em 2 stories de cada Impêstor ou Pê de Escolha que terminou e que ainda não viste. */
+const RECAP_KEY="recap:seen";
+function recapPending(gid){ const seen=lsGet(RECAP_KEY,null); const now=Date.now(); const out=[];
+  const imp=(impData(gid).hist||[]).filter(h=>h.n&&h.at&&now-h.at<5*864e5).map(h=>({k:"imp:"+h.w,at:h.at,h,type:"imp"}));
+  const es=(escData(gid).hist||[]).filter(h=>h.at&&now-h.at<5*864e5).map(h=>({k:"esc:"+h.id,at:h.at,h,type:"esc"}));
+  const all=[...imp,...es].sort((a,b)=>a.at-b.at);
+  if(!seen){ lsSet(RECAP_KEY,all.map(x=>x.k)); return []; } // primeira vez: não mostra jogos antigos
+  return all.filter(x=>!seen.includes(x.k)); }
+function recapPts(v){ return v==null?"0":(v>0?"+":v<0?"−":"")+String(Math.abs(Math.round(v*10)/10)).replace(".",","); }
+function recapPtsList(pts,me){ const rows=Object.entries(pts||{}).filter(([,v])=>v).sort((a,b)=>b[1]-a[1]);
+  return rows.length?`<div class="card list ws-future">${rows.map(([k,v])=>`<div class="row">${avatar(k,30)}<div class="grow rowtitle">${esc(first(nm(k)))}${k===me?" (tu)":""}</div><b class="num">${recapPts(v)}</b></div>`).join("")}</div>`:`<p class="s-txt" style="font-size:16px;color:#fff;opacity:.92">Ninguém pontuou.</p>`; }
+function recapSlides(x){ const me=ME(), h=x.h, P=t=>`<p class="s-txt" style="font-size:16px;color:#fff;opacity:.92">${t}</p>`;
+  if(x.type==="imp"){ const imp=h.imp; const how=(h.absent||[]).includes(imp)?"Foi eliminado por não responder 👻":h.found?`A maioria apanhou-o 🎯 (${h.onImp} ${h.onImp===1?"voto":"votos"})`:h.onImp?`Só ${h.onImp} ${h.onImp===1?"pessoa votou":"pessoas votaram"} nele 😏`:"Ninguém votou nele 😏";
+    const myV=h.fin?.[me]; const mine=me===imp?"Eras tu o impostor!":(h.absent||[]).includes(me)?"Foste eliminado neste jogo.":myV?(myV===imp?"Acertaste no impostor 🎯":`Votaste no ${esc(first(nm(myV)))} ❌`):"";
+    return [
+      {emo:"🕵️",title:`O impostor era…`,sub:impLab(h),html:()=>`<div style="text-align:center;margin:10px 0 14px"><div style="display:flex;justify-content:center">${avatar(imp,96)}</div><div style="font-size:26px;font-weight:800;margin-top:10px">${esc(nm(imp))}</div></div>`+P(`A palavra era <b>«${esc(h.maj)}»</b>${h.hint?` e a dica dele era «${esc(h.hint)}»`:""}.`)+P(how+(h.guess?` · Tentou «${esc(h.guess)}» ${h.hit?"e acertou 😈":"e falhou"}.`:""))+(mine?P(`<b>${mine}</b>`):"")},
+      {emo:"🏆",title:"Pontos deste jogo",sub:`O teu resultado: ${recapPts(h.pts?.[me])}`,html:()=>recapPtsList(h.pts,me)+`<button class="btn block" data-recapgo="imp" style="margin-top:14px">🕵️ Ver o jogo completo</button>`}]; }
+  const m=h.m, oth=t=>t==="A"?"B":"A"; const res=h.wo==="void"||(!h.win&&h.wo)?"Missão anulada: nenhum capitão entregou a equipa.":h.wo?`Só a Equipa ${h.wo} apareceu: ganhou por falta de comparência.`:h.win?`Ganhou a <b>Equipa ${h.win}</b>, por ${h.counts[h.win]}–${h.counts[oth(h.win)]}!`:`Empate, ${h.counts.A}–${h.counts.B}.`;
+  const cap=t=>h.caps?.[t]?`<div class="row">${avatar(h.caps[t],34)}<div class="grow"><div class="rowsub">Capitão da Equipa ${t}${h.win===t?" 🏆":""}</div><div class="rowtitle">${esc(nm(h.caps[t]))}${h.caps[t]===me?" (tu)":""}</div></div></div>`:"";
+  return [
+    {emo:m.e,title:`Missão n.º ${h.n}`,sub:esc(m.t),html:()=>P(res)+`<div class="card list ws-future">${cap("A")}${cap("B")}</div>`+(h.votes?.[me]?P(`Votaste na Equipa ${h.votes[me]} ${h.win===h.votes[me]?"🎯":h.win?"❌":""}`):"")},
+    {emo:"🏆",title:"Pontos desta missão",sub:`O teu resultado: ${recapPts(h.pts?.[me])}`,html:()=>recapPtsList(h.pts,me)+`<button class="btn block" data-recapgo="esc" style="margin-top:14px">⚔️ Ver a missão completa</button>`}]; }
+function maybeRecap(){ const g=curGroup(); if(!ME()||!g||layers.length) return false; const xs=recapPending(g.id); if(!xs.length) return false;
+  const slides=xs.flatMap(recapSlides); let go=null;
+  lsSet(RECAP_KEY,[...(lsGet(RECAP_KEY,[])||[]),...xs.map(x=>x.k)].slice(-300));
+  const L=storyPlayer(slides,`${esc(g.name)} · <span>${xs.length===1?(xs[0].type==="imp"?"Impêstor":"Pê de Escolha"):"Jogos terminados"}</span>`,"Resumo",[["#1f4d3a","#08160f"],["#4d3a10","#160f04"],["#2a3a6e","#0a1226"],["#6e3a1f","#22100a"]],()=>{ if(go==="imp") impSheet(); if(go==="esc") escSheet(); });
+  L.el.addEventListener("click",e=>{ const b=e.target.closest("[data-recapgo]"); if(b){ go=b.dataset.recapgo; popLayer(L); } });
+  return true; }
 function maybeEscNews(){ if(!ME()||layers.length||lsGet(ESC_NEWS,false)) return false; escStories(); return true; }
 function impRulesSheet(){ const row=(e,t,d,v)=>`<div class="row" style="align-items:flex-start"><span style="font-size:20px;flex:none">${e}</span><div class="grow"><div class="rowtitle" style="white-space:normal">${t}</div>${d?`<div class="rowsub" style="white-space:normal">${d}</div>`:""}</div>${v!=null?`<b class="num" style="flex:none">${v}</b>`:""}</div>`;
   const card=rs=>`<div class="card list">${rs.map(r=>row(...r)).join("")}</div>`;
