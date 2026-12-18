@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797606357">
+<meta name="pes-version" content="1797620787">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1373,6 +1373,25 @@ async function wishBirthday(k){ const g=curGroup(); const me=ME(); if(!g||!me||k
   if(!lsGet("draft:"+cid,"")) lsSet("draft:"+cid,`Parabéns, ${first(nm(k))}! 🎉🎂`);
   const sel={...(S.seasonSel||{})}; S.tab=S.chats[cid]?.type==="cantinho"?"rubricas":"gap"; S.route=[]; render(); S.cantBase={...(S.cantBase||{}),[cid]:S.reads[ME()]?.chats?.[cid]||0}; go("chat",cid); }
 /* Once per day per birthday, the first time the app opens */
+/* 👑 Homenagem ao Rei (Jorge, de nome verdadeiro Tomás Reis). Aparece uma vez a cada um. */
+const REI_NEWS="news:rei1";
+function maybeRei(){ const g=curGroup(); if(!ME()||!g||layers.length||lsGet(REI_NEWS,false)) return false;
+  const k=(g.members||[]).find(x=>/jorge/i.test(nm(x)))||(g.members||[]).find(x=>/tom[aá]s\s+reis/i.test(nm(x))); if(!k) return false;
+  lsSet(REI_NEWS,true); const me=ME(), eu=k===me;
+  const P=t=>`<p class="s-txt" style="font-size:16px;color:#fff;opacity:.92">${t}</p>`;
+  const crown=sz=>`<div style="display:flex;justify-content:center;margin:${Math.round(sz*.55)}px 0 10px"><div style="position:relative;display:inline-block"><div style="position:absolute;left:50%;top:-${Math.round(sz*.42)}px;transform:translateX(-50%) rotate(-8deg);font-size:${Math.round(sz*.55)}px;z-index:2">👑</div>${avatar(k,sz)}</div></div>`;
+  const li=items=>`<div class="card list ws-future">${items.map(([e,t])=>`<div class="row" style="align-items:flex-start"><span style="font-size:22px;flex:none">${e}</span><div class="grow rowtitle" style="white-space:normal;font-weight:500">${t}</div></div>`).join("")}</div>`;
+  const S_=[
+    {emo:"📯",title:"Atenção, Pês!",sub:"Comunicado oficial",html:()=>P("Interrompemos a vossa programação habitual para uma homenagem muito séria.")+P("Bem… mais ou menos séria. 😏")},
+    {emo:"🕵️",title:"Vocês conhecem-no como Jorge",html:()=>`<div style="display:flex;justify-content:center;margin:4px 0 10px">${avatar(k,90)}</div>`+P("Um Pê discreto. Humilde. Simples.")+P("<b>Mas a verdade estava escondida à vista de todos…</b>")},
+    {emo:"🪪",title:"Nome verdadeiro: Tomás Reis",html:()=>P("<b>REIS.</b> No plural.")+P("Porque um rei só não chegava. 👑👑")+P("Esteve este tempo todo entre nós, a fingir que era só o Jorge.")},
+    {emo:"",title:"Sua Majestade",sub:"El-Rei D. Tomás I, o Jorge",html:()=>crown(110)+P(eu?"<b>Sim, és tu. Endireita as costas, Majestade.</b>":`Daqui em diante, ${esc(first(nm(me)))}, faz uma vénia quando ele entrar. 🙇`)},
+    {emo:"📜",title:"Decreto Real",sub:"Em vigor a partir de hoje",html:()=>li([["1.º","O Jorge passa a ser tratado por <b>Majestade</b>. «Jorge» só aos fins de semana."],["2.º","A última fatia de pizza é dele. Sempre. Sem discussão."],["3.º","Nos jantares, a cabeceira da mesa está reservada à Coroa."],["4.º","O Bolo-Rei chama-se assim por causa dele. Está mais do que provado."]])},
+    {emo:"🎄",title:"Este Natal",html:()=>P("Quando tirarem a fava do Bolo-Rei, já sabem: quem paga o próximo é o povo, não o Rei. 😌")+P("<b>Longa vida ao Rei! 👑</b>")+`<button class="btn block" data-reigo style="margin-top:14px">👑 Viva o Rei!</button>`},
+  ];
+  const L=storyPlayer(S_,`${esc(g.name)} · <span>Homenagem</span>`,"Homenagem ao Rei",[["#6b4e00","#1a1200"],["#2a2a3a","#0a0a12"],["#5a1f1f","#1a0808"],["#7a5a00","#2a1a00"],["#3a2a10","#120a04"],["#1f4d3a","#08160f"]]);
+  L.el.addEventListener("click",e=>{ if(e.target.closest("[data-reigo]")){ try{ toast("👑 Viva o Rei! 👑"); }catch{} popLayer(L); } });
+  return true; }
 function maybeBirthday(){ const g=curGroup(); if(!g||!ME()||layers.length) return false; const t=lisbonYMD();
   for(const k of bdaysToday(g.id)){ const key=`bday:${g.id}:${k}:${t}`; if(lsGet(key,false)) continue; lsSet(key,true); bdayCelebration(g.id,k); return true; } return false; }
 function bdaySheet(){ const me=ME(); const cur=bdayOf(me); let d=cur?+cur.slice(3):0, m=cur?+cur.slice(0,2):0;
@@ -1755,7 +1774,7 @@ function applyTheme(){
 function render(){ if(S.swiping){ S.renderPending=true; return; } if(S.isOwner&&S.cfgRef&&!S.preview){ const mk=myRealMember(); if(mk&&S.ownerKey!==mk){ S.ownerKey=mk; S.cfgRef.update({ownerKey:mk}).catch(()=>{}); } } chartSpecs=new Map(); chartSeq=0; renderInner(); }
 function renderInner(){
   applyLink();
-  if(!S.wsChecked && ME() && curGroup() && (!S.fb || (S.peopleOk && S.loaded.has("ready")))){ S.wsChecked=true; setTimeout(()=>{ try{ if(!maybeBirthday() && !maybeNotifAnnouncement() && !maybeNews() && !maybeTribNews() && !maybeCqNews() && !maybeIvNews() && !maybeImpNews() && !maybeEscNews() && !maybeRecap()) maybeWeeklySummary(); }catch(e){ console.warn(e); } },900); }
+  if(!S.wsChecked && ME() && curGroup() && (!S.fb || (S.peopleOk && S.loaded.has("ready")))){ S.wsChecked=true; setTimeout(()=>{ try{ if(!maybeBirthday() && !maybeRei() && !maybeNotifAnnouncement() && !maybeNews() && !maybeTribNews() && !maybeCqNews() && !maybeIvNews() && !maybeImpNews() && !maybeEscNews() && !maybeRecap()) maybeWeeklySummary(); }catch(e){ console.warn(e); } },900); }
   const r=topRoute(); const key = r ? r.name+":"+(r.arg||"") : "tab:"+S.tab;
   const old=app.querySelector(".screen .scroll[data-key]"); if(old) scrollMem[old.dataset.key]=old.scrollTop;
   if (r?.name==="chat" && ME() && app.querySelector(`.screen[data-chat="${r.arg}"]`)) { updateChat(r.arg); markRead(r.arg); return; }
