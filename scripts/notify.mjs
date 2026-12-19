@@ -146,7 +146,7 @@ if (stage && st.weekly !== wk + ":" + stage && !(stage === "18" && st.weekly ===
     for (const [gid, g] of Object.entries(groups)) {
       const prev = late ? (g.regs?.[pw0] || {}) : {}; const lists = { irrit: [...(prev.irrit || [])], coro: [...(prev.coro || [])], mom: [...(prev.mom || [])] }; const touched = [];
       for (const k of g.members || []) { const v = votesAll[k]?.weeks?.[pw0] || {};
-        for (const [id, key] of Object.entries(RK)) { const t = v[id]; if (typeof t !== "string" || t === "1") continue; if (t !== "∅" && t.trim()) lists[key].push(t.trim().slice(0, 400)); touched.push([k, id]); } }
+        for (const [id, key] of Object.entries(RK)) { const t = v[id]; if (typeof t !== "string" || t === "1") continue; if (t !== "∅" && t.trim()) { const [tx, au] = t.split("\u241F"); if (!tx.trim()) continue; lists[key].push(key === "coro" && au && (g.members || []).includes(au) ? { t: tx.trim().slice(0, 400), a: au } : tx.trim().slice(0, 400)); } touched.push([k, id]); } }
       if (late && !touched.length) continue;
       for (const key in lists) lists[key].sort(() => Math.random() - .5);
       await db.doc("groups/" + gid).update(new FieldPath("regs", pw0), lists);
