@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797695953">
+<meta name="pes-version" content="1797789916">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -2124,12 +2124,11 @@ function impRevealHTML(h){ const me=ME(), imp=h.imp, pl=h.players||[];
         <div class="label" style="margin-top:16px">Pontos deste jogo</div><div class="card list">${Object.entries(h.pts||{}).sort((a,b)=>b[1]-a[1]).map(([k,p])=>`<div class="row">${avatar(k,30)}<div class="grow rowtitle">${esc(first(nm(k)))}${k===imp?" 🕵️":""}</div><b class="num">${ptsF(p)}</b></div>`).join("")}</div>
         ${clueList(h.clues1,"Pistas da 1.ª ronda")}${h.found!=="r1"||Object.keys(h.v2||{}).length?clueList(h.clues2,"Pistas da 2.ª ronda"):""}
         <div class="label" style="margin-top:16px">Voto final de cada um</div><div class="card list">${pl.filter(k=>k!==imp).map(k=>{ const t=h.fin?h.fin[k]:(h.v2?.[k]||h.v1?.[k]); const outk=(h.absent||[]).includes(k); return `<div class="row">${avatar(k,28)}<div class="grow rowtitle">${esc(first(nm(k)))}</div><span class="rowsub">${outk?"ficou de fora":t?`${t===imp?"🎯":"❌"} ${esc(first(nm(t)))}`:"—"}</span></div>`; }).join("")}</div>`;; }
-function impSheet(){ const g=curGroup(); if(!g) return; const gid=g.id, me=ME(); const st={tab:"now",reveal:false,clue:null,vote:null,guess:null,game:null,af:"all"};
-  const L=openSheet({title:"🕵️ Impêstor",left:"Fechar",live:true,body:()=>{ const D=impData(gid); const r=S.reads[me]||{}; const act=impGames(gid);
-    if(!st.game){ const t=act.find(x=>impTodoOne(x))||act[0]; st.game=t?impGameOf(t):"a"; }
-    const slot=st.game==="b"?"cur2":"cur"; const c0=D[slot]; const c=c0&&act.includes(c0)?c0:null; const lastH=[...(D.hist||[])].reverse().find(h=>impGameOf(h)===st.game);
-    let out=`<div class="ws-head" style="margin-bottom:8px"><div class="ws-emo">🕵️</div><h2>Impêstor</h2><p>Todos têm a mesma palavra… menos o impostor.</p><button class="linkbtn" data-imprules>Como funciona?</button></div>
-      <div class="seg" style="margin:6px 0 16px">${[["now","Jogos ativos"],["arch","Arquivados"],["rank","Ranking"]].map(([k,l])=>`<button class="${st.tab===k?"on":""}" data-imptab="${k}">${l}</button>`).join("")}</div>`;
+/* 🕵️ Impêstor: ecrã principal (Jogos ativos · Arquivados · Ranking). Cada jogo abre no seu próprio ecrã. */
+function impSheet(){ const g=curGroup(); if(!g) return; const gid=g.id, me=ME(); const st={tab:"now",af:"all"};
+  const L=openSheet({title:"🕵️ Impêstor",left:"Fechar",live:true,body:()=>{ const D=impData(gid); const act=impGames(gid);
+    let out=`<div class="seg" style="margin:0 0 8px">${[["now","Jogos ativos"],["arch","Arquivados"],["rank","Ranking"]].map(([k,l])=>`<button class="${st.tab===k?"on":""}" data-imptab="${k}">${l}</button>`).join("")}</div>
+      <div style="text-align:right;margin:0 2px 12px"><button class="linkbtn" data-imprules>Como funciona?</button></div>`;
     if(st.tab==="rank"){ const {list,weeks}=impRanking(gid);
       if(!list.length) return out+`<div class="empty"><div class="ico">🏆</div><h3>Ainda sem pontos esta época</h3><p>O ranking aparece depois da primeira revelação. Soma os pontos dos jogos 🌙 e ☀️.</p></div>`;
       let pos=0,prev=null; return out+`<div class="label">🕵️ Ranking do Impêstor · ${weeks} ${weeks===1?"jogo":"jogos"}</div><div class="card list">${list.map((x,i)=>{ if(prev===null||x.pts!==prev) pos=i+1; prev=x.pts; return `<div class="row">${`<span class="num" style="width:22px;text-align:center;color:var(--muted);font-weight:700">${pos}.</span>`}${avatar(x.k,32)}<div class="grow"><div class="rowtitle">${esc(nm(x.k))}${x.k===me?" (tu)":""}</div><div class="rowsub">🎯 ${x.hits} ${x.hits===1?"certo":"certos"} · ❌ ${x.miss} ${x.miss===1?"falhado":"falhados"}${x.imp?` · 🕵️ impostor ${x.imp}× (sem votos ${x.safe})`:""}</div></div><b class="num" style="font-size:18px">${ptsF(x.pts)}</b></div>`; }).join("")}</div>`; }
@@ -2137,19 +2136,33 @@ function impSheet(){ const g=curGroup(); if(!g) return; const gid=g.id, me=ME();
       out+=`<div class="chips" style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">${[["all","Todos"],["a","🌙 Lua"],["b","☀️ Sol"]].map(([k,l])=>`<button class="btn ${st.af===k?"":"secondary"}" data-impaf="${k}" style="padding:6px 14px;min-height:0">${l}</button>`).join("")}</div>`;
       if(!hs.length) return out+`<div class="empty"><div class="ico">🗂️</div><h3>Ainda não há jogos arquivados</h3><p>Cada jogo fica aqui depois da revelação: o impostor, a palavra, as pistas e os votos.</p></div>`;
       return out+`<div class="card list">${hs.map(h=>`<button class="row" data-imppast="${esc(h.w)}">${avatar(h.imp,34)}<div class="grow"><div class="rowtitle">${impLab(h)}${impRange(h)?` · ${impRange(h)}`:""}</div><div class="rowsub" style="white-space:normal">Impostor: ${esc(first(nm(h.imp)))} · palavra «${esc(h.maj)}» · ${(h.absent||[]).includes(h.imp)?"ficou de fora":h.found?"apanhado 🎯":h.onImp?"votado por uma minoria":"ninguém votou nele 😏"}</div></div><span class="rowsub" style="font-size:20px;flex:none">›</span></button>`).join("")}</div>`; }
-    out+=`<div class="seg" style="margin:0 0 12px">${IMP_GAMES.map(([sl,k,e,l])=>{ const x=D[sl]&&act.includes(D[sl])?D[sl]:null; const td=x?impTodoOne(x):0; return `<button class="${st.game===k?"on":""}" data-impgame="${k}">${e} ${x?.n?`Jogo ${x.n}`:"Jogo"}${td?" •":""}</button>`; }).join("")}</div>`;
-    const lastBtn=lastH?`<button class="linkbtn" data-imppast="${esc(lastH.w)}" style="display:block;margin:14px auto 0">Ver o último jogo (${impLab(lastH)}) ›</button>`:"";
-    if(!c) return out+`<div class="empty"><div class="ico">${st.game==="b"?"☀️":"🌙"}</div><h3>Novo jogo a caminho</h3><p>Um jogo novo começa logo a seguir à revelação do anterior. ${st.game==="b"?"Nos jogos ☀️ jogam todos.":"Nos jogos 🌙 joga quem está em dia com a votação semanal."}</p></div>`+lastBtn;
+    const PH={c1:"1.ª pista",v1:"1.º voto",c2:"2.ª pista",v2:"Voto final"};
+    out+=`<div class="card list">${IMP_GAMES.map(([sl,k,e])=>{ const c=D[sl]&&act.includes(D[sl])?D[sl]:null;
+      if(!c) return `<div class="row"><span style="font-size:26px;flex:none">${e}</span><div class="grow"><div class="rowtitle">Novo jogo ${e} a caminho</div><div class="rowsub">Começa logo a seguir à revelação do anterior</div></div></div>`;
+      const td=impTodoOne(c), iam=(c.players||[]).includes(me), out_=(c.out||[]).includes(me), pg=c.prog;
+      const mine=!iam?"não estás a jogar":out_?"foste eliminado":td?"falta a tua resposta":"já respondeste ✓";
+      return `<button class="row" data-impopen="${k}"><span style="font-size:26px;flex:none">${e}</span><div class="grow"><div class="rowtitle">Jogo n.º ${c.n||"?"} · ${PH[c.phase]||""}</div><div class="rowsub" style="white-space:normal">${pg?`${pg.done}/${pg.need} já responderam · `:""}até ${c.dl?trWhen(c.dl):""}</div><div class="rowsub" style="white-space:normal;margin-top:2px;${td?"color:#f59e0b;font-weight:700":""}">${td?"⚠️ ":""}${mine[0].toUpperCase()+mine.slice(1)}</div></div><span class="rowsub" style="font-size:20px;flex:none">›</span></button>`; }).join("")}</div>`;
+    return out; },
+    onMount:L=>{ L.body.addEventListener("click",e=>{ const b=e.target.closest("[data-imptab],[data-imprules],[data-impaf],[data-imppast],[data-impopen]"); if(!b) return;
+        if(b.dataset.imptab){ st.tab=b.dataset.imptab; L.render(); return; }
+        if(b.dataset.imprules!==undefined){ impRulesSheet(); return; }
+        if(b.dataset.impaf){ st.af=b.dataset.impaf; L.render(); return; }
+        if(b.dataset.imppast){ const h=(impData(gid).hist||[]).find(x=>x.w===b.dataset.imppast); if(h) openSheet({title:"🕵️ "+impLab(h),left:"Fechar",body:()=>`<p class="info" style="margin-top:0;text-align:center">${impRange(h)}</p>`+impRevealHTML(h)}); return; }
+        if(b.dataset.impopen){ impGameSheet(gid,b.dataset.impopen); return; } }); }}); }
+/* Um jogo do Impêstor: cabeçalho, o teu papel, o que tens de fazer, pistas e votos. */
+function impGameSheet(gid,game){ const me=ME(); const slot=game==="b"?"cur2":"cur"; const w0=impData(gid)[slot]?.w; const st={reveal:false,clue:null,vote:null,guess:null};
+  const L=openSheet({title:(game==="b"?"☀️":"🌙")+" Impêstor",left:"Fechar",live:true,body:()=>{ const D=impData(gid); const r=S.reads[me]||{};
+    const c=D[slot]&&D[slot].w===w0?D[slot]:null; let out="";
+    if(!c||c.phase==="final"){ const h=(D.hist||[]).find(x=>x.w===w0); if(h) return `<p class="info" style="margin-top:0;text-align:center">Este jogo já terminou · ${esc(impLab(h))}</p>`+impRevealHTML(h);
+      return `<div class="empty"><div class="ico">${game==="b"?"☀️":"🌙"}</div><h3>Este jogo já não está ativo</h3></div>`; }
     const w=c.w, iam=(c.players||[]).includes(me), role=impRole(w), word=role&&!role.imp?role.word:null, amImp=!!role?.imp, hint=amImp?role.hint:null;
-    const when=ms=>ms?trWhen(ms):""; const dl=c.dl?when(c.dl):""; const pg=c.prog; const isOut=(c.out||[]).includes(me); const pl=(c.players||[]);
-    const h=c.phase==="final"?(D.hist||[]).find(x=>x.w===w):null;
-    const PH={c1:"1.ª pista",v1:"1.º voto",c2:"2.ª pista",v2:"Voto final"}; const ci=IMP_STEPS.findIndex(x=>x[0]===c.phase);
-    // 1) cabeçalho do jogo: nome, fases, progresso e prazo (tudo num só sítio)
-    out+=`<div class="card pad" style="margin-bottom:12px;border-left:4px solid ${st.game==="b"?"#f59e0b":"#6366f1"}">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:18px">${impLab(c)}</b><span class="rowsub">${st.game==="b"?"jogam todos":"joga quem está em dia"}</span></div>
-      <div class="trphase" style="margin:10px 0 0">${IMP_STEPS.map(([k,t],i)=>`<span class="${i<ci?"done":i===ci?"on":""}">${i<ci?"✓ ":""}${t}</span>`).join("")}</div>
-      ${pg&&PH[c.phase]?`<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><div style="flex:1;height:6px;border-radius:3px;background:rgba(127,127,127,.25);overflow:hidden"><div style="height:100%;width:${pg.need?Math.round(100*pg.done/pg.need):0}%;background:#22c55e"></div></div><b class="num">${pg.done}/${pg.need}</b></div>
-      <div class="rowsub" style="white-space:normal;margin-top:6px">Avança mal todos respondam · no máximo até ${dl}. Quem não responder é eliminado.</div>`:""}</div>`;
+    const when=ms=>ms?trWhen(ms):""; const dl=c.dl?when(c.dl):""; const pg=c.prog; const isOut=(c.out||[]).includes(me); const pl=(c.players||[]); const h=null;
+    const PH={c1:"1.ª pista",v1:"1.º voto",c2:"2.ª pista",v2:"Voto final"}; const ci=["c1","v1","c2","v2"].indexOf(c.phase);
+    // 1) cabeçalho: jogo, fase, progresso e prazo
+    out+=`<div class="card pad" style="margin-bottom:12px;border-left:4px solid ${game==="b"?"#f59e0b":"#6366f1"}">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:18px">${impLab(c)}</b><span class="rowsub">Fase ${ci+1} de 4 · <b style="color:var(--text)">${PH[c.phase]||""}</b></span></div>
+      ${pg?`<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><div style="flex:1;height:6px;border-radius:3px;background:rgba(127,127,127,.25);overflow:hidden"><div style="height:100%;width:${pg.need?Math.round(100*pg.done/pg.need):0}%;background:#22c55e"></div></div><b class="num">${pg.done}/${pg.need}</b></div>`:""}
+      <div class="rowsub" style="white-space:normal;margin-top:6px">Avança mal todos respondam · no máximo até ${dl}. Quem não responder é eliminado.</div></div>`;
     // 2) o meu papel
     if(iam&&amImp&&!h) out+=`<button class="card pad" data-impword style="width:100%;text-align:center;border:0;font:inherit;color:inherit;cursor:pointer">${st.reveal?`<div style="font-size:30px">🕵️</div><div style="font-size:22px;font-weight:800;margin:2px 0">És o impostor!</div><div class="rowsub">Não sabes a palavra. Dica: <b style="color:var(--text)">«${esc(hint||"?")}»</b> · toca para esconder</div>`:`<div class="rowsub">O teu papel</div><div style="font-size:30px;font-weight:800;margin:4px 0">••••••</div><div class="rowsub">Toca para ver (cuidado com quem está ao lado 👀)</div>`}</button>`;
     else if(iam&&word&&!h) out+=`<button class="card pad" data-impword style="width:100%;text-align:center;border:0;font:inherit;color:inherit;cursor:pointer"><div class="rowsub">A tua palavra</div><div style="font-size:30px;font-weight:800;margin:4px 0;letter-spacing:.02em">${st.reveal?esc(word):"••••••"}</div><div class="rowsub">${st.reveal?"Toca para esconder":"Toca para ver (cuidado com quem está ao lado 👀)"}</div></button>`;
@@ -2160,7 +2173,6 @@ function impSheet(){ const g=curGroup(); if(!g) return; const gid=g.id, me=ME();
     const voteBox=n=>{ const saved=r.impVote?.[w]?.["v"+n]; const sel=st.vote??saved; return `<div class="label" style="margin-top:16px">Quem é o impostor?</div><div class="card list">${pl.filter(k=>k!==me).map(k=>`<button class="row" data-impvsel="${k}">${avatar(k,30)}<span class="grow rowtitle" style="font-weight:${sel===k?700:400}">${esc(first(nm(k)))}</span><span class="check ${sel===k?"on":""}">${sel===k?ic("check"):""}</span></button>`).join("")}</div>
       ${sel&&sel!==saved?`<button class="btn block" data-impvote="${n}" style="margin-top:10px">${saved?"Mudar o voto":"Votar"}</button>`:saved?`<p class="info" style="text-align:center">Votaste em <b>${esc(first(nm(saved)))}</b> · secreto, podes mudar até ao prazo</p>`:""}`; };
     const guessBox=n=>{ const saved=(typeof r.impGuess?.[w]==="object"?r.impGuess[w]:{})["g"+n]; const prev=n===2?(r.impGuess?.[w]||{}).g1:null; return `<div class="card pad" style="margin-top:12px"><label class="flabel" for="impg">🔤 Qual é a palavra do grupo? (${n}.ª tentativa)</label><input id="impg" class="input" maxlength="30" placeholder="No singular" value="${esc(st.guess??saved??prev??"")}"><button class="btn block" data-impguess="${n}" style="margin-top:10px">${saved?"Mudar a tentativa":"Guardar a tentativa"}</button><div class="rowsub" style="margin-top:8px;text-align:center;white-space:normal">${saved?`Guardada: «${esc(saved)}»`:`Conta a última tentativa: +0,5 se acertares e a maioria não votar em ti.`}</div></div>`; };
-    if(h){ out+=impRevealHTML(h); return out; }
     const playing=iam&&!isOut; const vN=c.phase==="v1"?1:c.phase==="v2"?2:0; const canVote=playing&&vN&&!amImp;
     // 3) o que tens de fazer
     const TODO={c1:"Escreve uma pista sobre a palavra, sem a dizer.",v1:amImp?"Tenta adivinhar a palavra do grupo.":"Lê as pistas e escolhe quem achas que é o impostor.",c2:"Escreve a segunda pista.",v2:amImp?"Última tentativa de adivinhar a palavra.":"Voto final: só este conta para os pontos (podes repetir a mesma pessoa)."};
@@ -2174,12 +2186,7 @@ function impSheet(){ const g=curGroup(); if(!g) return; const gid=g.id, me=ME();
       if(canVote) out+=sel&&sel!==saved?`<button class="btn block" data-impvote="${vN}" style="margin-top:10px">${saved?"Mudar o voto":`Votar em ${esc(first(nm(sel)))}`}</button>`:saved?`<p class="info" style="text-align:center">Votaste em <b>${esc(first(nm(saved)))}</b> · é secreto e podes mudar enquanto a fase não avança</p>`:""; }
     return out; },
     onMount:L=>{ L.body.addEventListener("input",e=>{ if(e.target.id==="impc") st.clue=e.target.value; if(e.target.id==="impg") st.guess=e.target.value; });
-      L.body.addEventListener("click",async e=>{ const b=e.target.closest("[data-imptab],[data-imprules],[data-impword],[data-impclue],[data-impvsel],[data-impvote],[data-impguess],[data-impgame],[data-impaf],[data-imppast]"); if(!b) return; const c=impData(gid)[st.game==="b"?"cur2":"cur"]; const w=c?.w;
-        if(b.dataset.impgame){ st.game=b.dataset.impgame; st.reveal=false; st.clue=null; st.vote=null; st.guess=null; L.render(); return; }
-        if(b.dataset.impaf){ st.af=b.dataset.impaf; L.render(); return; }
-        if(b.dataset.imppast){ const h=(impData(gid).hist||[]).find(x=>x.w===b.dataset.imppast); if(h) openSheet({title:"🕵️ "+impLab(h),left:"Fechar",body:()=>`<p class="info" style="margin-top:0;text-align:center">${impRange(h)}</p>`+impRevealHTML(h)}); return; }
-        if(b.dataset.imptab){ st.tab=b.dataset.imptab; L.render(); return; }
-        if(b.dataset.imprules!==undefined){ impRulesSheet(); return; }
+      L.body.addEventListener("click",async e=>{ const b=e.target.closest("[data-impword],[data-impclue],[data-impvsel],[data-impvote],[data-impguess]"); if(!b) return; const c=impData(gid)[slot]; const w=c?.w; if(!c||w!==w0) return;
         if(b.dataset.impword!==undefined){ st.reveal=!st.reveal; L.render(); return; }
         if(b.dataset.impclue){ const n=b.dataset.impclue; const v=String(st.clue??"").trim().replace(/\s+/g," "); if(!v){ toast("Escreve a pista"); return; } if(v.split(" ").length>2){ toast("No máximo duas palavras"); return; }
           const word=impRole(w)?.word||""; const nn=x=>x.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); if(word&&nn(v).includes(nn(word))){ toast("Não podes dizer a tua palavra 😅"); return; }
@@ -2187,8 +2194,7 @@ function impSheet(){ const g=curGroup(); if(!g) return; const gid=g.id, me=ME();
         if(b.dataset.impvsel){ st.vote=b.dataset.impvsel; L.render(true); return; }
         if(b.dataset.impvote){ const n=b.dataset.impvote; if(!st.vote) return; if(await write(()=>readsMerge({impVote:{[w]:{["v"+n]:st.vote}}}),"Voto guardado 🕵️")){ st.vote=null; L.render(); } return; }
         if(b.dataset.impguess){ const n=b.dataset.impguess; const v=String(st.guess??L.body.querySelector("#impg")?.value??"").trim(); if(!v){ toast("Escreve a palavra"); return; } if(v.includes(" ")&&v.split(" ").length>3){ toast("É só uma palavra"); return; }
-          if(await write(()=>readsMerge({impGuess:{[w]:{["g"+n]:v.slice(0,30)}}}),"Tentativa guardada 🤞")){ st.guess=null; L.render(); } return; } }); }});
-}
+          if(await write(()=>readsMerge({impGuess:{[w]:{["g"+n]:v.slice(0,30)}}}),"Tentativa guardada 🤞")){ st.guess=null; L.render(); } return; } }); }}); }
 function rubBadges(g){ const o={cant:0,trib:0,pf:0,quest:0}; if(!g) return o; const locked=rankLocked(g.id)&&!firstWeekReveal(g.id);
   const ct=cantinhoOf(g.id); if(ct&&isUnread(ct)) o.cant=1;
   if(sidKey(g.id)&&(g.members||[]).length>=3&&!trLocked(g.id)){ const c=trCur(g.id); if(lsGet("trseen:"+g.id,"")!==trTok(c)) o.trib=1; }
