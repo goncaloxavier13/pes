@@ -6,6 +6,7 @@ on:
       body: { description: "Texto", required: false, default: "" }
       query: { description: "Parâmetros do link (ex.: &news=1)", required: false, default: "" }
       only_missing: { description: "Só quem não submeteu o ranking desta semana (ex.: 2026-W48)", required: false, default: "" }
+      only_owner: { description: "1 = só para o dono da app (teste)", required: false, default: "" }
 jobs:
   enviar:
     runs-on: ubuntu-latest
@@ -24,3 +25,4 @@ jobs:
           BODY: ${{ inputs.body }}
           QUERY: ${{ inputs.query }}
           ONLY_MISSING: ${{ inputs.only_missing }}
+          ONLY_OWNER: ${{ inputs.only_owner }}
