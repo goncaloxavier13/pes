@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1797789916">
+<meta name="pes-version" content="1798281109">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1166,6 +1166,17 @@ function weeklySummarySheet(gid,w=lastClosedWeek(),forceLocked=false){
   S_.push({emo:"🛋️",title:"Os cantinhos da semana",sub:cws.length?`${cws.length} ${cws.length===1?"cantinho":"cantinhos"}`:"",
     html:()=>cantWeekHtml(gid,w),
     joke:["Houve cantinhos esta semana 🛋️","Quem lá esteve e o que disse fica para quem votou."]});
+  const lbHTML=(list,fmt,sub)=>{ const top=list.length?list[0].pts:null; const lead=list.filter(x=>x.pts===top&&top>0); const pos={}; let p=0,prev=null; list.forEach((x,i)=>{ if(prev===null||x.pts!==prev) p=i+1; prev=x.pts; pos[x.k]=p; });
+    const show=list.slice(0,5); const mi=list.findIndex(x=>x.k===me); if(mi>=5) show.push(list[mi]);
+    const names=lead.map(x=>x.k===me?"tu":esc(first(nm(x.k))));
+    const msg=!lead.length?"":lead.length===1&&lead[0].k===me?"🎉 Parabéns, estás em 1.º lugar! 👑":`🎉 Parabéns, <b>${names.join(" e ")}</b>! ${lead.length>1?"Lideram":"Lidera"} o ranking 👑`;
+    return (msg?`<p class="s-txt" style="font-size:17px">${msg}</p>`:"")+`<div class="card list ws-future">${show.map((x,i)=>`${i===5?`<div class="row" style="justify-content:center;padding:4px"><span class="rowsub">⋯</span></div>`:""}<div class="row"><span style="width:24px;text-align:center;font-weight:700">${pos[x.k]===1&&x.pts>0?"👑":pos[x.k]+"."}</span>${avatar(x.k,28)}<div class="grow rowtitle">${esc(first(nm(x.k)))}${x.k===me?" (tu)":""}${sub&&sub(x)?`<div class="rowsub">${sub(x)}</div>`:""}</div><b class="num">${fmt(x.pts)}</b></div>`).join("")}</div>`; };
+  try{ const ir=impRanking(gid); if(ir.list.length) S_.push({emo:"🕵️",title:"Ranking do Impêstor",sub:`${ir.weeks} ${ir.weeks===1?"jogo":"jogos"} nesta época`,
+    html:()=>lbHTML(ir.list,ptsF),
+    joke:["Há um líder no Impêstor 🕵️","Quem é? Fica para quem votou. Tu podes sempre tentar adivinhar… como o impostor."]}); }catch{}
+  try{ const er=escRanking(gid); if(er.n) S_.push({emo:"⚔️",title:"Ranking do Pê de Escolha",sub:`${er.n} ${er.n===1?"missão":"missões"} nesta época`,
+    html:()=>lbHTML(er.list,v=>String(Math.round(v*10)/10).replace(".",",").replace("-","−"),x=>x.caps?`👑 ${x.caps}× capitão`:""),
+    joke:["Alguém lidera o Pê de Escolha ⚔️","Quem? Isso é informação para quem votou."]}); }catch{}
   S_.push({emo:"⚖️",title:"O tribunal da semana",sub:"Tribunal do Meritíssimo Sr. Sid",
     html:()=>tribWeekHtml(gid,w),
     joke:["O tribunal funcionou sem ti ⚖️","Houve julgamento, sentença e talvez pena. Os pormenores são para quem votou."]});
@@ -1799,7 +1810,7 @@ function tabbar(){
   const voteDue=g&&!viewingPast(g.id)&&!votingClosed(g.id)&&!weekDone(g.id);
   const t=(id,label,icon,badge)=>`<button class="tab ${cur===id?"on":""}" data-act="tab" data-arg="${id}" aria-label="${label}${badge?`, ${badge} por ver`:""}">${ic(icon)}${badge?`<span class="badge num">${badge}</span>`:""}<span>${label}</span></button>`;
   const vote=`<button class="tab hometab ${voteDue?"due":""}" data-act="${g?"rank":"tab"}" data-arg="rubricas" aria-label="Pês: votação da semana${voteDue?", por fazer":""}"><span class="hbub">${ic(voteDue?"edit":"vote")}</span>${voteDue?`<span class="badge num">!</span>`:""}<span>Pês</span></button>`;
-  return `<nav class="tabbar">${t("epoca","Dashboard","chart")}${t("rubricas","Rubricas","grid",g?rubTotal(g):0)}${vote}${t("events","Eventos","cal",n.evs)}${t("gap","GAP","chat",n.msgs)}</nav>`;
+  return `<nav class="tabbar">${t("epoca","Dashboard","chart",g?(()=>{ try{ return todoItems(g).length; }catch{ return 0; } })():0)}${t("rubricas","Rubricas","grid",g?rubTotal(g):0)}${vote}${t("events","Eventos","cal",n.evs)}${t("gap","GAP","chat",n.msgs)}</nav>`;
 }
 function groupPill(withSeason){ const g=curGroup(); if(!g) return "";
   const ch=withSeason?seasonChoices(g.id):[]; const v=viewSeason(g.id);
@@ -2326,6 +2337,21 @@ function awardsScreen(){ const html=journeyScreen(true); return html; }
 function votedCard(g){ if(!g||votingClosed(g.id)) return ""; const n=g.members.length, d=g.members.filter(k=>weekDone(g.id,k)).length; const pct=n?Math.round(100*d/n):0;
   return `<div class="section" style="margin-top:14px"><div class="card pad vcard"><div class="vc-top"><span class="vc-e" aria-hidden="true">🗳️</span><div class="grow vc-k">Já votaram <b class="num">${d}</b> de ${n}${d===n?" 🎉":""}</div><span class="vc-t">Fecha dom. 21:00</span></div>
     <div class="vc-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${d}" aria-label="${d} de ${n} já votaram"><i style="width:${pct}%"></i></div></div></div>`; }
+/* ✅ To do: tudo o que tens para fazer agora, no topo do Dashboard. */
+function todoItems(g){ const gid=g.id, me=ME(), out=[]; const lk=rankLocked(gid)&&!firstWeekReveal(gid);
+  try{ if(!weekDone(gid)) out.push({e:"🗳️",t:"Votação semanal",s:"até domingo às 21:00",act:"nudgeAct",arg:"",at:weekEndMs(curWeek())}); }catch{}
+  try{ for(const [sl,k,e] of IMP_GAMES){ const c=impData(gid)[sl]; if(!c||c.phase==="final"||!impTodoOne(c)) continue; const amI=!!impRole(c.w)?.imp;
+    const what={c1:"escreve a 1.ª pista",v1:amI?"tenta adivinhar a palavra":"vota no impostor",c2:"escreve a 2.ª pista",v2:amI?"última tentativa de adivinhar a palavra":"voto final"}[c.phase]||"joga";
+    out.push({e:"🕵️",t:`Impêstor ${e} Jogo ${c.n||""}`,s:`${what} · até ${trWhen(c.dl)}`,act:"todoImp",arg:k,at:c.dl}); } }catch{}
+  try{ const r=S.reads[me]||{}; for(const c of escCurs(gid)){ const cap=escMine(gid,c);
+    if(c.phase==="pick"&&cap&&!r.escTeam?.[c.id]) out.push({e:"⚔️",t:`Missão n.º ${c.n}`,s:`🤫 monta a tua equipa · até ${trWhen(c.dl)}`,act:"escOpen",arg:"",at:c.dl});
+    if(c.phase==="vote"&&!cap&&!r.escVote?.[c.id]) out.push({e:"⚔️",t:`Missão n.º ${c.n}`,s:`vota na Equipa A ou B · até ${trWhen(c.dl)}`,act:"escOpen",arg:"",at:c.dl}); } }catch{}
+  try{ if(!lk){ const ed=pfEd(); if(ed&&!pfDone(gid)) out.push({e:"⚡",t:"Preferias Flash",s:"responde às perguntas da semana",act:"pfPlay",arg:"",at:Infinity}); } }catch{}
+  try{ const n=ideaTodo(gid); if(n) out.push({e:"💡",t:"Portal da Criatividade",s:`${n} ${n===1?"ideia para votar":"ideias para votar"}`,act:"portal",arg:"",at:Infinity}); } catch{}
+  return out.sort((a,b)=>(a.at||Infinity)-(b.at||Infinity)); }
+function todoCard(g){ const xs=todoItems(g);
+  if(!xs.length) return `<div class="section" style="margin-top:12px"><div class="card pad" style="display:flex;align-items:center;gap:10px"><span style="font-size:22px">✅</span><div><b>To do:</b> <span class="muted">estás em dia, nada por fazer.</span></div></div></div>`;
+  return `<div class="section" style="margin-top:12px"><div class="label">✅ To do: ${xs.length}</div><div class="card list">${xs.map(x=>`<button class="row" data-act="${x.act}" data-arg="${esc(x.arg)}"><span style="font-size:22px;flex:none">${x.e}</span><div class="grow"><div class="rowtitle">${esc(x.t)}</div><div class="rowsub" style="white-space:normal;color:#f59e0b">⚠️ ${esc(x.s)}</div></div><span class="rowsub" style="font-size:20px;flex:none">›</span></button>`).join("")}</div></div>`; }
 function dashScreen(){
   const g=curGroup(); const me=ME();
   const head=`<div class="tabhead hojehead"><div class="titles" style="flex:1"><h1>Dashboard</h1>${groupPill(true)}</div><button class="hojeme" data-act="settings" aria-label="Perfil e definições">${avatar(me,40)}</button></div>`;
@@ -2356,7 +2382,7 @@ function dashScreen(){
     const fsec=(label,h)=>`<div class="section"><div class="label">${label}</div><button class="card lockfake" data-act="tease" aria-label="${label} bloqueado"><div class="ws-blur" aria-hidden="true">${h}</div><span class="lockpin">${ic("lock")}</span></button></div>`;
     const frows=n=>[...Array(n)].map((_,i)=>`<div class="row"><span class="rank">${i+1}</span><span style="width:34px;height:34px;border-radius:50%;background:var(--border);display:inline-block"></span><div class="grow"><div class="rowtitle">████████ ████</div></div><span class="num">█.█</span></div>`).join("");
     const voteBtn=votingClosed(g.id)?"":`<div class="section" style="margin-top:14px"><div class="stats"><button class="stat cta ${done?"done":""} ${!done&&voteUrgent()?"urgent":""}" data-act="rank">${ic(done?"check":"edit")}<span style="flex:1"><span class="k" style="display:block">${done?"Votação feita":half?"Falta acabar a votação":"Votação da semana"}</span><span class="s" style="display:block">${done?"Voltas a ver tudo domingo às 21h":voteCtaSub(g)}</span></span></button></div></div>`;
-    return `<div class="scroll pad-tabs" data-key="dash">${head}${previewBanner()}${bdayBanner(g)}${seasonBanner(g)}
+    return `<div class="scroll pad-tabs" data-key="dash">${head}${previewBanner()}${bdayBanner(g)}${todoCard(g)}${seasonBanner(g)}
       <div class="section" style="margin-top:14px"><button class="lockhero" data-act="tease"><div class="tease-emo">🔒</div><b>Dashboard trancado</b><p>Não completaste a votação da semana passada, por isso não vês nada. Nem números, nem rankings, nem conquistas, nem quem votou.</p><p><b>Completa já a votação desta semana e desbloqueias tudo na hora 🔓</b></p>${(()=>{ const n=(g.members||[]).length, nIn=insideCount(g.id), ct=g.cant&&g.cant.week===curWeek()?g.cant:null;
         return `<div class="fomo"><span>🔥 <b>${nIn} de ${n}</b> estão lá dentro esta semana. Tu estás cá fora.</span>${ct&&ct.answers?`<span>🛋️ O Cantinho já tem <b>${ct.answers} ${ct.answers===1?"resposta":"respostas"}</b> que não podes ler.</span>`:curWeek()>=CANT_START?`<span>🛋️ O Cantinho desta semana está a acontecer sem ti.</span>`:""}<span>${done?`🔓 Voltas a ver tudo daqui a <b>${fmtLeft(voteMsLeft())}</b>.`:`⏳ Tens <b>${fmtLeft(voteMsLeft())}</b> para votar e voltar no domingo às 21h.`}</span></div>`; })()}
         <small>Toca onde quiseres. Não vai adiantar 😇</small></button></div>
@@ -2392,7 +2418,7 @@ function dashScreen(){
         <div class="list">${awards.map(a=>`<div class="row"><span style="font-size:24px;flex:none;width:34px;text-align:center">${esc(a.emoji||"🏆")}</span><div class="grow"><div class="rowtitle">${esc(a.label)}</div></div><span class="chip grey">🔒 Secreto</span></div>`).join("")}</div></div>`
     :awards.map(a=>awardBlock(g,a,true)).join(`<div style="height:12px"></div>`);
   S.dashParts={rankHtml,prizeHtml,achHtml};
-  return `<div class="scroll pad-tabs" data-key="dash">${head}${previewBanner()}${past?"":bdayBanner(g)+nudgedBanner(g)}${past?pastSeasonBanner(g):seasonBanner(g)}${past?"":votedCard(g)}
+  return `<div class="scroll pad-tabs" data-key="dash">${head}${previewBanner()}${past?"":bdayBanner(g)+nudgedBanner(g)+todoCard(g)}${past?pastSeasonBanner(g):seasonBanner(g)}${past?"":votedCard(g)}
     ${past?"":nb?`<div class="section" style="margin-top:14px">${nb}</div>`:""}
     ${dsec("📈","Resumo da época",`<div class="stats">
         ${stat(st.created,"Eventos criados","nesta época")}
@@ -3738,7 +3764,7 @@ const A = {
   eventPhotos:id=>eventPhotosSheet(id), gala:gid=>galaInfoSheet(gid||curGroup()?.id), galaInfo:gid=>galaInfoSheet(gid), galaDate:gid=>galaDateSheet(gid),
   openGala:a=>{ const [gid,si,mode]=a.split("|"); const s=seasonsOf(gid)[+si];
     if(!s) return; const pv=mode==="preview"&&(S.preview||S.isOwner); if(!galaOpen(gid,s)&&!pv){ galaLockedSheet(gid,s); return; } openGala(gid,+si,pv); },
-  impOpen:()=>impSheet(), escOpen:()=>escSheet(),
+  impOpen:()=>impSheet(), escOpen:()=>escSheet(), todoImp:k=>{ const g=curGroup(); if(g) impGameSheet(g.id,k||"a"); },
   impSoon:()=>openSheet({title:"🕵️ Impêstor",left:"Fechar",short:true,body:()=>`<div class="ws-head"><div class="ws-emo">🚧</div><h2>Em construção</h2><p>Ideia do <b>Tuna</b>, aprovada pelo povo no Portal (8 👍).</p></div>
     <div class="card pad"><p style="margin:0">Uma vez por semana, todos recebem a mesma pergunta, exceto um, que recebe uma ligeiramente diferente. Depois de todos responderem, as respostas são reveladas e cada um vota em quem acha que é o impostor. 🕵️</p></div>
     <p class="info" style="text-align:center">Em breve nos Pês.</p>`}),
@@ -4307,7 +4333,7 @@ function confetti(cv,n){
 
 /* ───────────────────────── push notifications (standalone mode) ───────────────────────── */
 const VAPID_PUBLIC="BKVV4FGmIviV08QQxwpstFJB01wVpB9bs2zICxXeGPo2b4TTn3hY9CUaE2v1PFeERjsp4rUwJAoRUDtgK23nNI8";
-const PUSH_PREFS=[["events","Eventos novos","Quando alguém te adiciona a um evento"],["messages","Mensagens","Novas mensagens no GAP"],["reminders","Lembrete na véspera","No dia antes de um evento a que vais"],["votes","Votação de domingo","Se ainda não votaste nem fizeste o ranking"],["birthdays","Aniversários","Quando alguém do grupo faz anos"]];
+const PUSH_PREFS=[["events","Eventos novos","Quando alguém te adiciona a um evento"],["messages","Mensagens","Novas mensagens no GAP"],["reminders","Lembrete na véspera","No dia antes de um evento a que vais"],["votes","Votação de domingo","Se ainda não votaste nem fizeste o ranking"],["birthdays","Aniversários","Quando alguém do grupo faz anos"],["imp","🕵️ Impêstor","Pistas, votos e revelações"],["esc","⚔️ Pê de Escolha","Missões, votações e resultados"],["cant","🛋️ Cantinho","Perguntas, a tua vez e resumos"],["trib","⚖️ Tribunal","Acusações, julgamentos e sentenças"],["pf","⚡ Preferias Flash","Quando há perguntas novas"],["ideas","💡 Portal da Criatividade","Ideias a votos e decisões"]];
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 const pushSupported=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;

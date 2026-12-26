@@ -86,13 +86,23 @@ function weekComplete(gid, k, w) {
 }
 
 let sent = 0; const sentTags = {};
+// Cada notificação pertence a uma rubrica (pela tag) e respeita o interruptor dessa rubrica nas definições de cada um.
+const catOf = tag => { const t = String(tag || ""); return t.startsWith("imp-") ? "imp" : t.startsWith("esc-") ? "esc" : t.startsWith("cant-") ? "cant" : t.startsWith("trib-") ? "trib" : t.startsWith("pf-") ? "pf" : (t.startsWith("idea-") || t.startsWith("portal")) ? "ideas" : null; };
+// As notificações desta execução ficam em fila e saem no fim: se houver várias para a mesma pessoa, vai uma só que junta tudo.
+const OUTQ = {};
 async function send(key, payload) {
-  if (DRY || !VAPID_PRIVATE) return; const push = reads[key]?.push; if (!push || push.prefs?.messages === false) return;
+  if (DRY || !VAPID_PRIVATE) return; const push = reads[key]?.push; if (!push) return; const cat = catOf(payload.tag);
+  if (cat && push.prefs?.[cat] === false) return; if ((!cat || cat === "cant") && push.prefs?.messages === false) return;
+  const q = OUTQ[key] = OUTQ[key] || []; const i = q.findIndex(x => x.tag && x.tag === payload.tag); if (i >= 0) q[i] = payload; else q.push(payload);
+}
+async function pushNow(key, payload) { const push = reads[key]?.push; if (!push) return;
   for (const [h, sub] of Object.entries(push.subs || {})) {
     try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: sub.keys }, JSON.stringify(payload), { TTL: 86400 }); sent++; const tg = String(payload.tag || "sem-tag").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 30); sentTags[tg] = (sentTags[tg] || 0) + 1; }
     catch (e) { if (e.statusCode === 404 || e.statusCode === 410) await db.doc("reads/" + key).update({ [`push.subs.${h}`]: FieldValue.delete() }).catch(() => {}); }
-  }
-}
+  } }
+async function flushSends() { for (const [key, q] of Object.entries(OUTQ)) { if (!q.length) continue;
+    const payload = q.length === 1 ? q[0] : { title: `🔔 ${q.length} novidades nos Pês`, body: q.map(x => x.title).join(" · ").slice(0, 230), tag: "pes-varios", url: q[0].url };
+    await pushNow(key, payload); } }
 
 
 // ── 💡 Portal da Criatividade: as ideias de rubrica (reads/{k}.ideas) vão para a caixa do criador da app ──
@@ -693,4 +703,5 @@ if (!DRY) { const ES = newSt.esc = newSt.esc || {}; const now = Date.now(); cons
     if (ch || g.esc?.cur || JSON.stringify(g.esc?.curs || null) !== JSON.stringify(curs)) await db.doc("groups/" + gid).update({ esc: { curs, hist: pub.hist } });
   } }
 if (!DRY) await stRef.set(newSt);
+await flushSends();
 console.log(`Feito: ${sent} notificações.`, JSON.stringify(sentTags));
