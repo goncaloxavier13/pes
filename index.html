@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="pes-version" content="1798281109">
+<meta name="pes-version" content="1798650123">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pês">
@@ -1110,17 +1110,17 @@ function cantWeekHtml(gid,w){ const list=cantsOfWeek(gid,w); const me=ME();
     <p class="s-txt" style="font-size:12.5px;margin-top:14px">💭 pensamentos · ❓ perguntas respondidas · 🎯 quanto o grupo acertou no Adivinha</p>`;
   if(pending) Promise.all(list.map(c=>CSUM[c.id]?null:cantSumPrefetch(c.id))).then(()=>{ const el=document.querySelector(".sstep [data-cwk]"); if(el) el.innerHTML=cantWeekHtml(gid,w); }).catch(()=>{});
   return `<div data-cwk>${html}</div>`; }
-/* Resumo da semana: o processo do tribunal dessa semana (nunca diz quem acusou) */
+/* Resumo da semana: o processo do tribunal dessa semana (quem acusou só aparece nos casos a partir de 2027-W01) */
 function tribWeekHtml(gid,w){ const T=S.groups[gid]?.trib||{}; const c=T.cur?.w===w?T.cur:null; const h=(T.hist||[]).find(x=>x.w===w);
   const x=c&&c.no?c:h; if(!x||!x.no) return `<p class="s-txt">Esta semana não houve julgamento. Paz no reino 🕊️</p>`;
   const res=x.final||x.result; const done=!!x.final||!c; const rf=c?.rxFinal||(h&&"jf" in h?{jf:h.jf,rec:h.rec}:null); const pen=c?c.penalty:h?.penalty;
   const row=(e,l,v)=>`<div class="row"><span style="font-size:20px">${e}</span><div class="grow"><div class="rowsub">${l}</div><div style="white-space:normal">${v}</div></div></div>`;
-  return `<div class="card list">${row("📜",`Processo n.º ${esc(x.no)}`,`<b>“${esc(x.title)}”</b>`)}${row("👤","Acusado",`<span style="display:inline-flex;align-items:center;gap:8px">${avatar(x.accused,24)}<b>${esc(nm(x.accused))}</b></span>`)}
+  return `<div class="card list">${row("📜",`Processo n.º ${esc(x.no)}`,`<b>“${esc(x.title)}”</b>`)}${row("👤","Acusado",`<span style="display:inline-flex;align-items:center;gap:8px">${avatar(x.accused,24)}<b>${esc(nm(x.accused))}</b></span>`)}${x.accuser?row("🗣️","Quem acusou",`<span style="display:inline-flex;align-items:center;gap:8px">${avatar(x.accuser,24)}<b>${esc(nm(x.accuser))}</b></span>`):""}
     ${row(res==="cond"?"🔨":"🕊️",done?"Resultado final":"Veredicto",`<b>${res==="cond"?"CONDENADO":res==="abs"?"ABSOLVIDO":"—"}</b>${c?.appeal&&c.appeal.decision&&c.appeal.decision!=="none"?" <small>(depois de recurso)</small>":""}`)}
     ${res==="cond"&&pen?row("🍺","Pena",esc(pen)):""}
     ${rf?row("🗳️","O povo",`👏 ${rf.jf||0} justiça feita · 🔁 ${rf.rec||0} recurso`):""}</div>
     ${c?.sum&&c.no?`<button class="btn block" data-act="tribSum" style="margin-top:12px">Ver o resumo completo do tribunal</button>`:""}
-    <p class="s-txt">Quem acusou fica em segredo 🤫</p>`; }
+    ${x.accuser?"":`<p class="s-txt">Quem acusou fica em segredo 🤫</p>`}`; }
 function weeklySummarySheet(gid,w=lastClosedWeek(),forceLocked=false){
   const d=weeklySummaryData(gid,w); if(forceLocked) d.iSubmitted=false; const g=d.g; const me=d.me; const n=(g.members||[]).length;
   const locked=!d.iSubmitted;
@@ -1258,7 +1258,7 @@ function tribStories(fromSheet){ const g=curGroup(); lsSet(TRIB_NEWS,true);
   const S_=[
     {emo:"⚖️",title:"Tribunal do Sr. Sid",sub:"Nova rubrica semanal · toca para avançar",html:()=>p("Todas as semanas, o grupo acusa e o <b>Meritíssimo Sr. Sid</b> julga.")+p("Aqui ele exige ser tratado com cerimónia: é sempre <b>Meritíssimo Sr. Sid</b>. Sem exceções 🧑‍⚖️")},
     {emo:"🗓️",title:"A semana do tribunal",html:()=>li([["📝","Domingo 21:00 até terça 17:00","acusações"],["🎯","Terça, 17:00 às 21:00","o Meritíssimo escolhe o caso"],["🛡️","24 horas depois da escolha","defesa do arguido"],["🔨","Até quinta, 20:00","veredicto do Meritíssimo"],["👏","Até sexta, 20:00","o povo vota, em segredo"],["🔁","Até domingo, 21:00","recurso, se houver"]])},
-    {emo:"📝",title:"Acusa quem quiseres",sub:"De domingo às 21:00 até terça às 17:00",html:()=>p("Escolhe o acusado, dá um título ao caso e conta tudo. Pode ser desta semana ou de momentos passados.")+p("<b>É anónimo:</b> ninguém sabe quem acusou, nem o próprio Meritíssimo 🤫")+p("Podes submeter vários casos. <b>Os casos que não forem julgados nunca desaparecem:</b> ficam guardados para as semanas seguintes.")},
+    {emo:"📝",title:"Acusa quem quiseres",sub:"De domingo às 21:00 até terça às 17:00",html:()=>p("Escolhe o acusado, dá um título ao caso e conta tudo. Pode ser desta semana ou de momentos passados.")+p("<b>Enquanto o caso não é escolhido, é anónimo:</b> ninguém sabe quem acusou, nem o próprio Meritíssimo 🤫")+p("<b>Se o teu caso for escolhido para julgamento, todos ficam a saber que foste tu.</b>")+p("Podes submeter vários casos. <b>Os casos que não forem julgados nunca desaparecem:</b> ficam guardados para as semanas seguintes.")},
     {emo:"🛡️",title:"A defesa",sub:"24 horas",html:()=>p("Entre as 17:00 e as 21:00 de terça, o Meritíssimo escolhe <b>um caso</b>: desta semana ou de qualquer semana anterior que ainda não tenha sido julgado. Fica logo visível para todos.")+p("O arguido é notificado e tem <b>exatamente 24 horas</b> para apresentar a defesa.")+p("Só o Meritíssimo lê a defesa até ao veredicto. Depois, é publicada junto à sentença para todos lerem.")},
     {emo:"🔨",title:"O veredicto",sub:"Até quinta às 20:00",html:()=>p("Depois da defesa (ou do fim do prazo), e até quinta às 20:00, decide: <b>condenado</b> ou <b>absolvido</b>.")+p("Escreve a sentença e, se condenar, aplica uma <b>pena simbólica</b>.")+p("Cada caso julgado ganha número: <b>Processo n.º 001/2026</b>.")},
     {emo:"👏",title:"O povo vota",sub:"Até sexta às 20:00",html:()=>li([["👏","Justiça feita","concordas com a sentença"],["🔁","Recurso","achas que o Meritíssimo errou"]])+p("Um voto por pessoa, sem voltar atrás. O arguido também vota. O Meritíssimo não vota.")+p("<b>Os votos são secretos:</b> só o Meritíssimo vê os números e quem votou em quê. Às 20:00 de sexta, tudo fica público, haja ou não recurso.")},
@@ -3391,7 +3391,7 @@ function trArchSheet(gid,h){ const c={...h,status:"final",final:h.result,result:
 function trCaseCard(gid,c,me){ const acc=c.accused;
   const res=c.status==="final"?c.final:c.result; const rev=c.appeal?.decision==="revise";
   return `<div class="card pad trcase"><div class="trno">${c.no?`Processo n.º ${esc(c.no)}`:"⏳ Em julgamento"}</div><h3 class="trtitle">${esc(c.title)}</h3>
-    <div class="trwho">${avatar(acc,28)}<span>Acusado: <b>${esc(nm(acc))}</b>${acc===me?" (tu)":""}</span></div>
+    <div class="trwho">${avatar(acc,28)}<span>Acusado: <b>${esc(nm(acc))}</b>${acc===me?" (tu)":""}</span></div>${c.accuser?`<div class="trwho">${avatar(c.accuser,28)}<span>Acusou: <b>${esc(nm(c.accuser))}</b>${c.accuser===me?" (tu)":""}</span></div>`:""}
     ${!res?`<div class="trres wait">⏳ A AGUARDAR SENTENÇA</div>`:""}<div class="trres ${res}" ${res?"":'style="display:none"'}>${res==="cond"?"🔨 CONDENADO":"🕊️ ABSOLVIDO"}${c.status==="appeal"?" · em recurso":""}${rev?" · sentença revista":""}</div>
     ${c.desc?trFold("📄 A acusação",c.desc,!c.text):""}
     ${c.no&&"defense" in c&&c.defense!==null?(c.defense?trFold("🛡️ A defesa do arguido",c.defense,false):`<div class="trsent trdef"><small>🛡️ Defesa do arguido</small><p class="muted">O arguido não apresentou defesa.</p></div>`):""}
@@ -3461,7 +3461,7 @@ function tribSheet(){ const g=curGroup(); if(!g) return; const gid=g.id; const m
     if(c.status==="none") act+=`<div class="empty" style="margin-top:20px"><div class="ico">🪑</div><h3>Semana sem julgamento</h3><p>O ${MER} não proferiu sentença esta semana. Na segunda abre um tribunal novo.</p></div>`;
     if(c.status==="sub"){
       if(m<TR_SUB&&!sid){
-        act+=`<div class="card pad trform"><b>Submeter um caso</b><p class="info" style="margin:4px 0 10px">De domingo às 21:00 até terça às 17:00 (faltam ${trLeft(TR_SUB)}). Pode ser desta semana ou de momentos passados. É anónimo: ninguém sabe quem acusou, nem o ${MER}. Os casos que não forem julgados ficam guardados para as semanas seguintes.</p>
+        act+=`<div class="card pad trform"><b>Submeter um caso</b><p class="info" style="margin:4px 0 10px">De domingo às 21:00 até terça às 17:00 (faltam ${trLeft(TR_SUB)}). Pode ser desta semana ou de momentos passados. Enquanto o caso não é escolhido, ninguém sabe quem acusou, nem o ${MER}. <b>⚠️ Se o teu caso for escolhido para julgamento, todos ficam a saber que foste tu.</b> Os casos que não forem julgados ficam guardados para as semanas seguintes.</p>
           <div class="label" style="margin:0 0 6px">Quem é o acusado?</div><div class="chips">${(g.members||[]).slice().sort((a,b)=>nm(a).localeCompare(nm(b))).map(k=>`<button type="button" class="namechip ${st.accused===k?"sel":""}" data-tracc="${k}">${avatar(k,26)}${esc((g.members||[]).filter(o=>first(nm(o))===first(nm(k))).length>1?nm(k):first(nm(k)))}${k===me?" (tu)":""}</button>`).join("")}</div>
           <div class="field" style="margin-top:12px"><label for="trtitle">Título do caso</label><input id="trtitle" class="input" maxlength="120" placeholder="Ex.: O caso da última fatia"></div>
           <div class="field"><label for="trdesc">Descrição</label><textarea id="trdesc" class="input" maxlength="8000" rows="4" placeholder="Conta tudo ao Meritíssimo…"></textarea></div>

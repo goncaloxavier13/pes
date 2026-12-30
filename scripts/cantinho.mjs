@@ -85,6 +85,7 @@ function weekComplete(gid, k, w) {
   return [...aw, ...weekQuestions(gid, w).map(q => q.id), ...(w >= "2026-W48" ? ["reg:irrit", "reg:expert", "reg:coro", "reg:mom"] : [])].every(id => v[id]);
 }
 
+const TRIB_REVEAL_W = "2027-W01";
 let sent = 0; const sentTags = {};
 // Cada notificação pertence a uma rubrica (pela tag) e respeita o interruptor dessa rubrica nas definições de cada um.
 const catOf = tag => { const t = String(tag || ""); return t.startsWith("imp-") ? "imp" : t.startsWith("esc-") ? "esc" : t.startsWith("cant-") ? "cant" : t.startsWith("trib-") ? "trib" : t.startsWith("pf-") ? "pf" : (t.startsWith("idea-") || t.startsWith("portal")) ? "ideas" : null; };
@@ -405,9 +406,11 @@ if (!DRY) { const TR = newSt.trib = newSt.trib || {};
       const pk = sidRd.pick?.[gid]?.[W];
       if (cur.status === "sub" && pk && inbox[pk.caseId] && inbox[pk.caseId].gid === gid && !pub.tried.includes(pk.caseId) && loc(pk.at || 0) <= pickEnd + 60e3) {
         const c = inbox[pk.caseId]; const now = Date.now();
-        Object.assign(cur, { status: "trial", caseId: pk.caseId, caseW: c.w, title: c.title, desc: c.desc, accused: c.accused, trialAt: now, defEnd: now + 24 * 3600e3 }); pub.tried.push(pk.caseId); changed = true;
+        // a partir dos casos submetidos na semana 2027-W01: quando o caso é escolhido, fica a saber-se quem acusou (os casos mais antigos continuam anónimos)
+        const accuser = String(c.w || "") >= TRIB_REVEAL_W ? authorOf(pk.caseId) || null : null;
+        Object.assign(cur, { status: "trial", caseId: pk.caseId, caseW: c.w, title: c.title, desc: c.desc, accused: c.accused, accuser, trialAt: now, defEnd: now + 24 * 3600e3 }); pub.tried.push(pk.caseId); changed = true;
         await send(c.accused, { title: "⚖️ Foste levado a julgamento", body: `O ${MER} vai julgar “${c.title}”. Tens 24 horas para apresentar a tua defesa.`, tag: "trib-def-" + W, url });
-        await allSend({ title: "⚖️ Há um caso em julgamento", body: `O ${MER} vai julgar “${c.title}”. Arguido: ${first(c.accused)}, que tem 24 horas para se defender.`, tag: "trib-" + W, url },
+        await allSend({ title: "⚖️ Há um caso em julgamento", body: `O ${MER} vai julgar “${c.title}”. Arguido: ${first(c.accused)}${accuser ? `, acusado por ${first(accuser)}` : ""}. Tem 24 horas para se defender.`, tag: "trib-" + W, url },
           { title: "⚖️ Há um caso em julgamento", body: "Toda a gente já sabe quem está no banco dos réus… menos tu 🔒", tag: "trib-" + W, url }, [c.accused]);
       }
       // pedido do Gonçalo (16/12/2026): defesa do Processo da semana 51 prolongada até quarta às 21:00; o resto fica igual
@@ -478,7 +481,7 @@ if (!DRY) { const TR = newSt.trib = newSt.trib || {};
           caseAcc: byAcc[cur.accused] || 1, elig: elig.length, reacted: jfN + recN, jf: jfN, rec: recN,
           trialH: cur.trialAt ? Math.max(0, Math.round((loc(cur.trialAt) - subEnd) / 36e5)) : null, verdLeftH: cur.at ? Math.max(0, Math.round((verdEnd - loc(cur.at)) / 36e5)) : null,
           words: (cur.text || "").split(/\s+/).filter(Boolean).length, appealWords: (cur.appeal?.text || "").split(/\s+/).filter(Boolean).length, defWords: (cur.defense || "").split(/\s+/).filter(Boolean).length, fines, at: Date.now() };
-        pub.hist = [...pub.hist.filter(h => h.no !== cur.no), { no: cur.no, w: W, title: cur.title, accused: cur.accused, result: cur.final, penalty: cur.final === "cond" ? cur.penalty || null : null, jf: jfN, rec: recN,
+        pub.hist = [...pub.hist.filter(h => h.no !== cur.no), { no: cur.no, w: W, title: cur.title, accused: cur.accused, accuser: cur.accuser || null, result: cur.final, penalty: cur.final === "cond" ? cur.penalty || null : null, jf: jfN, rec: recN,
           /* arquivo: o processo completo, para consulta */ desc: cur.desc || "", text: cur.text || "", defense: "defense" in cur ? (cur.defense || "") : null, first: cur.result || null, appeal: cur.appeal || null, rxFinal: cur.rxFinal || null, at: cur.at || null }];
         await allSend({ title: `📜 O resumo do Processo n.º ${cur.no} já saiu`, body: "Acusações, defesa, veredicto, votos e recurso: a semana do tribunal toda, com números 🍿", tag: "trib-sum-" + W, url: url + "&tsum=1" },
           { title: `📜 Saiu o resumo do Processo n.º ${cur.no}`, body: "Toda a gente já está a rir-se… menos tu, que não votaste 🔒", tag: "trib-sum-" + W, url }); }
